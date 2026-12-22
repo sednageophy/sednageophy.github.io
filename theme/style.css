@@ -44,11 +44,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .grip:active { cursor: grabbing; }
 .hint { position: absolute; inset: 100% 0 auto; text-align: center; font-size: 14px; line-height: 1.5; }
 .read { display: grid; gap: 14px; align-content: start; }
-.src { display: flex; flex-wrap: wrap; gap: 0 24px; border-block-end: 1px solid rgb(255 255 255 / .4); }
-.src button { min-height: 44px; font-weight: 600; font-size: 15px; border-block-end: 4px solid transparent; margin-block-end: -1px; }
+.src { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.src button { min-height: 44px; font-weight: 600; font-size: 15px; border-block-end: 4px solid transparent; }
 .src button[aria-pressed=true] { border-color: #fff; }
-#say { min-height: 5.4em; line-height: 1.8; max-width: 34em; }
-#nums { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 26px; min-height: 3.4em; align-content: start; font-variant-numeric: tabular-nums; }
+#nums { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 26px; min-height: calc(3.4rem + 2px); align-content: start; font-variant-numeric: tabular-nums; }
 #nums div { display: flex; gap: .7em; }
 #nums dt { font-size: 14px; line-height: 1.7rem; }
 #nums dd { margin: 0; font-weight: 600; line-height: 1.7rem; }

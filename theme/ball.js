@@ -1,12 +1,12 @@
 /* 震源球(下半球の等積投影)。つかんで転がすと、P波の押し引きと周りの波形が変わる。
-   座標は 北・東・下。放射は P波の遠地項だけ:
-     断層     2 (g·n)(g·d)   n = 節面の法線、d = すべりの向き。波形は片側のパルス(モーメント速度)
-     地すべり g·f            f = 滑り出しに地面が受ける力。波形は往復のパルス(力の時間変化) */
+   座標は 北・東・下。震源は、モーメントテンソルの主軸 q = [T, B, P](右手系)と固有値 e で表す。放射は P波の遠地項だけ:
+     モーメントテンソル Σ e_i (g·q_i)^2   波形は片側のパルス(モーメント速度)
+     地すべり(単一力)  g·f               f = 滑り出しに地面が受ける力。波形は往復のパルス(力の時間変化) */
 (() => {
   const root = document.getElementById('ball');
   if (!root) return;
   const cv = root.querySelector('canvas'), grip = root.querySelector('.grip'), c = cv.getContext('2d');
-  const say = document.getElementById('say'), nums = document.getElementById('nums');
+  const nums = document.getElementById('nums');
   const buttons = [...document.querySelectorAll('[data-src]')];
   const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const D = Math.PI / 180, SOOT = [31, 21, 25];
@@ -17,17 +17,17 @@
   const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
   const neg = a => a.map(v => -v);
   const mix = (a, b, q) => a.map((v, i) => v + (b[i] - v) * q);
+  const half = (a, b, k) => a.map((v, i) => (v + k * b[i]) / Math.SQRT2);
   const turn = (v, k, w) => {                       // 軸 k のまわりに角 w だけ回す
     const s = Math.sin(w), q = Math.cos(w), x = cross(k, v), p = dot(k, v) * (1 - q);
     return v.map((e, i) => e * q + x[i] * s + k[i] * p);
   };
-  const fault = (strike, dip, rake) => {
+  const fault = (strike, dip, rake) => {            // 走向・傾斜・すべり角から主軸
     const [f, d, l] = [strike * D, dip * D, rake * D];
-    return {
-      n: [-Math.sin(d) * Math.sin(f), Math.sin(d) * Math.cos(f), -Math.cos(d)],
-      d: [Math.cos(l) * Math.cos(f) + Math.cos(d) * Math.sin(l) * Math.sin(f),
-        Math.cos(l) * Math.sin(f) - Math.cos(d) * Math.sin(l) * Math.cos(f), -Math.sin(d) * Math.sin(l)],
-    };
+    const n = [-Math.sin(d) * Math.sin(f), Math.sin(d) * Math.cos(f), -Math.cos(d)];
+    const u = [Math.cos(l) * Math.cos(f) + Math.cos(d) * Math.sin(l) * Math.sin(f),
+      Math.cos(l) * Math.sin(f) - Math.cos(d) * Math.sin(l) * Math.cos(f), -Math.sin(d) * Math.sin(l)];
+    return [half(n, u, 1), cross(n, u), half(n, u, -1)];
   };
   const angles = (n, d) => {                        // 法線とすべりから 走向・傾斜・すべり角
     if (n[2] > 0) { n = neg(n); d = neg(d); }
@@ -36,18 +36,23 @@
     return [(f / D + 360) % 360, dip / D, Math.atan2(-dot(d, up), dot(d, [Math.cos(f), Math.sin(f), 0])) / D];
   };
 
-  // ---- 震源 ----
-  const SRC = {
-    reverse: { ...fault(200, 25, 90) }, normal: { ...fault(200, 50, -90) }, strike: { ...fault(50, 88, 178) },
-    slide: { f: neg([Math.cos(35 * D) * Math.cos(30 * D), Math.cos(35 * D) * Math.sin(30 * D), Math.sin(35 * D)]) },
+  // ---- 震源 ---- e は最大を1にそろえた固有値。割れ目は λ = μ のとき 3:1:1
+  const DC = [1, 0, -1], SRC = {
+    reverse: { q: fault(200, 25, 90), e: DC }, normal: { q: fault(200, 50, -90), e: DC }, strike: { q: fault(50, 88, 178), e: DC },
+    blast: { e: [1, 1, 1] },
+    clvd: { slot: 0, axis: [0, 0, 1], e: [1, -0.5, -0.5] },
+    crack: { slot: 0, axis: [Math.cos(120 * D), Math.sin(120 * D), 0], e: [1, 1 / 3, 1 / 3] },
+    slide: { f: [Math.cos(35 * D) * Math.cos(30 * D), Math.cos(35 * D) * Math.sin(30 * D), Math.sin(35 * D)].map(v => -v) },
+    sink: { slot: 2, axis: [0, 0, 1], e: [-1 / 3, -1 / 3, -1] },
   };
-  const s = { n: SRC.reverse.n, d: SRC.reverse.d, f: SRC.slide.f, m: 0 };   // m: 0 = 断層、1 = 地すべり
-  let slide = false, reveal = still ? 1 : 0;
-  const amp = g => (1 - s.m) * 2 * dot(g, s.n) * dot(g, s.d) + s.m * dot(g, s.f);
-  const kind = () => {                              // P・T・B 軸の傾きで型を分ける
-    if (slide) return 'slide';
-    const down = v => Math.asin(Math.min(1, Math.abs(unit(v)[2]))) / D;
-    const T = down(s.n.map((v, i) => v + s.d[i])), P = down(s.n.map((v, i) => v - s.d[i])), B = down(cross(s.n, s.d));
+  const s = { q: SRC.reverse.q, e: DC, f: SRC.slide.f, m: 0 };   // m: 0 = モーメントテンソル、1 = 単一力
+  let now = 'reverse', reveal = still ? 1 : 0;
+  const amp = g => (1 - s.m) * s.q.reduce((a, v, i) => a + s.e[i] * dot(g, v) ** 2, 0) + s.m * dot(g, s.f);
+  const settle = () => { s.m = now === 'slide' ? 1 : 0; s.e = SRC[now].e || s.e; reveal = 1; };   // 動きの途中でつかまれたら、行き先の震源にする
+  const plunge = v => Math.asin(Math.min(1, Math.abs(v[2]))) / D;
+  const kind = () => {                              // 断層は、転がした先の T・P・B 軸の傾きで型を分ける
+    if (SRC[now].e !== DC) return now;
+    const [T, B, P] = s.q.map(plunge);
     return T > 50 ? 'reverse' : P > 50 ? 'normal' : B > 60 ? 'strike' : '';
   };
 
@@ -66,9 +71,10 @@
     }
   }
   function paint() {
-    const { N, x, y, z, a, out } = px, [n, d, f, m] = [s.n, s.d, s.f, s.m];
+    const { N, x, y, z, a, out } = px, { q: [t, b, p], e, f, m } = s;
     for (let o = 0; o < N * N; o++) {
-      a[o] = 2 * (1 - m) * (x[o] * n[0] + y[o] * n[1] + z[o] * n[2]) * (x[o] * d[0] + y[o] * d[1] + z[o] * d[2]) + m * (x[o] * f[0] + y[o] * f[1] + z[o] * f[2]);
+      const X = x[o], Y = y[o], Z = z[o], u = X * t[0] + Y * t[1] + Z * t[2], v = X * b[0] + Y * b[1] + Z * b[2], w = X * p[0] + Y * p[1] + Z * p[2];
+      a[o] = (1 - m) * (e[0] * u * u + e[1] * v * v + e[2] * w * w) + m * (X * f[0] + Y * f[1] + Z * f[2]);
     }
     for (let j = 1; j < N; j++) for (let i = 1; i < N; i++) {      // 節線は振幅の傾きを使ってなめらかに塗り分ける
       const o = j * N + i, g = Math.abs(a[o] - a[o - 1]) + Math.abs(a[o] - a[o - N]) + 1e-5;
@@ -103,25 +109,27 @@
     tell();
   }
 
-  // ---- 文字の表示 ----
-  const SAY = {
-    reverse: '押し縮める力でずれる断層です。球の真ん中、つまり真下へ向かうP波が「押し」(黒)になります。',
-    normal: '引っぱる力でずれる断層です。真下へ向かうP波は「引き」(白)になり、逆断層の球を白黒反転した形になります。',
-    strike: '水平にずれる断層です。押しと引きが、上から見て4つに分かれます。',
-    '': '縦と横の両方にずれる断層です。押し引きの境目は、いつも直交する2枚の面になります。',
-    slide: '山が崩れると、地面は滑る向きと反対に押されます。押し引きは2つに分かれ、止まるときに力が逆を向くので、波形は往復します。',
+  // ---- 数値の表示 ----
+  const parts = ([a, b, c]) => {                    // ISO・CLVD・DC の割合(Vavryčuk 2015 の分け方)
+    const [x, y, z] = [a, b, c].sort((p, q) => q - p), iso = (x + y + z) / 3, clvd = (x + z - 2 * y) * 2 / 3, dc = (x - z - Math.abs(x + z - 2 * y)) / 2;
+    const all = Math.abs(iso) + Math.abs(clvd) + dc; return [iso, clvd, dc].map(v => 100 * v / all);
   };
+  const AXIS = { clvd: '伸びる軸', crack: '開く向き', sink: 'つぶれる向き' };
   let told = '';
   const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function tell() {
-    const k = kind(), deg = v => `${Math.round(v)}°`.replace('-', '−'), az = v => deg(Math.round(v) % 360);
-    if (k !== told) { told = k; for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.src === k); say.textContent = SAY[k]; }
+    const k = kind(), int = v => String(Math.round(v) || 0).replace('-', '−'), deg = v => `${int(v)}°`, az = v => deg(Math.round((v / D + 360) % 360) % 360);
+    if (k !== told) { told = k; for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.src === k); }
     let rows;
-    if (slide) {
+    if (now === 'slide') {
       const h = Math.asin(Math.max(-1, Math.min(1, -s.f[2]))) / D;
-      rows = [['はじめの力', `方位 ${az((Math.atan2(s.f[1], s.f[0]) / D + 360) % 360)} ${h >= 0 ? '上' : '下'}向き ${deg(Math.abs(h))}`]];
+      rows = [['はじめの力', `方位 ${az(Math.atan2(s.f[1], s.f[0]))} ${h >= 0 ? '上' : '下'}向き ${deg(Math.abs(h))}`]];
+    } else if (SRC[now].e === DC) {
+      const n = half(s.q[0], s.q[2], 1), d = half(s.q[0], s.q[2], -1);
+      rows = [angles(n, d), angles(d, n)].map((a, i) => [`節面${i + 1}`, `走向 ${az(a[0] * D)} 傾斜 ${deg(a[1])} すべり角 ${deg(a[2])}`]);
     } else {
-      rows = [angles(s.n, s.d), angles(s.d, s.n)].map((a, i) => [`節面${i + 1}`, `走向 ${az(a[0])} 傾斜 ${deg(a[1])} すべり角 ${deg(a[2])}`]);
+      const [iso, clvd, dc] = parts(s.e); rows = [['成分', `ISO ${int(iso)}%\u2002CLVD ${int(clvd)}%\u2002DC ${int(dc)}%`]];
+      if (AXIS[now]) { let v = s.q[SRC[now].slot]; if (v[2] < -1e-3 || Math.abs(v[2]) <= 1e-3 && v[1] < 0) v = neg(v); rows.push([AXIS[now], plunge(v) > 89.5 ? '鉛直' : `方位 ${az(Math.atan2(v[1], v[0]))} 傾き ${deg(plunge(v))}`]); }
     }
     while (nums.children.length > rows.length) nums.lastChild.remove();
     while (nums.children.length < rows.length) { const e = document.createElement('div'); e.append(document.createElement('dt'), document.createElement('dd')); nums.append(e); }
@@ -139,34 +147,41 @@
     job = requestAnimationFrame(tick);
   }
   const ease = q => 1 - (1 - q) ** 3;
-  function square(n, d) { n = unit(n); const p = dot(n, d); return [n, unit(d.map((v, i) => v - p * n[i]))]; }
+  const spin = (q, k, w) => q.map(v => turn(v, k, w));
+  const lead = (v, u) => {                          // v を u に重ねる回転(軸と角)
+    const k = cross(v, u), l = Math.hypot(...k); return l < 1e-6 ? [[0, 0, 1], 0] : [k.map(x => x / l), Math.atan2(l, dot(v, u))];
+  };
+  function aim({ q, slot, axis }) {                 // 行き先まで、いちばん少なく転がす回転
+    if (axis) return lead(s.q[slot], dot(s.q[slot], axis) < 0 ? axis.map(x => -x) : axis);
+    if (!q) return [[0, 0, 1], 0];                  // 爆発はどちらを向いても同じ
+    const fit = p => p.reduce((a, v, i) => a + dot(v, s.q[i]), 0);
+    const near = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(g => q.map((v, i) => v.map(x => x * g[i]))).sort((a, b) => fit(b) - fit(a))[0];
+    const k = near.reduce((a, v, i) => a.map((x, j) => x + cross(s.q[i], v)[j] / 2), [0, 0, 0]), l = Math.hypot(...k);
+    return l < 1e-6 ? [[0, 0, 1], 0] : [k.map(x => x / l), Math.atan2(l, (fit(near) - 1) / 2)];
+  }
   function choose(name) {
-    const was = slide, m0 = s.m, a = { n: s.n, d: s.d, f: s.f }; slide = name === 'slide';
-    let b = SRC[name];
-    if (!slide) {                                   // 同じ震源球になる4通りのうち、いちばん近い向きへ転がす
-      const near = [[b.n, b.d], [neg(b.n), neg(b.d)], [b.d, b.n], [neg(b.d), neg(b.n)]].sort((p, q) => dot(q[0], a.n) + dot(q[1], a.d) - dot(p[0], a.n) - dot(p[1], a.d))[0];
-      b = { n: near[0], d: near[1] };
-    }
-    const wave = was !== slide;
+    const was = now === 'slide', to = SRC[name], slide = name === 'slide', m0 = s.m, e0 = s.e, q0 = s.q, f0 = s.f, wave = was !== slide;
+    const [k, w] = slide ? was ? lead(f0, to.f) : [[0, 0, 1], 0] : aim(to);
+    if (slide && !was) s.f = to.f; now = name;
     run(wave ? 1100 : 700, q => {
       const e = ease(q); s.m = m0 + ((slide ? 1 : 0) - m0) * ease(Math.min(1, q * 1.8));
-      if (slide) s.f = unit(mix(a.f, b.f, e)); else [s.n, s.d] = square(mix(a.n, b.n, e), mix(a.d, b.d, e));
+      if (slide) { if (was) s.f = turn(f0, k, w * e); } else { s.q = spin(q0, k, w * e); s.e = q < 1 ? mix(was && m0 === 1 ? to.e : e0, to.e, e) : to.e; }
       reveal = wave ? q : 1;
     });
   }
   function roll(dx, dy) {                           // 画面の動き(右 dx、上 dy、半径を1とする)だけ球を転がす
     const w = Math.hypot(dx, dy); if (!w) return;
-    const k = cross([0, 0, 1], [dy / w, dx / w, 0]);
-    [s.n, s.d] = square(turn(s.n, k, w), turn(s.d, k, w)); s.f = unit(turn(s.f, k, w));
+    const k = cross([0, 0, 1], [dy / w, dx / w, 0]), [t, b] = spin(s.q, k, w), T = unit(t), B = unit(b.map((v, i) => v - dot(b, T) * T[i]));
+    s.q = [T, B, cross(T, B)]; s.f = unit(turn(s.f, k, w));
   }
   let last = null, wait = 0;
   const later = () => { if (!wait) wait = requestAnimationFrame(() => { wait = 0; draw(); }); };
-  grip.addEventListener('pointerdown', e => { cancelAnimationFrame(job); reveal = 1; s.m = slide ? 1 : 0; last = [e.clientX, e.clientY]; grip.setPointerCapture(e.pointerId); });
+  grip.addEventListener('pointerdown', e => { cancelAnimationFrame(job); settle(); last = [e.clientX, e.clientY]; grip.setPointerCapture(e.pointerId); });
   grip.addEventListener('pointermove', e => { if (!last) return; roll((e.clientX - last[0]) / R, -(e.clientY - last[1]) / R); last = [e.clientX, e.clientY]; later(); });
   for (const t of ['pointerup', 'pointercancel']) grip.addEventListener(t, () => { last = null; });
   grip.addEventListener('keydown', e => {
     const q = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
-    if (q) { e.preventDefault(); cancelAnimationFrame(job); reveal = 1; s.m = slide ? 1 : 0; roll(q[0] * 5 * D, q[1] * 5 * D); draw(); }
+    if (q) { e.preventDefault(); cancelAnimationFrame(job); settle(); roll(q[0] * 5 * D, q[1] * 5 * D); draw(); }
   });
   for (const b of buttons) b.addEventListener('click', () => choose(b.dataset.src));
   new ResizeObserver(() => { if (root.clientWidth !== W) { size(); draw(); } }).observe(root);
@@ -174,5 +189,5 @@
   document.fonts?.ready.then(() => draw());
 
   // 開いたときに一度だけ、転がって止まる
-  if (!still) { const n = s.n, d = s.d, k = unit([0.8, -0.6, 0]); run(1300, q => { const w = (1 - ease(q)) * 1.3; s.n = turn(n, k, w); s.d = turn(d, k, w); reveal = Math.max(0, q * 1.6 - 0.6); }); }
+  if (!still) { const q0 = s.q, k = unit([0.8, -0.6, 0]); run(1300, q => { s.q = spin(q0, k, (1 - ease(q)) * 1.3); reveal = Math.max(0, q * 1.6 - 0.6); }); }
 })();

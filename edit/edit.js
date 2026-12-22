@@ -1,0 +1,304 @@
+/* 編集ページの画面。保存すると GitHub に1つのコミットとして入り、数分で公開される */
+(() => {
+  const $ = id => document.getElementById(id), app = $('app'), { repo: REPO, site: SITE } = document.body.dataset;
+  const SLUG = /^[a-z0-9][a-z0-9-]*$/, text = b => new TextDecoder().decode(b);
+  let store = null, site = null, works = [], dirty = false, here = '#/', watching = 0;
+
+  // ---- 小さな部品 ----
+  function h(tag, props = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v === true ? '' : v);
+    }
+    e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false)); return e;
+  }
+  let ids = 0;
+  function field(label, input, note) {
+    const id = input.id || (input.id = `f${++ids}`), n = note && h('p', { className: 'note', id: `${id}n` }, note);
+    if (n) input.setAttribute('aria-describedby', n.id);
+    return h('div', { className: 'field' }, h('label', { htmlFor: id }, label), input, n);
+  }
+  const check = (label, on, set) => h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: !!on, onchange: e => { set(e.target.checked); touch(); } }), h('span', {}, label));
+  const file = (label, accept, many, use) => {
+    const i = h('input', { type: 'file', accept, multiple: many, className: 'pick', onchange: async () => { const f = [...i.files]; i.value = ''; if (f.length) await run(() => use(f)); } });
+    return h('label', { className: 'btn' }, label, i);
+  };
+  const area = (value, rows, oninput) => { const t = h('textarea', { value: value || '', rows, oninput }); t.style.minHeight = `${rows * 1.7 + 1.3}em`; return t; };
+  const line = (value, oninput, more = {}) => h('input', { type: 'text', value: value || '', oninput, ...more });
+  const touch = () => { dirty = true; };
+  function say(kind, ...what) { const s = $('status'); s.className = kind; s.replaceChildren(...what); s.hidden = !what.length; if (kind === 'bad') s.scrollIntoView({ block: 'nearest' }); }
+  async function run(job, button, busy = '保存しています') {        // 処理中は二重に押せないようにし、失敗したら理由を出す
+    if (button?.disabled) return; const label = button?.textContent;
+    if (button) { button.disabled = true; button.textContent = busy; }
+    try { return await job(); } catch (e) {
+      if (!(e instanceof Trouble)) console.error(e);
+      say('bad', e instanceof Trouble ? e.message : `うまくいきませんでした(${e.message})。`);
+      if (e.login && !works.length) login();
+    } finally { if (button) { button.disabled = false; button.textContent = label; } }
+  }
+  function ask(message, no, yes) {
+    const d = $('ask'); d.querySelector('p').textContent = message;
+    const [a, b] = d.querySelectorAll('button'); a.textContent = no; b.textContent = yes;
+    return new Promise(ok => { const end = v => { d.close(); ok(v); }; a.onclick = () => end(false); b.onclick = () => end(true); d.oncancel = () => ok(false); d.showModal(); });
+  }
+  // 書きかけの文章だけを、この端末に残しておく(トークンは残さない)
+  const draft = {
+    key: k => `site-edit:${k}`,
+    get(k) { try { return JSON.parse(localStorage.getItem(this.key(k))); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(this.key(k), JSON.stringify(v)); } catch { /* 保存できない環境では、残さないだけ */ } },
+    drop(k) { try { localStorage.removeItem(this.key(k)); } catch { /* 同上 */ } },
+  };
+
+  // ---- 読み込み ----
+  async function load() {
+    site = TOML.parse(text(await store.read('site.toml')));
+    site.sections ||= []; site.links ||= []; site.facts ||= [];
+    const slugs = [...store.files.keys()].map(p => p.match(/^works\/([^/_.][^/]*)\/work\.toml$/)?.[1]).filter(Boolean);
+    works = await Promise.all(slugs.map(async slug => ({ slug, data: TOML.parse(text(await store.read(`works/${slug}/work.toml`))) })));
+    works.sort((a, b) => !!b.data.pin - !!a.data.pin || String(plain(b.data.date)).localeCompare(String(plain(a.data.date))));
+  }
+  const inside = slug => [...store.files.keys()].filter(p => p.startsWith(`works/${slug}/`)).map(p => p.slice(`works/${slug}/`.length));
+  const kindOf = w => w.data.link ? 'link' : inside(w.slug).includes('index.html') ? 'app' : 'page';
+  const coverOf = w => w.data.cover || inside(w.slug).filter(f => /^cover\.(png|jpe?g|webp|gif|svg)$/i.test(f)).sort()[0];
+  const urls = new Map();
+  async function urlOf(path) {             // リポジトリの中の画像を表示用に読む
+    const f = store.files.get(path), k = path + f?.sha; if (!f) return null;
+    if (!urls.has(k)) urls.set(k, store.read(path).then(b => URL.createObjectURL(new Blob([b], { type: extOf(path) === 'svg' ? 'image/svg+xml' : VIDEO.test(path) ? `video/${extOf(path)}` : '' }))));
+    return urls.get(k);
+  }
+
+  // ---- 保存 ----
+  async function save(message, changes, back, key) {
+    watching++; say('ok', '保存しています。');
+    const sha = await store.commit(message, changes);
+    dirty = false; if (key) draft.drop(key); await load(); location.hash = back; if (location.hash === here) route();
+    follow(sha);
+  }
+  async function follow(sha) {
+    const me = ++watching, link = () => h('a', { href: SITE, target: '_blank', rel: 'noopener' }, 'サイトを見る');
+    if (!sha) { say('ok', 'この画面の中だけで保存しました。お試し版なので、サイトには出ません。'); setTimeout(() => { if (me === watching) say(''); }, 5000); return; }
+    say('ok', '保存しました。サイトに出るまで1〜2分かかります。');
+    for (let i = 0; i < 60 && me === watching; i++) {
+      await new Promise(r => setTimeout(r, 7000)); if (me !== watching) return;
+      const s = await store.published(sha, i); if (me !== watching) return;
+      if (s === 'done') { say('ok', 'サイトに出ました。', link()); return; }
+      if (s === 'failed') { say('bad', '保存はできましたが、サイトを作る途中で止まりました。', h('a', { href: `https://github.com/${REPO}/actions`, target: '_blank', rel: 'noopener' }, '理由を見る')); return; }
+    }
+    if (me === watching) say('ok', '保存はできています。サイトに出るのが遅れているようです。', h('a', { href: `https://github.com/${REPO}/actions`, target: '_blank', rel: 'noopener' }, '様子を見る'));
+  }
+
+  // ---- 入口 ----
+  function login() {
+    const make = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: 'サイトの編集', description: `${REPO} を編集ページから直すため`, target_name: REPO.split('/')[0], expires_in: '90', contents: 'write' })}`;
+    const token = h('input', { type: 'password', autocomplete: 'current-password', required: true, name: 'password' }), go = h('button', { className: 'main' }, '編集をはじめる');
+    app.replaceChildren(h('form', { className: 'login', onsubmit: e => {
+      e.preventDefault(); const t = token.value.trim(); if (!t) return;
+      run(async () => { say(''); const s = new GitHub(REPO, t); await s.open(); store = s; await load(); token.value = ''; route(); }, go, '確かめています');
+    } },
+    h('h1', {}, 'トークンを入れてください'),
+    h('p', {}, 'GitHub が発行する、このサイトだけを書きかえられる合言葉です。'),
+    h('input', { type: 'text', name: 'username', autocomplete: 'username', value: REPO, className: 'gone', tabIndex: -1, 'aria-hidden': 'true', readOnly: true }),
+    field('トークン', token, 'このページには残しません。ブラウザのパスワード保存を使うと、次から自動で入ります。'), go,
+    h('h2', {}, 'はじめて使うとき'),
+    h('ol', {}, h('li', {}, h('a', { href: make, target: '_blank', rel: 'noopener' }, 'GitHub のトークン作成画面'), 'を開きます。名前と権限は入力済みです。'),
+      h('li', {}, 'Repository access で「Only select repositories」を選び、', h('b', {}, REPO.split('/')[1]), ' だけを選びます。'),
+      h('li', {}, 'Permissions に Contents: Read and write があることを確かめて、いちばん下の「Generate token」を押します。'),
+      h('li', {}, '出てきた文字列をコピーして、上の欄に貼ります。90日で切れるので、切れたら同じ手順で作り直します。'))));
+  }
+
+  // ---- 一覧 ----
+  const tabs = on => h('nav', { className: 'tabs' }, h('a', { href: '#/', 'aria-current': on === 'works' && 'page' }, '作品'), h('a', { href: '#/site', 'aria-current': on === 'site' && 'page' }, 'サイトの文章'));
+  function list() {
+    const row = w => {
+      const pic = h('span', { className: 'thumb' }), cover = coverOf(w);
+      if (cover) urlOf(`works/${w.slug}/${cover}`).then(u => u && pic.append(h('img', { src: u, alt: '' }))).catch(() => {});
+      const [y, m] = String(plain(w.data.date)).split('-');
+      return h('li', {}, h('a', { href: `#/w/${w.slug}` }, pic, h('span', {}, h('b', {}, String(w.data.title)), h('small', {}, `${w.data.draft ? '下書き、' : ''}${+y}年${+m}月`))));
+    };
+    const known = site.sections.map(s => s.name), lost = works.filter(w => !known.includes(w.data.section));
+    app.replaceChildren(tabs('works'), h('a', { className: 'btn main', href: '#/new' }, '作品を足す'),
+      ...site.sections.map(s => { const mine = works.filter(w => w.data.section === s.name); return h('section', {}, h('h2', {}, s.name), mine.length ? h('ul', { className: 'rows' }, mine.map(row)) : h('p', { className: 'note' }, 'まだありません。')); }),
+      ...(lost.length ? [h('section', {}, h('h2', {}, 'セクションが決まっていないもの'), h('ul', { className: 'rows' }, lost.map(row)))] : []));
+  }
+  function choose() {
+    const item = (to, name, note) => h('li', {}, h('a', { href: to }, h('span', {}, h('b', {}, name), h('small', {}, note))));
+    app.replaceChildren(h('h1', {}, '何を載せますか'), h('ul', { className: 'rows' },
+      item('#/new/app', 'ブラウザで動くもの', 'シミュレーションやツールなど、HTML のファイル'),
+      item('#/new/page', '図、動画、文章', 'Python で作った図や動画に、説明をつけて載せる'),
+      item('#/new/link', '別の場所へのリンク', 'YouTube や論文のページなど')), h('a', { className: 'btn', href: '#/' }, 'やめる'));
+  }
+
+  // ---- 作品の編集 ----
+  async function edit(slug, type) {
+    const old = works.find(w => w.slug === slug), fresh = !old;
+    if (slug && !old) { location.hash = '#/'; return; }
+    const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const data = old ? structuredClone(old.data) : { title: '', summary: '', date: today, section: site.sections.find(s => s.name === { app: 'ツール', page: '最近の解析', link: 'その他' }[type])?.name || site.sections[0].name };
+    if (old) { type = kindOf(old); data.date = plain(old.data.date); }
+    const had = old ? inside(slug) : [], key = old ? slug : `new-${type}`, changes = new Map();       // changes: ファイル名 → 文字列、Blob、null
+    let body = had.includes('text.md') ? text(await store.read(`works/${slug}/text.md`)).replace(/^\ufeff/, '') : '', name = '', nameTouched = false, coverNew = null;
+    const body0 = body, keep = () => { touch(); draft.set(key, { data, body, name }); };
+    const files = () => new Set([...had.filter(f => changes.get(f) !== null), ...[...changes].filter(c => c[1] !== null).map(c => c[0])]);
+    const shown = async f => changes.has(f) ? (changes.get(f) instanceof Blob ? URL.createObjectURL(changes.get(f)) : null) : had.includes(f) ? urlOf(`works/${slug}/${f}`) : null;
+
+    const back = draft.get(key);
+    const paint = () => {
+      const set = k => e => { data[k] = e.target.value; keep(); };
+      const title = line(data.title, e => { data.title = e.target.value; if (fresh && !nameTouched) { name = guess(data.title) || name; addr.value = name; } keep(); }, { required: true });
+      const guess = s => s.toLowerCase().normalize('NFKC').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+      const addr = line(name, e => { name = e.target.value.trim(); nameTouched = true; keep(); }, { autocapitalize: 'none', autocorrect: 'off', spellcheck: false, inputMode: 'url' });
+      const summary = area(data.summary, 3, set('summary'));
+      const date = h('input', { type: 'date', value: /^\d{4}-\d\d?$/.test(data.date) ? `${data.date.replace(/-(\d)$/, '-0$1')}-01` : String(data.date).replace(/-(\d)(?=-|$)/g, '-0$1'), oninput: set('date'), required: true });
+      const section = h('select', { onchange: set('section') }, site.sections.map(s => h('option', { value: s.name, selected: s.name === data.section }, s.name)));
+      if (!site.sections.some(s => s.name === data.section)) data.section = section.value;
+
+      // 中身
+      let main;
+      if (type === 'link') {
+        main = field('リンク先', h('input', { type: 'url', value: data.link || '', placeholder: 'https://', oninput: set('link') }));
+      } else if (type === 'app') {
+        const state = h('p', { className: 'note' }), show = () => { const f = changes.get('index.html'), n = f !== undefined ? new Blob([f]).size : store.files.get(`works/${slug}/index.html`)?.size; state.textContent = n === undefined ? 'まだ選んでいません。' : `${f !== undefined ? '新しい HTML' : 'いまの HTML'}: ${n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.ceil(n / 1e3) + ' KB'}`; };
+        const take = s => {
+          if (!/<[a-z!]/i.test(s)) throw new Trouble('HTML ではないようです。.html のファイルか、HTML のソース全体を入れてください。');
+          if (new Blob([s]).size > LIMIT) throw new Trouble('大きすぎます。25MB までにしてください。');
+          changes.set('index.html', s); touch(); const doc = new DOMParser().parseFromString(s, 'text/html');
+          if (!data.title && doc.title) { data.title = title.value = doc.title.trim(); if (fresh && !nameTouched) addr.value = name = guess(data.title); }
+          const d = doc.querySelector('meta[name=description]')?.content; if (!data.summary && d) data.summary = summary.value = d.trim();
+          say(''); show();
+          if (/\bclaude\.(use|complete|db|storage)\b|cdn\.claude|claudeusercontent/.test(s)) say('bad', 'この HTML は、Claude の中でしか動かない機能を使っているようです。公開したら、動くかどうかを確かめてください。');
+        };
+        const paste = area('', 5), box = h('details', {}, h('summary', {}, 'ソースを貼りつける'), paste, h('button', { type: 'button', className: 'btn', onclick: () => run(() => { take(paste.value); paste.value = ''; box.open = false; }) }, 'これを使う'));
+        paste.setAttribute('aria-label', 'HTML のソース');
+        show(); main = h('fieldset', {}, h('legend', {}, 'HTML'), state, h('div', { className: 'row' }, file(old ? 'HTML を差しかえる' : 'HTML を選ぶ', '.html,.htm,text/html', false, async ([f]) => take(await f.text()))), box);
+      } else {
+        const t = area(body, 14, e => { body = e.target.value; keep(); }), view = h('div', { className: 'view', hidden: true });
+        const look = h('button', { type: 'button', className: 'btn', onclick: () => run(async () => {
+          view.hidden = !view.hidden; t.hidden = !view.hidden; look.textContent = view.hidden ? '仕上がりを見る' : '書くほうに戻る'; if (view.hidden) return;
+          const u = new Map(await Promise.all([...files()].filter(f => MEDIA.test(f)).map(async f => [f, await shown(f)]))); view.innerHTML = markdown(body, f => /^https?:/.test(f) ? null : u.get(f)) || '<p>まだ何も書いていません。</p>';
+        }) }, '仕上がりを見る');
+        const put = file('図や動画を入れる', 'image/*,video/mp4,video/webm,video/quicktime', true, async list => {
+          let add = ''; for (const f of list) { const p = await prepare(f), n = safeName(p.name, files()); changes.set(n, p.blob); add += `\n\n![](${n})`; }
+          const at = t.selectionStart ?? body.length; body = (body.slice(0, at).trimEnd() + add + '\n\n' + body.slice(at).trimStart()).trimStart(); t.value = body; keep(); say(''); rows();
+        });
+        main = h('fieldset', {}, h('legend', { id: 'bodyL' }, '本文'), h('div', { className: 'row' }, put, look), t, view, h('p', { className: 'note' }, '段落は空行で分けます。## で見出し、- で箇条書き、**太字**、[文字](アドレス) でリンク、$ $ で数式になります。図の説明は、![ ] の [ ] の中に書きます。'));
+        t.setAttribute('aria-labelledby', 'bodyL');
+      }
+
+      // カバー画像
+      const pic = h('div', { className: 'cover' }), slide = h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: 0.5 }), slideBox = h('div', { hidden: true }, field('見せる位置', slide));
+      const showCover = async () => { const f = coverNew ? null : old && coverOf({ slug, data }), u = coverNew ? null : f && changes.get(f) !== null && await shown(f); pic.replaceChildren(coverNew || (u ? h('img', { src: u, alt: 'いまのカバー画像' }) : h('p', { className: 'note' }, 'まだありません。'))); };
+      const pickCover = file('画像を選ぶ', 'image/*', false, async ([f]) => {
+        const img = await picture(f), cv = h('canvas', { width: 1200, height: 630 }), k = Math.max(1200 / img.naturalWidth, 630 / img.naturalHeight), W = img.naturalWidth * k, H = img.naturalHeight * k;
+        const draw = () => { const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 1200, 630); c.drawImage(img, (1200 - W) * slide.value, (630 - H) * slide.value, W, H); };
+        slide.value = 0.5; slide.oninput = () => { draw(); touch(); }; slideBox.hidden = W - 1200 < 2 && H - 630 < 2; draw(); coverNew = cv; touch(); say(''); showCover();
+      });
+      showCover();
+
+      // ほかのファイル
+      const others = h('ul', { className: 'files' }), rows = () => {
+        const names = [...files()].filter(f => !['work.toml', 'text.md', 'index.html'].includes(f) && f !== coverOf({ slug, data })).sort();
+        others.replaceChildren(...names.map(f => h('li', {}, h('span', {}, f), h('button', { type: 'button', className: 'plain', onclick: () => { if (had.includes(f)) changes.set(f, null); else changes.delete(f); touch(); rows(); } }, '外す')))); others.hidden = !names.length;
+      };
+      rows();
+      const extra = type === 'app' && h('fieldset', {}, h('legend', {}, 'いっしょに使うファイル'), h('p', { className: 'note' }, 'HTML から読み込む js、データ、画像があるときだけ。名前は変えずに置きます。'), others,
+        h('div', { className: 'row' }, file('ファイルを足す', '', true, async list => { for (const f of list) { if (['index.html', 'work.toml', 'text.md'].includes(f.name)) throw new Trouble(`${f.name} という名前のファイルは、ここには足せません。`); const p = await prepare(f); changes.set(p.name, p.blob); } touch(); say(''); rows(); })));
+      const go = h('button', { type: 'button', className: 'main', onclick: () => run(store_, go) }, data.draft ? '下書きを保存' : '保存して公開');
+
+      async function store_() {
+        const miss = [[!data.title.trim(), title, 'タイトルを入れてください。'], [!data.summary.trim(), summary, '説明を入れてください。一覧に出る文です。'], [!/^\d{4}-\d\d?(-\d\d?)?$/.test(data.date), date, '日付を選んでください。'],
+          [fresh && !SLUG.test(name), addr, 'アドレスは英小文字、数字、ハイフンで書いてください。'], [fresh && [...store.files.keys()].some(p => p.startsWith(`works/${name}/`)), addr, 'このアドレスはもう使っています。別の名前にしてください。'],
+          [type === 'link' && !/^https?:\/\/\S+$/.test(data.link || ''), main.querySelector?.('input'), 'リンク先は https:// から書いてください。'], [type === 'app' && !files().has('index.html'), null, 'HTML を選んでください。'],
+          [type === 'page' && !body.trim() && ![...files()].some(f => MEDIA.test(f)), null, '本文を書くか、図を入れてください。']].find(m => m[0]);
+        if (miss) { miss[1]?.focus(); throw new Trouble(miss[2]); }
+        if (type === 'page') {
+          const gone = [...body.matchAll(/^!\[[^\]]*\]\(([^)\s]+)\)\s*$/gm)].map(m => m[1]).find(f => !/^http/.test(f) && !files().has(f));
+          if (gone) throw new Trouble(`本文にある ${gone} が見つかりません。図を入れ直すか、その行を消してください。`);
+          if (body !== body0) changes.set('text.md', body.trim() ? body.trim() + '\n' : had.includes('text.md') ? null : undefined);
+        }
+        if (coverNew) { const was = old && coverOf(old); if (was && had.includes(was)) changes.set(was, null); delete data.cover; changes.set('cover.jpg', await toJpeg(coverNew, 0.88)); }
+        const to = fresh ? name : slug; for (const k of ['title', 'summary', 'kind', 'link']) if (typeof data[k] === 'string') data[k] = data[k].trim();
+        const all = new Map([...changes].filter(c => c[1] !== undefined).map(([f, v]) => [`works/${to}/${f}`, v])); all.set(`works/${to}/work.toml`, workToml(data));
+        await save(`${fresh ? '作品を追加' : '作品を更新'}: ${data.title}`, all, '#/', key);
+      }
+      const live = old && !old.data.draft && type !== 'link' && !window.editDemo;
+      app.replaceChildren(h('h1', {}, fresh ? { app: 'ブラウザで動くものを足す', page: '図、動画、文章を足す', link: 'リンクを足す' }[type] : String(old.data.title)),
+        live ? h('p', {}, h('a', { href: `../works/${slug}/`, target: '_blank', rel: 'noopener' }, '公開中のページを見る')) : '',
+        back && JSON.stringify([back.data, back.body]) !== JSON.stringify([data, body]) && !dirty ? h('div', { className: 'back' }, h('p', {}, '保存していない書きかけがあります。図やファイルは残っていないので、入れ直してください。'), h('div', { className: 'row' },
+          h('button', { type: 'button', className: 'btn', onclick: () => { Object.assign(data, back.data); body = back.body; name = back.name; nameTouched = !!name; touch(); paint(); } }, '書きかけに戻す'), h('button', { type: 'button', className: 'btn', onclick: e => { draft.drop(key); e.target.closest('.back').remove(); } }, '捨てる'))) : '',
+        ...(type === 'app' ? [main] : []),
+        field('タイトル', title), field('説明', summary, '一覧と、X に貼ったときのカードに出ます。何が見られるかを1〜2文で。'),
+        ...(type === 'app' ? [] : [main]),
+        type === 'page' && files().size ? others : '',
+        fresh ? field('アドレス', addr, `英小文字、数字、ハイフン。${SITE}works/ の後ろにつきます。あとから変えられません。`) : '',
+        h('div', { className: 'two' }, field('セクション', section), field('日付', date)),
+        h('fieldset', {}, h('legend', {}, 'カバー画像'), pic, slideBox, h('div', { className: 'row' }, pickCover), h('p', { className: 'note' }, '一覧と X のカードに出ます。横長に切り抜きます。')),
+        extra || '',
+        field('日付の前に添える言葉', line(data.kind, set('kind')), '「シミュレーション」など。なくてもかまいません。'),
+        check('セクションのいちばん上に大きく出す', data.pin, v => { data.pin = v; }), check('下書きにする(サイトに出さない)', data.draft, v => { data.draft = v; go.textContent = v ? '下書きを保存' : '保存して公開'; }),
+        h('p', { className: 'note' }, 'リポジトリは公開なので、下書きも GitHub からは見えます。'),
+        h('div', { className: 'bar' }, h('a', { className: 'btn', href: '#/' }, 'やめる'), go),
+        old ? h('button', { type: 'button', className: 'plain del', onclick: async e => {
+          if (!await ask(`「${old.data.title}」をサイトから消します。元に戻すときは、GitHub の履歴から取り出すことになります。`, 'やめる', '消す')) return;
+          run(() => save(`作品を削除: ${old.data.title}`, new Map(had.map(f => [`works/${slug}/${f}`, null])), '#/', key), e.target);
+        } }, 'この作品を消す') : '');
+    };
+    paint();
+  }
+
+  // ---- サイトの文章 ----
+  function words() {
+    const s = structuredClone(site), names = new Map(s.sections.map(x => [x, x.name])), set = k => e => { s[k] = e.target.value; touch(); };
+    const several = (title, list, cols, make, guard) => {
+      const box = h('fieldset', {}), paint = () => box.replaceChildren(h('legend', {}, title), ...list.map((x, i) => h('div', { className: 'item' },
+        ...cols.map(([k, label, big]) => field(label, big ? area(x[k], 2, e => { x[k] = e.target.value; touch(); }) : line(x[k], e => { x[k] = e.target.value; touch(); }))),
+        h('div', { className: 'row' }, h('button', { type: 'button', className: 'plain', disabled: !i, onclick: () => { [list[i - 1], list[i]] = [x, list[i - 1]]; touch(); paint(); } }, '上へ'),
+          h('button', { type: 'button', className: 'plain', disabled: i === list.length - 1, onclick: () => { [list[i + 1], list[i]] = [x, list[i + 1]]; touch(); paint(); } }, '下へ'),
+          h('button', { type: 'button', className: 'plain', onclick: () => run(() => { guard?.(x); list.splice(i, 1); touch(); say(''); paint(); }) }, '消す')))),
+      h('div', { className: 'row' }, h('button', { type: 'button', className: 'btn', onclick: () => { list.push(make()); touch(); paint(); box.querySelectorAll('.item')[list.length - 1].querySelector('input').focus(); } }, '1つ足す')));
+      paint(); return box;
+    };
+    const newId = () => { for (let i = 1; ; i++) if (!s.sections.some(x => x.id === `section-${i}`)) return `section-${i}`; };
+    const go = h('button', { type: 'button', className: 'main', onclick: () => run(async () => {
+      for (const [k, label] of [['headline', '見出し'], ['name', '名前'], ['about', '自己紹介']]) if (!String(s[k] || '').trim()) throw new Trouble(`${label}を入れてください。`);
+      s.headline = s.headline.replace(/\s*\n\s*/g, '').trim();
+      for (const x of s.sections) { x.name = x.name.trim(); if (!x.name) throw new Trouble('名前のないセクションがあります。'); }
+      if (!s.sections.length) throw new Trouble('セクションは1つ以上要ります。');
+      if (new Set(s.sections.map(x => x.name)).size < s.sections.length) throw new Trouble('同じ名前のセクションがあります。');
+      s.links = s.links.filter(x => x.label?.trim() || x.url?.trim()); s.facts = s.facts.filter(x => x.label?.trim() || x.text?.trim());
+      for (const x of s.links) if (!x.label?.trim() || !/^(https?:\/\/|mailto:)\S+$/.test(x.url || '')) throw new Trouble('リンクには、表示する文字と https:// から始まるアドレスが要ります。');
+      for (const x of s.facts) if (!x.label?.trim() || !x.text?.trim()) throw new Trouble('自己紹介の横の項目には、見出しと内容の両方が要ります。');
+      const all = new Map([['site.toml', siteToml(s)]]), moved = new Map([...names].filter(([x, was]) => was && x.name !== was).map(([x, was]) => [was, x.name]));
+      for (const w of works) if (moved.has(w.data.section)) all.set(`works/${w.slug}/work.toml`, workToml({ ...w.data, section: moved.get(w.data.section) }));   // 名前を変えたセクションの作品もついてくる
+      await save('サイトの文章を更新', all, '#/site');
+    }, go) }, '保存して公開');
+    app.replaceChildren(tabs('site'), field('見出し', area(s.headline, 2, set('headline')), 'トップページのいちばん大きな文字です。'), field('名前', line(s.name, set('name'))),
+      field('自己紹介', area(s.about.trim(), 7, set('about')), '改行はそのまま出ます。空行を入れると段落が分かれます。'), field('検索結果などに出る説明(なくても可)', area(s.summary, 2, set('summary')), 'トップページを X に貼ったときのカードにも出ます。'),
+      several('セクション', s.sections, [['name', '名前'], ['text', '説明(なくても可)', true]], () => ({ name: '', id: newId(), text: '' }), x => { const n = works.filter(w => w.data.section === names.get(x)).length; if (n) throw new Trouble(`「${names.get(x)}」には作品が ${n} 件あります。先にほかのセクションへ移してください。`); }),
+      several('リンク', s.links, [['label', '表示する文字'], ['url', 'アドレス']], () => ({ label: '', url: '' })), several('自己紹介の横の項目', s.facts, [['label', '見出し'], ['text', '内容', true]], () => ({ label: '', text: '' })),
+      h('div', { className: 'bar' }, h('a', { className: 'btn', href: '#/' }, 'やめる'), go));
+  }
+
+  // ---- 画面の切りかえ ----
+  async function route() {
+    if (!store) { login(); return; }
+    here = location.hash || '#/'; const [, a, b] = here.split('/'); window.scrollTo(0, 0);
+    if (a === 'site') words(); else if (a === 'new' && ['app', 'page', 'link'].includes(b)) await run(() => edit(null, b)); else if (a === 'new') choose(); else if (a === 'w') await run(() => edit(b)); else list();
+  }
+  let holding = false;
+  const setHash = to => { try { history.replaceState(null, '', to); } catch { location.hash = to; } };
+  addEventListener('hashchange', async () => {
+    if ((location.hash || '#/') === here || holding) return;
+    if (dirty) {
+      const to = location.hash; holding = true; setHash(here);
+      const leave = await ask('保存していない変更があります。', '編集を続ける', '保存せずに移る'); holding = false;
+      if (!leave) return; dirty = false; setHash(to || '#/');
+    }
+    if ($('status').className === 'bad') say('');
+    route();
+  });
+  addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+
+  if (window.top !== window.self && !window.editDemo) { app.textContent = 'このページは、ほかのページの中では開けません。'; return; }
+  if (window.editDemo) run(async () => { store = window.editDemo; await store.open(); await load(); route(); }); else login();
+})();

@@ -1,0 +1,44 @@
+# サイト全体の設定。ここを直して push すると、数分でサイトに反映されます。
+
+name     = "sdn"
+headline = "玉石混交置き場"
+summary  = ""
+
+# 公開先のアドレス(最後は / で終える)と、編集ページが書き込む GitHub のリポジトリ
+url  = "https://sednageophy.github.io/"
+repo = "sednageophy/sednageophy.github.io"
+
+# 自己紹介。改行はそのまま出て、空行で段落が分かれます
+about = """
+大学で地球物理学を学んでいます。
+当サイトの内容はすべて個人の見解であり、所属機関等とは一切関係がありません。
+"""
+
+# トップページのセクション。この順に並びます。
+#   name  見出し。作品の work.toml の section には、これと同じ言葉を書きます
+#   id    アドレスの # の後ろ(英小文字)
+#   text  見出しの下の説明(なくても可)
+[[sections]]
+name = "研究"
+id   = "research"
+
+[[sections]]
+name = "最近の解析"
+id   = "analysis"
+
+[[sections]]
+name = "ツール"
+id   = "tools"
+
+[[sections]]
+name = "その他"
+id   = "misc"
+
+# 自己紹介の横に並ぶ項目。載せるなら、行頭の # を外してください
+# [[facts]]
+# label = "所属"
+# text  = "○○大学 理学部"
+
+[[links]]
+label = "X @kmn_terr"
+url   = "https://x.com/kmn_terr"

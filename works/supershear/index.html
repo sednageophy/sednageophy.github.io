@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>スーパーシア実験室</title>
+<meta name="claude:search" content="2次元の自発的動的破壊をブラウザ内で解くシミュレータ。S比や初期応力を変えて、破壊がS波を追い越すスーパーシア遷移とdaughter crackの誕生を観察し、観測点をA群とB群に分けて速度波形と最大値を比べられる。白地に青と茶の図版のような画面。しきい値1.77の解析解、2つの数値解法の照合、遷移距離のグラフ付き。supershear rupture lab, Burridge-Andrews mechanism.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16181b);--field:light-dark(#f3f4f5,#1f2226);--ink:light-dark(#22272c,#dfe3e6);--sub:light-dark(#5b636b,#a3abb2);--line:light-dark(#dde1e4,#343a40);--acc:light-dark(#2b6591,#74abd2);--p:light-dark(#b0632b,#d1935f);--gb:light-dark(#a23b72,#dc8bb5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.75 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;font-feature-settings:"palt"}
+h1,h2{font-weight:700;line-height:1.3;margin:0;text-wrap:balance}h1{font-size:clamp(32px,6vw,50px)}h2{font-size:clamp(23px,3.6vw,34px)}
+p{margin:0;max-width:40em}h2 span{display:inline-block}canvas,svg{display:block;width:100%}a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.lab{padding-bottom:36px}
+.wrap{max-width:1120px;margin:auto;padding-inline:16px}
+.lab header{padding-block:20px 12px}.lab header p{margin-top:6px}
+.stage{max-width:1120px;margin:auto}
+.stage canvas{touch-action:pan-y;cursor:crosshair;background:var(--field)}.stage canvas.draw{touch-action:none;cursor:ns-resize}
+#wave{aspect-ratio:5/2}#stress{height:132px}#st{height:clamp(240px,30vw,360px)}
+.cap{font-size:13px;line-height:1.5;padding:10px 16px 6px;display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--sub)}
+.key{display:inline-flex;gap:14px;flex-wrap:wrap}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.lab button{font:inherit;font-size:15px;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 14px;cursor:pointer;flex:none}
+.lab button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lab button:disabled{color:var(--sub);opacity:.6;cursor:default}
+.lab :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=range]{appearance:none;background:none;height:44px;width:100%;margin:0;font-size:16px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:var(--acc);border:0}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--acc);border:0}
+#prog{font-size:13px;flex-basis:100%;min-height:20px;line-height:20px;color:var(--sub)}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-block:12px 20px}
+.read b{display:block;font-size:clamp(22px,5vw,32px);font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+.read span,.read small{display:block;font-size:13px;line-height:1.45;color:var(--sub)}
+.ctl{display:grid;gap:22px}@media(min-width:860px){.ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}}
+.lab h3{font-size:17px;font-weight:700;margin:0 0 4px}.lab h2{margin-bottom:8px}
+.grp{margin-top:36px;padding-top:32px;border-top:1px solid var(--line);display:grid;gap:14px}.grp p{font-size:15px}.grp .note{font-size:14px}
+@media(min-width:900px){.grp .cols{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px}}.grp .cols{display:grid;gap:22px;align-items:start}.grp .cols>div{display:grid;gap:10px}
+#map{height:170px;background:var(--field);cursor:crosshair;touch-action:pan-y}#cmp{background:var(--field)}.gA::before{content:"▲ "}.gB::before{content:"■ ";color:var(--gb)}.lab button.gB[aria-pressed=true]::before{color:inherit}
+.ctl p{font-size:14px;line-height:1.7;margin-top:8px;color:var(--sub)}
+</style>
+<section class="lab">
+ <header class="wrap"><h1>スーパーシア実験室</h1><p>断層の破壊がS波を追い越す瞬間を、いまこの端末で計算しています。</p></header>
+ <div class="stage">
+  <div class="cap"><span class="key" id="key"></span></div>
+  <canvas id="wave" role="img" aria-label="断層を挟んだ波動場。茶がP波、青がS波。応力の増減にも切り替えられる"></canvas>
+  <div class="cap"><span>断層面のせん断応力(MPa)<br>丸は先行する応力ピーク</span><button id="paint" aria-pressed="false">初期応力を描く</button></div>
+  <canvas id="stress" role="img" aria-label="断層面のせん断応力の分布"></canvas>
+  <div class="cap"><span>すべり速度の時間発展(下へ時間が進む)<br>色が強いほど速い。白丸は別の解法の答え</span></div>
+  <canvas id="st" role="img" aria-label="横軸が距離、縦軸が時間のすべり速度"></canvas>
+ </div>
+ <div class="wrap">
+  <input type="range" id="time" min="0" max="18" step="0.05" value="0" aria-label="表示する時刻">
+  <div class="row"><button id="play">一時停止</button><button id="jump" disabled>誕生の瞬間へ</button><button id="mode" aria-pressed="false">応力の増減で見る</button><span id="prog"></span></div>
+  <div class="read" aria-live="off">
+   <div><span>先頭の速さ</span><b id="r1">–</b><small id="r1s"></small></div>
+   <div><span>daughter crack</span><b id="r2">–</b><small id="r2s"></small></div>
+   <div><span>本体からの距離</span><b id="r3">–</b><small id="r3s"></small></div>
+  </div>
+  <div class="ctl">
+   <div><h3><label for="S">S比 <output id="So">0.80</output></label></h3>
+    <input type="range" id="S" min="0.3" max="2.5" step="0.05" value="0.8">
+    <div class="row" id="pre"></div>
+    <p>S =(強度 − 初期応力)÷(初期応力 − 動摩擦応力)。小さいほど断層は破壊寸前です。応力の図をなぞれば、好きな応力分布で破壊を起こせます。</p></div>
+  </div>
+  <div class="grp"><h2>観測点の群を比べる</h2><p id="sum">計算が終わると、A群とB群の違いをここに表示します。</p>
+   <div class="cols"><div>
+    <div class="row" id="gsel"><button class="gA" data-g="A" aria-pressed="true">A群に置く</button><button class="gB" data-g="B" aria-pressed="false">B群に置く</button><button id="gundo" disabled>1つ戻す</button></div>
+    <canvas id="map" role="img" aria-label="最大速度の分布と観測点の配置"></canvas>
+    <p class="note">図をタップすると観測点が増え、もう一度タップすると消えます。背景は最大速度の分布で、濃いほど大きい値です。縦の距離は誇張しています。断層の上下は対称なので、片側だけに置きます。</p>
+    <div class="row" id="gpre"></div></div>
+   <div>
+    <div class="row" id="gview"></div>
+    <canvas id="cmp" role="img" aria-label="A群とB群の速度波形の比較"></canvas>
+    <p class="note" id="cnote"></p>
+    <table id="gtab"></table><p class="note" id="gex"></p></div></div>
+  </div>
+ </div>
+</section>
+<style>
+.sec{padding-block:clamp(36px,6vw,72px)}.sec+.sec{border-top:1px solid var(--line)}
+.two{display:grid;gap:28px}@media(min-width:860px){.two{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:48px;align-items:start}}
+.txt{display:grid;gap:14px}.note{color:var(--sub);font-size:14px;line-height:1.7}
+figure{margin:0}figcaption{font-size:14px;font-weight:700;margin-bottom:6px;line-height:1.5}
+svg text{font:500 13px "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;fill:var(--ink)}svg .q{fill:var(--sub)}
+.big{font-size:clamp(46px,10vw,84px);font-weight:900;line-height:1;color:var(--acc);font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}th,td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line);line-height:1.4}th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--sub);font-weight:500;vertical-align:bottom}
+tr.me td{font-weight:700}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700}details summary::before{content:"+";margin-right:8px}details[open] summary::before{content:"−"}
+.scroll{overflow-x:auto}ul{margin:0;padding-left:1.2em;display:grid;gap:8px}ul.ref{font-size:14px;line-height:1.6}ul.ref a{overflow-wrap:anywhere}
+</style>
+<section class="sec wrap"><div class="two">
+ <div class="txt"><h2><span>しきい値1.77は、</span><span>ポアソン比0.25の</span><span>ときの値</span></h2>
+  <p>一定速度で広がる自己相似クラックの解析解から、S波前線に立つ応力ピークの高さを計算しました。ピークがS比に届くと、本体より先で断層が破れはじめます。</p>
+  <p>破壊速度をレイリー波速度(0.919 Vs)に近づけた極限が<b>1.775</b>で、Andrewsのしきい値1.77を再現します。<span id="need"></span></p>
+  <p>この極限はポアソン比で変わります。0.30なら1.98、0.35なら2.20です。</p>
+  <p class="note">規定した速度で広がる、凝着域のない理想化クラックでの値です。自発破壊が実際に遷移するかどうかは、断層の長さや摩擦則にもよります。</p></div>
+ <div class="txt"><figure><figcaption>S波前線の応力ピーク(応力降下量で割った値)と破壊速度</figcaption><svg id="c1" height="270" role="img" aria-label="破壊速度に対する応力ピークの曲線。レイリー波速度で1.775"></svg></figure>
+ <figure><figcaption>しきい値のポアソン比依存</figcaption><svg id="c2" height="190" role="img" aria-label="ポアソン比0で1.03、0.25で1.775、0.45で2.70"></svg></figure></div>
+</div></section>
+<section class="sec wrap"><div class="two">
+ <div class="txt"><h2><span>別の方法で解いても、</span><span>同じ時刻に</span><span>同じ場所が破れる</span></h2>
+  <p>この画面は、媒質全体を格子に切る差分法(50 m格子)で解いています。答え合わせには、断層面だけを波数領域の積分方程式で解くスペクトル境界積分法(25 m格子)を別に書きました。共通しているのは、媒質の値、摩擦則、核形成の与え方だけです。</p>
+  <p>S = 0.8の一様応力で、破壊時刻の差は30 km先まで最大0.012秒です(遷移が起きる9〜12 kmは除く。誕生位置の差は0.15 km)。格子を半分にすると差も縮みます。</p>
+  <p>差分法に入れた弱い減衰の大きさは、このS = 0.8で合わせました。合わせるのに使っていない条件では、破壊時刻の差はS = 0.5で最大0.007秒、S = 1.0では遷移前が最大0.013秒、遷移後が最大0.049秒です。</p>
+  <p>観測点の記録は、境界積分法のすべりを一様媒質の厳密解で断層の外へ伝えた波形と比べました。用意した配置では、右端到達の10秒後まで通した差が二乗平均で0.03 m/s以下です。弱点は鋭いピークで、50 m格子ではマッハフロントの最大値が2割ほど、場所によっては25%ほど小さく出ます。</p>
+  <p class="note">境界積分法の積分核は、ラプラス変換した厳密なレイリー関数と、確かめた3点で10億分の1以内の差で一致しました。上の時空間図の白丸が、境界積分法の解です(S = 0.8・一様応力のときだけ表示)。</p></div>
+ <div class="scroll"><table><thead><tr><th>計算</th><th>遷移前の<br>最大差</th><th>遷移後の<br>最大差</th><th>誕生位置</th></tr></thead>
+ <tbody><tr><td>境界積分法 25 m</td><td>基準</td><td>基準</td><td>10.25 km</td></tr><tr><td>差分法 100 m</td><td>0.027 s</td><td>0.048 s</td><td>10.00 km</td></tr><tr><td>差分法 50 m</td><td>0.012 s</td><td>0.008 s</td><td>10.40 km</td></tr><tr class="me"><td>この端末 50 m</td><td id="v1">計算中</td><td id="v2">計算中</td><td id="v3">計算中</td></tr></tbody></table></div>
+</div></section>
+<section class="sec wrap"><div class="two">
+ <div class="txt"><h2><span>Sが1を超えると、</span><span>遷移距離はAndrews由来の近似式より</span><span>短く出た</span></h2>
+  <p>daughter crackが生まれる位置を、臨界長Lcで割って並べました。S = 0.8と0.9ではAndrewsの近似式とほぼ重なりますが、S = 1.2では36 Lcで、近似式の53 Lcに届きません。差分法でもS = 1.0で19.7 Lcと、近似式の21.5 Lcより短く出ました。</p>
+  <p>核形成の前線速度を0.3〜0.7 Vsに変えても、S = 1.0と1.2では4%以内しか動きませんでした。Luほか(2009)は、動的な核形成だと、準静的な核形成からの予測より遷移距離が30〜50%ほど短くなると報告しています。今回も動的な核形成ですが、差の原因がそれだけかは確かめていません。</p>
+  <p>S = 0.3〜0.6の計算ではdaughter crackは現れず、先頭がそのままS波速度を超えます。S = 0.7は核形成の与え方で結果が変わるので、参考値です。</p></div>
+ <div><figure><figcaption>遷移距離 ÷ 臨界長Lc(対数目盛)</figcaption><svg id="c3" height="320" role="img" aria-label="S比に対する遷移距離。計算値はS 1.2で36、近似式は53"></svg></figure>
+ <details><summary>数値で見る</summary><div class="scroll"><table id="t3"></table></div></details>
+ <p class="note">近似式は L = 9.8 (1.77 − S)<sup>−3</sup> Lc(Luほか 2009に記載)。9.8を分母に置いた表記も見かけますが(例: <a href="https://arxiv.org/abs/1901.01771">arXiv:1901.01771</a> プレプリント第2版の式2。出版版は未確認)、それだとS = 0.8で0.11 Lcとなり、計算と2桁合いません。</p></div>
+</div></section>
+<section class="sec wrap"><div class="two">
+ <div class="txt"><h2>入っていないもの</h2><ul>
+  <li>3次元性。もう1つの方向には無限に続く2次元なので、幅の限られた実際の断層より遷移しやすく、3次元の無限断層ではしきい値が1.19まで下がります(Dunham 2007)。</li>
+  <li>地表と速度構造。一様な無限媒質です(Vp 6.0、Vs 3.464 km/s、密度2670 kg/m³)。</li>
+  <li>断層の外の塑性変形と、すべり後の強度回復。摩擦は線形のすべり弱化則だけです(強度81.24 MPa、動摩擦63 MPa、Dc 0.4 m)。</li>
+  <li>断層の端。この断層は画面の外まで続き、すべりが止まりません。破壊が通り過ぎたあとも地面は動き続け、S = 0.8ではすべりが最後に20 mを超えます。長さの限られた実際の断層では、端で破壊が止まり、揺れもやがて収まります。</li></ul></div>
+ <div class="txt"><h2>文献</h2><ul class="ref" id="refs"></ul></div>
+</div></section>
+<script id="solver">
+/* 2次元モードII 自発的動的破壊ソルバー
+   - 速度–応力スタガード格子(内部は空間4次・時間2次)、断層はy=0の分割節点(traction-at-split-node)
+   - 断層面の対称性(法線応力変化=0)を使って上半分 y>=0 だけを解く
+   - 摩擦はすべり弱化則: 強度 = tauS - (tauS-tauD)*min(すべり/Dc, 1)
+   - o.wasm を渡すと同じ式を WebAssembly SIMD (solver.c) で計算する。使えない環境では下の JavaScript で計算する
+   格子: vx(i+1/2,j)  sxx,syy(i,j)  vy(i,j+1/2)  sxy(i+1/2,j+1/2) 、断層はj=0の行 */
+class Rupture {
+  constructor(o) {
+    const { nx, ny, h } = o;
+    Object.assign(this, { cp: 6000, cs: 3464, rho: 2670, tauS: 81.24e6, tauD: 63e6, Dc: 0.4, pml: 28, vNuc: 0.5, wNuc: 500, beta: 0.05 }, o);
+    this.dt = o.dt || 0.5 * h / this.cp;
+    const n = nx * ny, np = this.pml; let A = () => new Float32Array(n), P = () => new Float32Array(nx * (np + 1)), B = () => new Float32Array(nx), K = null;
+    if (o.wasm) try {
+      K = new WebAssembly.Instance(new WebAssembly.Module(o.wasm)).exports;
+      const need = K.layout(nx, ny, np) - K.memory.buffer.byteLength; if (need > 0) K.memory.grow(Math.ceil(need / 65536));
+      let k = 0; const at = m => new Float32Array(K.memory.buffer, K.ptr(k++), m); A = () => at(n); P = () => at(nx * (np + 1)); B = () => at(nx);
+    } catch (e) { K = null; A = () => new Float32Array(n); P = () => new Float32Array(nx * (np + 1)); B = () => new Float32Array(nx); }
+    this.vx = A(); this.vy = A(); this.sxx = A(); this.syy = A(); this.sxy = A(); this.px = A(); this.py = A(); this.pq = A();
+    this.q1 = P(); this.q2 = P(); this.q3 = P(); this.q4 = P();
+    this.slip = B(); this.rate = B(); this.tau = B(); this.trup = B().fill(Infinity);
+    this.tau0 = B(); this.tau0.set(o.tau0); this.tau.set(o.tau0);
+    const mu = this.rho * this.cs ** 2; this.mu = mu;
+    const nu = (this.cp ** 2 - 2 * this.cs ** 2) / (2 * (this.cp ** 2 - this.cs ** 2)); this.nu = nu;
+    // 核形成: 初期応力から決まる臨界長Lcの1.5倍まで、vNuc*csで前線を強制的に進める
+    const dT = Math.max(this.tau0[this.iNuc] - this.tauD, 1e6);
+    this.Lc = mu / (Math.PI * (1 - nu)) * (this.tauS - this.tauD) * this.Dc / dT ** 2;
+    this.rNuc = Math.min(1.5 * this.Lc, this.rMax || Infinity);
+    // 上端の吸収境界(CPML): y方向の微分に畳み込みの補正を加える
+    const Lp = np * h, d0 = 3 * this.cp * Math.log(1e4) / (2 * Lp);
+    const co = u => { const d = d0 * u * u, al = Math.PI * 0.3 * (1 - u), b = Math.exp(-(d + al) * this.dt); return [b, d > 0 ? d / (d + al) * (b - 1) : 0]; };
+    this.pmlI = Array.from({ length: np + 1 }, (_, k) => co(Math.min(1, k / np)));          // 整数の行(vx, sxx, syy)
+    this.pmlH = Array.from({ length: np + 1 }, (_, k) => co(Math.min(1, (k + 0.5) / np)));  // 半整数の行(vy, sxy)
+    const M = this.rho * this.cp ** 2, lam = M - 2 * mu, q = this.dt / h;
+    this.c = { r: this.dt / (this.rho * h), cM: M * q, cL: lam * q, cG: mu * q, cF: 4 * mu * (lam + mu) / M * q };
+    if (K) {
+      new Float32Array(K.memory.buffer, K.ptr(17), 4 * (np + 1)).set(this.pmlI.flatMap((c, k) => [...c, ...this.pmlH[k]]));
+      const { r, cM, cL, cG, cF } = this.c; K.setup(this.iNuc, r, cM, cL, cG, cF, this.beta, h, this.dt, this.tauS, this.tauD, this.Dc, this.wNuc);
+    }
+    this.K = K; this.n = 0; this.t = 0;
+  }
+  // 計算する範囲: P波がもう届いた所のうち、終了時刻 tEnd までに画面(view = [左端, 右端])へ影響が届く所だけ。
+  // 範囲の外を打ち切っても、その影響が画面に届く前に計算が終わる
+  window() {
+    const { nx, ny, h, cp, iNuc, view, tEnd } = this, r = Math.ceil(cp * this.t / h * 1.02) + 12, q = view ? Math.ceil(cp * Math.max(0, tEnd - this.t) / h * 1.02) + 12 : 1e9;
+    return [Math.max(2, iNuc - r, view ? view[0] - q : 0), Math.min(nx - 3, iNuc + r, view ? view[1] + q : nx), Math.min(ny - 3, r)];
+  }
+  step() {
+    const { nx, ny, h, dt, cs, vx, vy, sxx, syy, sxy, tau0, tau, slip, rate, trup, tauS, tauD, Dc } = this;
+    const { px, py, pq } = this, B1 = 1 + this.beta, B0 = this.beta;   // 弱いKelvin–Voigt減衰(格子由来の短波長振動を抑える)
+    const [i0, i1, jm] = this.window(), a = 9 / 8, b = 1 / 24, { r, cM, cL, cG, cF } = this.c;
+    const rf = Math.min(this.vNuc * cs * this.t, this.rNuc);
+    if (this.K) { this.K.step(i0, i1, jm, rf, this.t); this.n++; this.t = this.n * dt; return; }
+    // --- 速度: 断層の行 ---
+    for (let i = i0; i <= i1; i++) {
+      const dsx = a * (sxx[i + 1] - sxx[i]) - b * (sxx[i + 2] - sxx[i - 1]);
+      const q = dsx + 3 * sxy[i] - sxy[i + nx] / 3;            // 片側差分(Tを除いた項)
+      let T = (vx[i] / r + q) * 3 / 8;                         // すべりを止めるのに必要な応力変化
+      const w = Math.min(1, Math.max(0, (Math.abs(i - this.iNuc) * h - rf) / this.wNuc + 1));
+      let s = tauS - (tauS - tauD) * Math.min(slip[i] / Dc, 1);
+      if (rf > 0) s = Math.min(s, tauD + (tauS - tauD) * w + (w >= 1 ? 1e12 : 0));
+      if (tau0[i] + T > s) T = s - tau0[i];
+      vx[i] += r * (q - 8 / 3 * T);
+      if (vx[i] < 1e-9) vx[i] = 0;
+      tau[i] = tau0[i] + T; rate[i] = 2 * vx[i]; slip[i] += rate[i] * dt;
+      if (rate[i] > 1e-3 && trup[i] === Infinity) trup[i] = this.t + 0.5 * dt;
+    }
+    // --- 速度: 内部 ---
+    for (let j = 0; j <= jm; j++) {
+      const o = j * nx;
+      if (j === 1) for (let i = i0 + o, e = i1 + o; i <= e; i++)
+        vx[i] += r * (a * (sxx[i + 1] - sxx[i]) - b * (sxx[i + 2] - sxx[i - 1]) + sxy[i] - sxy[i - nx]);
+      if (j > 1) for (let i = i0 + o, e = i1 + o; i <= e; i++)
+        vx[i] += r * (a * (sxx[i + 1] - sxx[i] + sxy[i] - sxy[i - nx]) - b * (sxx[i + 2] - sxx[i - 1] + sxy[i + nx] - sxy[i - 2 * nx]));
+      if (j === 0) for (let i = i0 + o, e = i1 + o; i <= e; i++)
+        vy[i] += r * (a * (sxy[i] - sxy[i - 1]) - b * (sxy[i + 1] - sxy[i - 2]) + syy[i + nx] - syy[i]);
+      else for (let i = i0 + o, e = i1 + o; i <= e; i++)
+        vy[i] += r * (a * (sxy[i] - sxy[i - 1] + syy[i + nx] - syy[i]) - b * (sxy[i + 1] - sxy[i - 2] + syy[i + 2 * nx] - syy[i - nx]));
+    }
+    const jp = ny - 1 - this.pml;
+    for (let j = jp; j <= jm; j++) {
+      const o = j * nx, m = (j - jp) * nx - o, [bI, aI] = this.pmlI[j - jp], [bH, aH] = this.pmlH[j - jp], { q1, q2 } = this;
+      for (let i = i0 + o, e = i1 + o; i <= e; i++) {
+        vx[i] += r * (q1[i + m] = bI * q1[i + m] + aI * (a * (sxy[i] - sxy[i - nx]) - b * (sxy[i + nx] - sxy[i - 2 * nx])));
+        vy[i] += r * (q2[i + m] = bH * q2[i + m] + aH * (a * (syy[i + nx] - syy[i]) - b * (syy[i + 2 * nx] - syy[i - nx])));
+      }
+    }
+    // --- 応力 --- (px,py,pq は1ステップ前の弾性増分)
+    let d;
+    for (let j = 0; j <= jm; j++) {
+      const o = j * nx, e = i1 + o;
+      if (j === 0) for (let i = i0; i <= i1; i++) {
+        d = cF * (a * (vx[i] - vx[i - 1]) - b * (vx[i + 1] - vx[i - 2]));         // syy=0 を課した平面ひずみ
+        sxx[i] += B1 * d - B0 * px[i]; px[i] = d;
+        d = cG * (a * (vy[i + 1] - vy[i]) - b * (vy[i + 2] - vy[i - 1]) + vx[i + nx] - vx[i]);
+        sxy[i] += B1 * d - B0 * pq[i]; pq[i] = d;
+      } else for (let i = i0 + o; i <= e; i++) {
+        const x = a * (vx[i] - vx[i - 1]) - b * (vx[i + 1] - vx[i - 2]);
+        const y = j === 1 ? vy[i] - vy[i - nx] : a * (vy[i] - vy[i - nx]) - b * (vy[i + nx] - vy[i - 2 * nx]);
+        d = cM * x + cL * y; sxx[i] += B1 * d - B0 * px[i]; px[i] = d;
+        d = cL * x + cM * y; syy[i] += B1 * d - B0 * py[i]; py[i] = d;
+        d = cG * (a * (vy[i + 1] - vy[i] + vx[i + nx] - vx[i]) - b * (vy[i + 2] - vy[i - 1] + vx[i + 2 * nx] - vx[i - nx]));
+        sxy[i] += B1 * d - B0 * pq[i]; pq[i] = d;
+      }
+    }
+    for (let j = jp; j <= jm; j++) {
+      const o = j * nx, m = (j - jp) * nx - o, [bI, aI] = this.pmlI[j - jp], [bH, aH] = this.pmlH[j - jp], { q3, q4 } = this;
+      for (let i = i0 + o, e = i1 + o; i <= e; i++) {
+        const y = q3[i + m] = bI * q3[i + m] + aI * (a * (vy[i] - vy[i - nx]) - b * (vy[i + nx] - vy[i - 2 * nx]));
+        sxx[i] += cL * y; syy[i] += cM * y;
+        sxy[i] += cG * (q4[i + m] = bH * q4[i + m] + aH * (a * (vx[i + nx] - vx[i]) - b * (vx[i + 2 * nx] - vx[i - nx])));
+      }
+    }
+    this.n++; this.t = this.n * dt;
+  }
+}
+</script>
+<script id="solver-c" type="text/plain">
+/* 動的破壊ソルバーの計算核(solver.js の step() と同じ式)。WebAssembly SIMD 用。
+   clang --target=wasm32 -O3 -ffast-math -fno-finite-math-only -msimd128 -nostdlib -Wl,--no-entry -Wl,--export-dynamic -Wl,-z,stack-size=65536 */
+#define EX __attribute__((visibility("default")))
+typedef float f;
+extern unsigned char __heap_base;
+enum { VX, VY, SXX, SYY, SXY, PX, PY, PQ, Q1, Q2, Q3, Q4, SLIP, RATE, TAU, TRUP, TAU0, COEF, NA };
+static f *A[NA]; static int nx, ny, np, iN; static f r, cM, cL, cG, cF, B0, B1, h, dt, tauS, tauD, Dc, wNuc;
+EX int layout(int NX, int NY, int NP) {          /* 配列を並べ、必要なバイト数を返す */
+  nx = NX; ny = NY; np = NP; unsigned p = ((unsigned)&__heap_base + 63) & ~63u;
+  for (int k = 0; k < NA; k++) { A[k] = (f *)p; unsigned n = k < Q1 ? nx * ny : k < SLIP ? nx * (np + 1) : k < COEF ? nx : 4 * (np + 1); p = (p + n * 4 + 63) & ~63u; }
+  return (int)p;
+}
+EX int ptr(int k) { return (int)A[k]; }
+EX void setup(int IN, f r_, f cM_, f cL_, f cG_, f cF_, f beta, f h_, f dt_, f tauS_, f tauD_, f Dc_, f wNuc_) {
+  iN = IN; r = r_; cM = cM_; cL = cL_; cG = cG_; cF = cF_; B0 = beta; B1 = 1 + beta; h = h_; dt = dt_; tauS = tauS_; tauD = tauD_; Dc = Dc_; wNuc = wNuc_;
+}
+#define a 1.125f
+#define b (1.f / 24)
+static inline f mn(f x, f y) { return x < y ? x : y; }
+static inline f mx(f x, f y) { return x > y ? x : y; }
+EX void step(int i0, int i1, int jm, f rf, f t) {
+  const int X = nx, jp = ny - 1 - np;
+  {                                               /* 速度: 断層の行 */
+    f *restrict vx = A[VX], *sxx = A[SXX], *sxy = A[SXY], *slip = A[SLIP], *rate = A[RATE], *tau = A[TAU], *trup = A[TRUP], *tau0 = A[TAU0];
+    for (int i = i0; i <= i1; i++) {
+      f q = a * (sxx[i + 1] - sxx[i]) - b * (sxx[i + 2] - sxx[i - 1]) + 3 * sxy[i] - sxy[i + X] / 3;
+      f T = (vx[i] / r + q) * .375f, d = i < iN ? iN - i : i - iN, w = mn(1, mx(0, (d * h - rf) / wNuc + 1));
+      f s = tauS - (tauS - tauD) * mn(slip[i] / Dc, 1);
+      if (rf > 0 && w < 1) s = mn(s, tauD + (tauS - tauD) * w);
+      if (tau0[i] + T > s) T = s - tau0[i];
+      vx[i] += r * (q - 8.f / 3 * T); if (vx[i] < 1e-9f) vx[i] = 0;
+      tau[i] = tau0[i] + T; rate[i] = 2 * vx[i]; slip[i] += rate[i] * dt;
+      if (rate[i] > 1e-3f && trup[i] > 1e8f) trup[i] = t + .5f * dt;
+    }
+  }
+  for (int j = 0; j <= jm; j++) {                 /* 速度: 内部 */
+    f *restrict vx = A[VX] + j * X, *restrict vy = A[VY] + j * X; const f *sxx = A[SXX] + j * X, *syy = A[SYY] + j * X, *sxy = A[SXY] + j * X;
+    if (j == 1) for (int i = i0; i <= i1; i++) vx[i] += r * (a * (sxx[i + 1] - sxx[i]) - b * (sxx[i + 2] - sxx[i - 1]) + sxy[i] - sxy[i - X]);
+    if (j > 1) for (int i = i0; i <= i1; i++) vx[i] += r * (a * (sxx[i + 1] - sxx[i] + sxy[i] - sxy[i - X]) - b * (sxx[i + 2] - sxx[i - 1] + sxy[i + X] - sxy[i - 2 * X]));
+    if (j == 0) for (int i = i0; i <= i1; i++) vy[i] += r * (a * (sxy[i] - sxy[i - 1]) - b * (sxy[i + 1] - sxy[i - 2]) + syy[i + X] - syy[i]);
+    else for (int i = i0; i <= i1; i++) vy[i] += r * (a * (sxy[i] - sxy[i - 1] + syy[i + X] - syy[i]) - b * (sxy[i + 1] - sxy[i - 2] + syy[i + 2 * X] - syy[i - X]));
+    if (j >= jp) { int k = j - jp; f *restrict q1 = A[Q1] + k * X, *restrict q2 = A[Q2] + k * X, *c = A[COEF] + 4 * k, bI = c[0], aI = c[1], bH = c[2], aH = c[3];
+      for (int i = i0; i <= i1; i++) { q1[i] = bI * q1[i] + aI * (a * (sxy[i] - sxy[i - X]) - b * (sxy[i + X] - sxy[i - 2 * X])); vx[i] += r * q1[i]; }
+      for (int i = i0; i <= i1; i++) { q2[i] = bH * q2[i] + aH * (a * (syy[i + X] - syy[i]) - b * (syy[i + 2 * X] - syy[i - X])); vy[i] += r * q2[i]; } }
+  }
+  for (int j = 0; j <= jm; j++) {                 /* 応力 */
+    f *restrict sxx = A[SXX] + j * X, *restrict syy = A[SYY] + j * X, *restrict sxy = A[SXY] + j * X, *restrict px = A[PX] + j * X, *restrict py = A[PY] + j * X, *restrict pq = A[PQ] + j * X;
+    const f *vx = A[VX] + j * X, *vy = A[VY] + j * X;
+    if (j == 0) {
+      for (int i = i0; i <= i1; i++) { f d = cF * (a * (vx[i] - vx[i - 1]) - b * (vx[i + 1] - vx[i - 2])); sxx[i] += B1 * d - B0 * px[i]; px[i] = d; }
+      for (int i = i0; i <= i1; i++) { f d = cG * (a * (vy[i + 1] - vy[i]) - b * (vy[i + 2] - vy[i - 1]) + vx[i + X] - vx[i]); sxy[i] += B1 * d - B0 * pq[i]; pq[i] = d; }
+      continue;
+    }
+    if (j == 1) for (int i = i0; i <= i1; i++) { f x = a * (vx[i] - vx[i - 1]) - b * (vx[i + 1] - vx[i - 2]), y = vy[i] - vy[i - X], d = cM * x + cL * y, e = cL * x + cM * y; sxx[i] += B1 * d - B0 * px[i]; px[i] = d; syy[i] += B1 * e - B0 * py[i]; py[i] = e; }
+    else for (int i = i0; i <= i1; i++) { f x = a * (vx[i] - vx[i - 1]) - b * (vx[i + 1] - vx[i - 2]), y = a * (vy[i] - vy[i - X]) - b * (vy[i + X] - vy[i - 2 * X]), d = cM * x + cL * y, e = cL * x + cM * y; sxx[i] += B1 * d - B0 * px[i]; px[i] = d; syy[i] += B1 * e - B0 * py[i]; py[i] = e; }
+    for (int i = i0; i <= i1; i++) { f d = cG * (a * (vy[i + 1] - vy[i] + vx[i + X] - vx[i]) - b * (vy[i + 2] - vy[i - 1] + vx[i + 2 * X] - vx[i - X])); sxy[i] += B1 * d - B0 * pq[i]; pq[i] = d; }
+    if (j >= jp) { int k = j - jp; f *restrict q3 = A[Q3] + k * X, *restrict q4 = A[Q4] + k * X, *c = A[COEF] + 4 * k, bI = c[0], aI = c[1], bH = c[2], aH = c[3];
+      for (int i = i0; i <= i1; i++) { q3[i] = bI * q3[i] + aI * (a * (vy[i] - vy[i - X]) - b * (vy[i + X] - vy[i - 2 * X])); sxx[i] += cL * q3[i]; syy[i] += cM * q3[i]; }
+      for (int i = i0; i <= i1; i++) { q4[i] = bH * q4[i] + aH * (a * (vx[i + X] - vx[i]) - b * (vx[i + 2 * X] - vx[i - X])); sxy[i] += cG * q4[i]; } }
+  }
+}
+</script>
+<script id="wasm" type="text/plain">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</script>
+<script id="worker" type="text/plain">
+// Worker側: 0.05秒ごとに波動場(縦は2セル平均)・断層面・観測点の記録を送る
+onmessage = ({ data: c }) => {
+  const { nx, ny, v0, nxv, nyv, h, t0, cap, after, every, per } = c, last = v0 + nxv - 1; let arr = null, wasm = null;
+  try { wasm = Uint8Array.from(atob(W64), q => q.charCodeAt(0)); } catch (e) {}
+  const R = new Rupture({ nx, ny, h, iNuc: c.iNuc, tau0: c.tau0, rMax: 6000, view: [v0, last], tEnd: cap, wasm });
+  const { vx, vy, sxx, syy, sxy } = R, F = 25e6, nS = 39 * 7, n = nxv * nyv, D = new Float32Array(n), W = new Float32Array(n), Q = new Float32Array(n);
+  const smooth = (A, i, m) => i > 0 && i < nxv - 1 ? (A[m - 1] + 2 * A[m] + A[m + 1]) / 4 : A[m];
+  for (let k = 0; R.t < R.tEnd - 1e-6; k++) {
+    const sta = new Float32Array(nS * per * 2);
+    for (let q = 0; q < every; q++) {
+      R.step();
+      if (q % 3 === 2) for (let s = 0; s < nS; s++) {
+        const i = v0 + (1 + s % 39) * 1000 / h, o = (1 + (s / 39 | 0)) * 1000 / h * nx + i, m = (s * per + (q / 3 | 0)) * 2;
+        sta[m] = vx[o]; sta[m + 1] = vy[o];
+      }
+    }
+    if (!arr && R.trup[last] < Infinity) { arr = R.trup[last]; R.tEnd = Math.min(cap, Math.ceil((arr + after) / 0.05) * 0.05); }   // 右端に着いたら終了時刻を決める
+    D.fill(0); W.fill(0); Q.fill(0);
+    for (let j = 0; j < 2 * nyv; j++) for (let i = 0; i < nxv; i++) {
+      const o = j * nx + i + v0, m = (j >> 1) * nxv + i, d = sxx[o] - syy[o], s = 2 * (t0 + sxy[o]);
+      Q[m] += (Math.sqrt(d * d + s * s) - 2 * t0) / F / 2;
+      D[m] += (vx[o] - vx[o - 1] + (j ? vy[o] - vy[o - nx] : 0)) / h / 2; W[m] += (vy[o + 1] - vy[o] - vx[o + nx] + vx[o]) / h / 2;
+    }
+    const vis = new Uint8Array(3 * n);
+    for (let m = 0; m < n; m++) {
+      const i = m % nxv; vis[m] = Math.max(0, Math.min(255, 128 + 127 * smooth(Q, i, m)));
+      vis[n + m] = 255 * (1 - Math.exp(-Math.abs(smooth(D, i, m)) / 1.6e-3)); vis[2 * n + m] = 255 * (1 - Math.exp(-Math.abs(smooth(W, i, m)) / 4e-3));
+    }
+    const cut = a => a.slice(v0, v0 + nxv), f = { k, t: R.t, arr, T: R.tEnd, vis, sta, tau: cut(R.tau), rate: cut(R.rate), trup: cut(R.trup) };
+    postMessage(f, [vis.buffer, sta.buffer, f.tau.buffer, f.rate.buffer, f.trup.buffer]);
+  }
+  postMessage({ done: 1, arr, T: R.tEnd, wasm: !!R.K });
+};
+</script>
+<script>
+{
+const DATA = {"peak": [[0.4, 0.0809], [0.42, 0.0904], [0.44, 0.1008], [0.46, 0.1121], [0.48, 0.1243], [0.5, 0.1376], [0.52, 0.1521], [0.54, 0.168], [0.56, 0.1854], [0.58, 0.2045], [0.6, 0.2256], [0.62, 0.2489], [0.64, 0.2748], [0.66, 0.3038], [0.68, 0.3363], [0.7, 0.3731], [0.72, 0.4149], [0.74, 0.4629], [0.76, 0.5184], [0.78, 0.5834], [0.8, 0.6603], [0.82, 0.7529], [0.84, 0.8664], [0.86, 1.0086], [0.88, 1.1921], [0.9, 1.4384], [0.904, 1.4981], [0.9054, 1.5201], [0.9068, 1.5426], [0.9082, 1.5656], [0.9096, 1.5893], [0.911, 1.6137], [0.9124, 1.6387], [0.9138, 1.6644], [0.9152, 1.6908], [0.9166, 1.7179], [0.918, 1.7459], [0.9194, 1.7746]], "scrit": [[0.0, 1.03], [0.025, 1.087], [0.05, 1.147], [0.075, 1.211], [0.1, 1.279], [0.125, 1.351], [0.15, 1.427], [0.175, 1.507], [0.2, 1.592], [0.225, 1.681], [0.25, 1.775], [0.275, 1.873], [0.3, 1.977], [0.325, 2.085], [0.35, 2.199], [0.375, 2.317], [0.4, 2.441], [0.425, 2.569], [0.45, 2.702]], "ref": [0.59, 0.825, 1.058, 1.25, 1.423, 1.59, 1.762, 1.935, 2.107, 2.283, 2.458, 2.632, 2.805, 2.975, 3.145, 3.312, 3.48, 3.643, 3.805, 3.555, 3.68, 3.808, 3.935, 4.065, 4.192, 4.317, 4.44, 4.558, 4.67, 4.782, 4.888, 4.99, 5.09, 5.188, 5.282, 5.38, 5.473, 5.565, 5.657, 5.747, 5.838, 5.928, 6.015, 6.105, 6.192, 6.28, 6.367, 6.455, 6.54, 6.628, 6.715, 6.8, 6.888, 6.973, 7.06, 7.145, 7.232, 7.317, 7.402, 7.49, 7.575], "L": [[0.7, 4.93, 4.25], [0.8, 10.61, 10.25], [0.9, 14.45, 15.55], [1.0, 19.2, 22.9], [1.1, 25.93, 34.1], [1.2, 36.13, 52.15]], "ss": [[0.5, 0.13759912971644012, 0.146417], [0.6, 0.22556951259208255, 0.232784], [0.7, 0.37307562403827266, 0.372982], [0.75, 0.48957961330876293, 0.487406], [0.8, 0.660344368089669, 0.666663], [0.85, 0.9332609434265325, 0.927543], [0.88, 1.1921228855165735, 1.18574], [0.9, 1.438357660570421, 1.41812], [0.91, 1.5962303701121168, 1.57069]]};
+const $ = i => document.getElementById(i), H = 50, NXV = 800, NYV = 80, CAP = 25, AFTER = 10, V0 = 1450, NX = V0 + NXV + 1210, NY = 192, IN = 160, CS = 3.464, CP = 6, DF = 0.05, PER = 4, NF = 500;
+const TS = 81.24, TD = 63, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const FONT = '500 13px "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif';
+let T = 18, arr = null;                     // 計算の終了時刻: 破壊が画面右端に着いたら、その10秒後に決まる
+let S = 0.8, delta = new Float32Array(NX), frames = [], trup = null, ev = null, done = false, w = null, cur = 0, playing = true, split = true, painting = false, isRef = true, last = 0, slowJS = false;
+
+// ---- 配色(テーマの変更にも追従) ----
+let C = {};
+const probe = document.createElement('i'); probe.hidden = true; document.body.append(probe);
+const col = v => { probe.style.color = `var(--${v})`; return getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map(Number); }, str = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
+function theme() { C = {}; for (const v of ['bg', 'field', 'ink', 'sub', 'line', 'acc', 'p', 'gb']) C[v] = col(v); }
+theme();
+
+// ---- 計算の開始 ----
+const base = () => TD + (TS - TD) / (1 + S), tau0 = i => Math.min(80.6, Math.max(63.4, base() + delta[i]));
+const code = $('solver').textContent + `\nconst W64 = '${$('wasm').textContent.trim()}';\n` + $('worker').textContent;
+function start() {
+  if (w) w.terminate();
+  frames = []; trup = null; ev = null; done = false; pgv = null; T = 18; arr = null; $('time').max = T; cache.clear(); drawGrp(); cur = 0; playing = !still; isRef = S === 0.8 && delta.every(d => !d);
+  $('jump').disabled = true; $('play').textContent = '一時停止'; $('So').textContent = S.toFixed(2); $('S').value = S; rowSt.clearRect(0, 0, NXV, NF); need();
+  if (isRef) for (const i of ['v1', 'v2', 'v3']) $(i).textContent = '計算中';
+  w = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+  w.onmessage = ({ data: f }) => { if (f.arr && !arr || f.done) { arr = f.arr; T = f.T; $('time').max = T; } if (f.done) { done = true; slowJS = !f.wasm; finish(); } else { frames.push(f); trup = f.trup; ev = ev || birth(); addRow(f); } $('prog').textContent = !done ? `計算中 ${Math.min(99, Math.round(frames.length * DF / T * 10) * 10)}%` : arr ? `破壊は${arr.toFixed(2)}秒で右端(32 km)に到達。その10秒後の${T.toFixed(2)}秒まで計算しました。${slowJS ? '(この端末では高速計算が使えないため、通常の計算で解きました)' : ''}` : `破壊が右端(32 km)に届かないため、${CAP}秒で計算を終えました。`; if (still || !playing) draw(); };
+  w.onerror = () => { $('prog').textContent = '計算を始められませんでした。ページを再読み込みしてください。'; };
+  w.postMessage({ nx: NX, ny: NY, nxv: NXV, nyv: NYV, h: H, iNuc: V0 + IN, v0: V0, t0: base() * 1e6, cap: CAP, after: AFTER, every: 12, per: PER, tau0: Float32Array.from({ length: NX }, (_, i) => tau0(i) * 1e6) });
+}
+// 本体より先に、離れた場所が破れはじめたかを判定
+function birth() {
+  let best = null;
+  for (const d of [1, -1]) {
+    let run = 0, a = -1; const at = n => trup[IN + d * n] ?? Infinity, N = d > 0 ? NXV - IN : IN;
+    for (let n = 0; n < N; n++) { const t = at(n); if (n > 30 && t < Infinity && run - t > 0.02) { a = n; break; } run = Math.max(run, t); }
+    if (a < 0) continue;
+    let k = a; for (let n = a; n < Math.min(N, a + 60); n++) if (at(n) < at(k)) k = n;
+    let m = 0; while (at(m) <= at(k)) m++;
+    if (!best || at(k) < best.t) best = { x: d * k * H / 1e3, t: at(k), m: d * (m - 1) * H / 1e3 };
+  }
+  return best;
+}
+function tip(t) {                        // 右側の先頭位置と、その背後1.2 kmでの速度
+  let e = NXV - 1; while (e > IN && !(trup[e] <= t)) e--;
+  let n = 0, sx = 0, st = 0, sxx = 0, sxt = 0;
+  for (let i = e; i > IN && n < 40 && trup[i] <= t && (i === e || trup[i] <= trup[i + 1] + 1e-6); i--) { const x = i * H / 1e3, y = trup[i]; n++; sx += x; st += y; sxx += y * y; sxt += x * y; }
+  return { x: (e - IN) * H / 1e3, v: n > 9 ? (n * sxt - sx * st) / (n * sxx - st * st) : 0, end: e >= NXV - 2 };
+}
+function finish() {
+  peakMap(); drawGrp();
+  if (ev) $('jump').disabled = false;
+  if (!isRef) return;
+  const D = (a, b) => { let m = 0; DATA.ref.forEach((r, k) => { const x = 1 + k * 0.5; if (x >= a && x <= b) m = Math.max(m, Math.abs(trup[IN + x * 20] - r)); }); return m.toFixed(3) + ' s'; };
+  $('v1').textContent = D(1, 9); $('v2').textContent = D(12, 30); $('v3').textContent = ev ? ev.x.toFixed(2) + ' km' : 'なし';
+}
+
+// ---- 描画 ----
+const img = new ImageData(NXV, 2 * NYV), px = new Uint32Array(img.data.buffer), off = new OffscreenCanvas(NXV, 2 * NYV).getContext('2d'), rowSt = new OffscreenCanvas(NXV, NF).getContext('2d');
+function fit(id) { const c = $(id), r = Math.min(3, devicePixelRatio || 1), W = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(W * r) || c.height !== Math.round(h * r)) { c.width = Math.round(W * r); c.height = Math.round(h * r); } const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, W, h); x.font = FONT; return [x, W, h]; }
+const label = (c, s, x, y, W, al = 'left', k = 'sub') => { c.textAlign = al; const m = c.measureText(s).width; if (al === 'center') x = Math.max(m / 2 + 4, Math.min(W - m / 2 - 4, x)); c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = str(C.field, 0.8); c.strokeText(s, x, y); c.fillStyle = str(C[k]); c.fillText(s, x, y); };
+const kx = (km, W) => (km + 8) / 40 * W;
+const mix = (a, b, q) => a + (b - a) * q;
+function addRow(f) { const r = rowSt.createImageData(NXV, 1); for (let i = 0; i < NXV; i++) { const a = Math.max(0, Math.min(1, (Math.log10(f.rate[i] + 1e-9) + 0.7) / 1.9)); r.data.set([43, 101, 145, 255 * a * 0.9], i * 4); } rowSt.putImageData(r, 0, f.k); }
+function drawWave(f, g, u, t) {            // f と g の2コマを u で補間して、動きをなめらかにする
+  const [c, W, h] = fit('wave');
+  if (f) {
+    const n = NXV * NYV, a = f.vis, b = g.vis, [F0, F1, F2] = C.field, [P0, P1, P2] = C.p, [S0, S1, S2] = C.acc;
+    for (let j = 0; j < NYV; j++) for (let i = 0; i < NXV; i++) {
+      const m = j * NXV + i; let p, s;
+      if (split) { p = mix(a[n + m], b[n + m], u) / 255 * 0.85; s = mix(a[2 * n + m], b[2 * n + m], u) / 255 * 0.9; }
+      else { const d = (mix(a[m], b[m], u) - 128) / 127; p = d < 0 ? Math.min(0.8, -d * 0.9) : 0; s = d > 0 ? Math.min(0.85, d * 1.3) : 0; }
+      const x = mix(mix(F0, P0, p), S0, s), y = mix(mix(F1, P1, p), S1, s), z = mix(mix(F2, P2, p), S2, s), q = (255 << 24 | z << 16 | y << 8 | x) >>> 0;
+      px[(NYV - 1 - j) * NXV + i] = q; px[(NYV + j) * NXV + i] = q;
+    }
+    off.putImageData(img, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(off.canvas, 0, 0, W, h);
+  }
+  const y0 = h / 2; c.strokeStyle = str(C.ink, 0.55); c.lineWidth = 1; c.beginPath(); c.moveTo(0, y0); c.lineTo(W, y0); c.stroke();
+  const p = trup && f && !playing ? tip(t) : null;      // マッハ角は止めているときだけ重ねる
+  if (p && p.v > 1.08 * CS && !p.end && p.x > (ev && ev.x > 0 ? ev.x + 2.5 : 4)) {
+    const th = Math.asin(Math.min(1, CS / p.v)), L = 4.2 * W / 40, X = kx(p.x, W); c.setLineDash([5, 4]); c.strokeStyle = str(C.ink); c.lineWidth = 1.5; c.beginPath();
+    for (const s of [1, -1]) { c.moveTo(X, y0); c.lineTo(X - L * Math.cos(th), y0 + s * L * Math.sin(th)); } c.stroke(); c.setLineDash([]);
+    label(c, `マッハ角 ${(th * 180 / Math.PI).toFixed(0)}°`, X, y0 - L * Math.sin(th) - 8, W, 'center', 'ink');
+  }
+  if (ev && t >= ev.t) { const X = kx(ev.x, W); c.strokeStyle = str(C.ink); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, y0 + 5); c.lineTo(X, y0 + 18); c.stroke(); label(c, t < ev.t + 0.6 ? 'daughter crack' : '誕生した場所', X, y0 + 32, W, 'center', 'ink'); }
+  for (const g of ['A', 'B']) for (const q of GR[g]) mark(c, g, kx(q[0], W), y0 - q[1] / 8 * y0, 5, C.field);
+  label(c, `${t.toFixed(1)} 秒`, 12, 22, W, 'left', 'ink');
+  c.strokeStyle = str(C.ink); c.lineWidth = 1.5; c.beginPath(); c.moveTo(W - 12 - W / 8, h - 12); c.lineTo(W - 12, h - 12); c.stroke(); label(c, '5 km', W - 12 - W / 16, h - 19, W, 'center');
+}
+function key() { $('key').innerHTML = (split ? [['p', 'P波(体積変化)'], ['acc', 'S波(回転)']] : [['acc', 'せん断応力の増加'], ['p', '低下']]).map(k => `<span><i style="background:var(--${k[0]})"></i>${k[1]}</span>`).join(''); }
+function drawStress(f, g, u, t) {
+  const [c, W, h] = fit('stress'), y = v => h - 8 - (v - 60) / 24 * (h - 14);
+  c.strokeStyle = str(C.line); c.lineWidth = 1; for (const v of [TS, TD]) { c.beginPath(); c.moveTo(0, y(v)); c.lineTo(W, y(v)); c.stroke(); }
+  c.beginPath(); for (let i = 0; i < NXV; i += 4) c.lineTo(i / NXV * W, y(tau0(i + V0))); c.strokeStyle = painting ? str(C.acc) : str(C.sub, 0.45); c.lineWidth = painting ? 3 : 1.5; c.stroke();
+  label(c, `強度 ${TS}`, W - 8, y(TS) - 5, W, 'right'); label(c, `動摩擦 ${TD}`, W - 8, y(TD) - 6, W, 'right'); label(c, `初期応力 ${base().toFixed(1)}`, 8, y(base()) - 7, W);
+  if (f && !painting) {
+    c.beginPath(); for (let i = 0; i < NXV; i++) c.lineTo((i + 0.5) / NXV * W, y(mix(f.tau[i], g.tau[i], u) / 1e6)); c.strokeStyle = str(C.ink); c.lineWidth = 1.75; c.lineJoin = 'round'; c.stroke();
+    let m = IN; while (m < NXV - 1 && trup[m] <= f.t) m++;           // 本体の前線より前で応力の極大を探す
+    let k = -1; for (let i = m + 8; i < NXV - 6; i++) if (f.tau[i] - tau0(i + V0) * 1e6 > 3e5 && f.tau[i] >= f.tau[i - 5] && f.tau[i] >= f.tau[i + 5] && (k < 0 || f.tau[i] > f.tau[k])) k = i;
+    if (k > 0 && t > 1.6 && Math.abs((k - IN) * 0.05 - CS * t) < 2.2 && (!ev || t < ev.t + 0.3)) { c.fillStyle = str(C.p); c.beginPath(); c.arc((k + 0.5) / NXV * W, y(f.tau[k] / 1e6), 5, 0, 7); c.fill(); }
+  }
+}
+function drawSt(t) {
+  const [c, W, h] = fit('st'), y = s => s / T * (h - 22);
+  const n = Math.min(frames.length, Math.round(t / DF)); if (n > 0) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(rowSt.canvas, 0, 0, NXV, n, 0, 0, W, y(n * DF)); }
+  for (const [v, nm, tt] of [[CP, 'P波', 4.3], [CS, 'S波', 8.2]]) { c.strokeStyle = str(C.sub, 0.7); c.lineWidth = 1; c.beginPath(); c.moveTo(kx(-8, W), y(8 / v)); c.lineTo(kx(0, W), 0); c.lineTo(kx(v * T, W), y(T)); c.stroke(); label(c, nm, kx(v * tt, W) + 8, y(tt) - 2, W); }
+  if (isRef) DATA.ref.forEach((r, k) => { const x = 1 + k * 0.5; if (k % 4 === 2 && r <= t) { c.beginPath(); c.arc(kx(x, W), y(r), 3.5, 0, 7); c.fillStyle = '#fff'; c.strokeStyle = '#22272c'; c.lineWidth = 1; c.fill(); c.stroke(); } });
+  if (ev && t >= ev.t) { c.strokeStyle = str(C.p); c.lineWidth = 2; c.beginPath(); c.arc(kx(ev.x, W), y(ev.t), 9, 0, 7); c.stroke(); }
+  c.strokeStyle = str(C.ink, 0.5); c.lineWidth = 1; c.beginPath(); c.moveTo(0, y(t)); c.lineTo(W, y(t)); c.stroke();
+  for (const s of [5, 10, 15, 20]) if (s < T - 0.5) label(c, `${s} s`, 6, y(s) + 4, W);
+  if (arr && t >= arr) { c.fillStyle = str(C.ink); c.beginPath(); c.moveTo(W, y(arr) - 5); c.lineTo(W - 8, y(arr)); c.lineTo(W, y(arr) + 5); c.fill(); }
+  for (const k of [0, 10, 20, 30]) label(c, k ? `${k}` : '0 km', kx(k, W), h - 5, W, 'center');
+}
+
+// ---- 観測点の群 ---- [核形成からの距離 km, 断層からの距離 km]
+const GP = [['遷移の前と後', [[2, 3], [4, 3], [6, 3], [8, 3]], [[19, 3], [22, 3], [25, 3], [28, 3]]], ['断層に近い・遠い', [[16, 1], [19, 1], [22, 1], [25, 1]], [[16, 6], [19, 6], [22, 6], [25, 6]]], ['全部消す', [], []]];
+const VIEW = ['重ねて比較', '並べる FP', '並べる FN'], DTS = DF / PER;
+let GR = { A: GP[0][1], B: GP[0][2] }, act = 'A', view = 0, hist = [], cache = new Map(), pgv = null;
+function mark(c, g, x, y, r, halo) {
+  c.beginPath(); if (g === 'A') { c.moveTo(x, y - r * 1.25); c.lineTo(x + r * 1.15, y + r * 0.8); c.lineTo(x - r * 1.15, y + r * 0.8); c.closePath(); } else c.rect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
+  c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = str(halo); c.stroke(); c.fillStyle = str(g === 'A' ? C.ink : C.gb); c.fill();
+}
+function rec([x, y]) {                      // 1観測点の記録と、破壊の通過時刻・局所の破壊速度
+  const id = (y - 1) * 39 + x + 7; if (cache.has(id)) return cache.get(id);
+  const N = frames.length * PER, fp = new Float32Array(N), fn = new Float32Array(N);
+  frames.forEach((f, k) => { for (let q = 0; q < PER; q++) { fp[k * PER + q] = f.sta[(id * PER + q) * 2]; fn[k * PER + q] = f.sta[(id * PER + q) * 2 + 1]; } });
+  const at = v => trup[Math.min(NXV - 1, Math.max(0, IN + v * 20))], tr = at(x), pk = a => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0), P = pk(fp), Q = pk(fn);
+  const o = { x, y, fp, fn, tr, P, Q, v: 2 / Math.abs(at(x + 1) - at(x - 1)), ok: tr + y / CS + 1 < T };
+  cache.set(id, o); return o;
+}
+function peakMap() { pgv = new Float32Array(273); for (const f of frames) for (let s = 0; s < 273; s++) for (let q = 0; q < PER; q++) { const m = (s * PER + q) * 2; pgv[s] = Math.max(pgv[s], Math.hypot(f.sta[m], f.sta[m + 1])); } }
+const mapY = (y, h) => (h - 24) * (1 - y / 8);
+function drawMap() {
+  const [c, W, h] = fit('map');
+  if (pgv) {
+    const mx = Math.max(...pgv), o = new OffscreenCanvas(39, 7), q = o.getContext('2d'), im = q.createImageData(39, 7);
+    for (let s = 0; s < 273; s++) im.data.set([43, 101, 145, 235 * (pgv[s] / mx) ** 0.8], ((6 - (s / 39 | 0)) * 39 + s % 39) * 4);
+    q.putImageData(im, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(o, kx(-7.5, W), mapY(7.5, h), 39 / 40 * W, mapY(0.5, h) - mapY(7.5, h));
+    label(c, `最大 ${mx.toFixed(1)} m/s`, W - 8, 18, W, 'right', 'ink');
+  }
+  const y0 = mapY(0, h); c.strokeStyle = str(C.ink, 0.7); c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, y0); c.lineTo(W, y0); c.stroke();
+  for (const k of [0, 10, 20, 30]) label(c, k ? `${k}` : '0 km', kx(k, W), h - 6, W, 'center');
+  for (const k of [2, 4, 6]) label(c, `${k} km`, 6, mapY(k, h) + 4, W);
+  if (ev) { const X = kx(ev.x, W); c.strokeStyle = str(C.p); c.lineWidth = 2; c.beginPath(); c.arc(X, y0, 5, Math.PI, 0); c.stroke(); }
+  for (const g of ['A', 'B']) for (const q of GR[g]) mark(c, g, kx(q[0], W), mapY(q[1], h), 6, C.field);
+}
+const med = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (b[(n - 1) >> 1] + b[n >> 1]) / 2 : NaN; };
+function drawCmp(t) {
+  const el = $('cmp'), R = done ? { A: GR.A.map(rec), B: GR.B.map(rec) } : { A: [], B: [] }, all = [...R.A.map(o => ['A', o]), ...R.B.map(o => ['B', o])];
+  const ht = (view ? Math.max(150, 64 + 48 * all.length) : 300) + 'px'; if (el.style.height !== ht) el.style.height = ht;
+  const [c, W, h] = fit('cmp'); if (!done) { label(c, '計算中', W / 2, h / 2, W, 'center'); return; } if (!all.length) { label(c, '観測点を置いてください', W / 2, h / 2, W, 'center'); return; }
+  const colr = g => g === 'A' ? C.ink : C.gb, L = 10, B = 24;
+  if (!view) {
+    const t0 = -2, t1 = 6, X = v => L + (v - t0) / (t1 - t0) * (W - 2 * L), use = { A: R.A.filter(o => o.ok), B: R.B.filter(o => o.ok) }, mx = Math.max(0.1, ...[...use.A, ...use.B].flatMap(o => [o.P, o.Q])), H2 = (h - B) / 2;
+    ['fp', 'fn'].forEach((key, k) => {
+      const y0 = H2 * k + H2 * 0.56, Y = v => y0 - v / mx * H2 * 0.4;
+      c.strokeStyle = str(C.line); c.lineWidth = 1; c.beginPath(); c.moveTo(0, y0); c.lineTo(W, y0); c.stroke();
+      c.strokeStyle = str(C.sub, 0.6); c.beginPath(); c.moveTo(X(0), H2 * k + 24); c.lineTo(X(0), H2 * (k + 1) - 4); c.stroke();
+      for (const g of ['A', 'B']) {
+        const U = use[g], sum = [], n = Math.round((t1 - t0) / DTS) + 1; if (!U.length) continue;
+        const val = (o, i) => { const q = (o.tr + t0 + i * DTS) / DTS - 1, a = Math.floor(q); return q < 0 ? 0 : a + 1 < o[key].length ? mix(o[key][a], o[key][a + 1], q - a) : NaN; };
+        c.lineJoin = 'round'; c.strokeStyle = str(colr(g), 0.32); c.lineWidth = 1;
+        for (const o of U) { c.beginPath(); for (let i = 0; i < n; i++) { const v = val(o, i); if (v !== v) break; c.lineTo(X(t0 + i * DTS), Y(v)); sum[i] = (sum[i] || 0) + v; } c.stroke(); }
+        c.strokeStyle = str(colr(g)); c.lineWidth = 2.5; c.beginPath(); for (let i = 0; i < n; i++) { if (U.some(o => { const v = val(o, i); return v !== v; })) break; c.lineTo(X(t0 + i * DTS), Y(sum[i] / U.length)); } c.stroke();
+      }
+      label(c, k ? '断層直交 FN' : '断層平行 FP', 8, H2 * k + 18, W, 'left', 'ink');
+      const s = mx > 1.2 ? 1 : mx > 0.6 ? 0.5 : 0.1; c.strokeStyle = str(C.ink); c.lineWidth = 1.5; c.beginPath(); const yb = H2 * k + 10; c.moveTo(W - 10, yb); c.lineTo(W - 10, yb + y0 - Y(s)); c.stroke(); label(c, `${s} m/s`, W - 16, yb + 11, W, 'right');
+    });
+    for (const q of [-2, 0, 2, 4, 6]) label(c, q === 0 ? '破壊の通過' : `${q > 0 ? '+' : '−'}${Math.abs(q)} s`, X(q), h - 7, W, 'center');
+  } else {
+    const key = view === 1 ? 'fp' : 'fn', pk = view === 1 ? 'P' : 'Q', mx = Math.max(0.1, ...all.map(a => a[1][pk])), X = v => v / T * W;
+    all.forEach(([g, o], i) => {
+      const y0 = 58 + 48 * i; c.strokeStyle = str(C.line); c.lineWidth = 1; c.beginPath(); c.moveTo(0, y0); c.lineTo(W, y0); c.stroke();
+      const d = Math.hypot(o.x, o.y); [[d / CP, 'P'], [d / CS, 'S']].forEach(([q, n]) => { if (q > T) return; c.strokeStyle = str(C.sub); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(q), y0 - 7); c.lineTo(X(q), y0 + 7); c.stroke(); if (i === all.length - 1) label(c, n, X(q), y0 + 21, W, 'center', 'ink'); });
+      c.strokeStyle = str(colr(g)); c.lineWidth = 1.6; c.lineJoin = 'round'; c.beginPath(); o[key].forEach((v, k) => c.lineTo(X((k + 1) * DTS), y0 - v / mx * 24)); c.stroke();
+      if (o.tr < T) { c.beginPath(); c.arc(X(o.tr), y0, 3.5, 0, 7); c.fillStyle = str(C.p); c.fill(); }
+      mark(c, g, 12, y0 - 28, 4, C.field); label(c, `${o.x} km、断層から${o.y} km`, 22, y0 - 23, W);
+    });
+    c.strokeStyle = str(C.ink, 0.35); c.lineWidth = 1; c.beginPath(); c.moveTo(X(t), 0); c.lineTo(X(t), h - B); c.stroke();
+    for (const q of [0, 5, 10, 15, 20]) if (q < T - 0.5) label(c, q ? `${q}` : '0 s', X(q) + (q ? 0 : 6), h - 6, W, q ? 'center' : 'left');
+  }
+}
+function drawGrp() {
+  $('gundo').disabled = !hist.length;
+  for (const b of $('gsel').querySelectorAll('[data-g]')) b.setAttribute('aria-pressed', b.dataset.g === act);
+  $('gview').innerHTML = VIEW.map((v, i) => `<button data-v="${i}" aria-pressed="${i === view}">${v}</button>`).join('');
+  $('cnote').textContent = (view ? '縦線は震源からのP波とS波の到達時刻、茶色の丸は破壊が真横を通過した時刻です。右端に着いた10秒後まで描いています。振幅の縮尺は全観測点で共通です。' : '破壊が真横を通過した時刻でそろえました。太線が群の平均、細線が各観測点です。') + '最大値は2割ほど小さく出ることがあります。';
+  drawMap(); drawCmp(cur);
+  if (!done) { $('sum').textContent = '計算が終わると、A群とB群の違いをここに表示します。'; $('gtab').innerHTML = ''; $('gex').textContent = ''; return; }
+  const A = GR.A.map(rec), B = GR.B.map(rec), a = A.filter(o => o.ok), b = B.filter(o => o.ok), out = A.length + B.length - a.length - b.length;
+  const cell = (U, f, d) => { if (!U.length) return '–'; const v = U.map(f).filter(isFinite); return v.length ? `<b>${med(v).toFixed(d)}</b><br><small>${Math.min(...v).toFixed(d)}〜${Math.max(...v).toFixed(d)}</small>` : '–'; }, row = (n, f, d) => `<tr><td>${n}</td><td>${cell(a, f, d)}</td><td>${cell(b, f, d)}</td></tr>`;
+  $('gtab').innerHTML = `<thead><tr><th>中央値と範囲</th><th class="gA">A群(${a.length}点)</th><th class="gB">B群(${b.length}点)</th></tr></thead><tbody>` + row('FPの最大(m/s)', o => o.P, 2) + row('FNの最大(m/s)', o => o.Q, 2) + row('FP ÷ FN', o => o.P / o.Q, 2) + row('破壊速度(÷Vs)', o => o.v / CS, 2) + '</tbody>';
+  $('gex').textContent = out ? `${out}点は、計算時間内に破壊が通過しきらないので、平均と表から外しました。` : '';
+  if (!a.length || !b.length) { $('sum').textContent = 'A群とB群の両方に観測点を置くと、違いを比べられます。'; return; }
+  const cmp = f => med(b.map(f)) / med(a.map(f)), say = (n, q) => q > 1.25 ? `${n}はB群がA群の${q.toFixed(1)}倍` : q < 0.8 ? `${n}はA群がB群の${(1 / q).toFixed(1)}倍` : `${n}は両群でほぼ同じ`;
+  $('sum').textContent = `中央値で比べると、${say('断層平行(FP)の最大速度', cmp(o => o.P))}、${say('断層直交(FN)', cmp(o => o.Q))}、${say('両者の比 FP÷FN', cmp(o => o.P / o.Q))}です。`;
+}
+function setGr(g) { hist.push(GR); GR = g; drawGrp(); draw(); }
+function tapSta(x, y, hit) {                // 近くに観測点があれば消す(別の群なら移す)、なければ置く
+  for (const g of ['A', 'B']) { const i = GR[g].findIndex(hit); if (i >= 0) { const n = { A: [...GR.A], B: [...GR.B] }, [q] = n[g].splice(i, 1); if (g !== act) n[act].push(q); return setGr(n); } }
+  if (GR[act].length >= 8) return; setGr({ ...GR, [act]: [...GR[act], [Math.min(31, Math.max(-7, Math.round(x))), Math.min(7, Math.max(1, Math.round(y)))]].sort((a, b) => a[0] - b[0]) });
+}
+let readAt = 0;
+function read(t) {
+  if (!trup || playing && performance.now() - readAt < 400) return; readAt = performance.now(); const p = tip(t), dg = playing ? 1 : 2;
+  $('r1').textContent = p.end ? '通過' : p.v > 0 && p.v < 9 ? (p.v / CS).toFixed(dg) + ' Vs' : '–'; $('r1s').textContent = p.end ? '画面の外へ' : p.v > 0 && p.v < 9 ? p.v.toFixed(dg) + ' km/s' : '';
+  if (ev && t >= ev.t) { $('r2').textContent = Math.abs(ev.x).toFixed(1) + ' km'; $('r2s').textContent = `${ev.t.toFixed(2)} 秒に誕生${ev.x < 0 ? '(左側)' : ''}`; $('r3').textContent = Math.abs(ev.x - ev.m).toFixed(1) + ' km'; $('r3s').textContent = '誕生したときの先行'; }
+  else { const direct = !ev && p.v > 1.1 * CS && p.x > 2; $('r2').textContent = direct || (done && t > T - 0.2) ? 'なし' : 'まだ'; $('r2s').textContent = direct ? '先頭がそのまま加速' : ''; $('r3').textContent = '–'; $('r3s').textContent = ''; }
+}
+function draw() {
+  const N = frames.length, z = Math.max(0, Math.min(cur / DF, N) - 1), k = Math.floor(z), f = frames[k], g = frames[Math.min(N - 1, k + 1)], t = f ? Math.max(DF, Math.min(cur, N * DF)) : 0;
+  drawWave(f, g, z - k, t); drawStress(f, g, z - k, t); drawSt(t); if (view) drawCmp(t); read(t); if (document.activeElement !== $('time') || playing) $('time').value = cur;
+}
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1e3); last = now;
+  if (playing && frames.length) { cur = Math.min(cur + dt * 0.9, frames.length * DF); if (done && cur >= frames.length * DF - 1e-6) { playing = false; $('play').textContent = 'もう一度見る'; } draw(); }
+  requestAnimationFrame(loop);
+}
+// ---- 操作 ----
+const PRE = [['daughter crack', 0.8], ['すぐ追い越す', 0.4], ['追い越せない', 2.2], ['応力の島', 1.5, x => 6.5 * Math.exp(-(((x - 11) / 2.6) ** 4))], ['応力の谷', 0.8, x => -9.5 * Math.exp(-(((x - 13) / 1.3) ** 4))]];
+$('pre').innerHTML = PRE.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join('');
+$('pre').onclick = e => { const p = PRE[e.target.dataset.i]; if (!p) return; S = p[1]; delta = new Float32Array(NX); if (p[2]) for (let i = 0; i < NX; i++) delta[i] = p[2]((i - V0 - IN) * 0.05); start(); };
+$('S').oninput = e => { S = +e.target.value; $('So').textContent = S.toFixed(2); need(); drawStress(null, null, 0, 0); }; $('S').onchange = start;
+$('time').oninput = e => { playing = false; $('play').textContent = '再生'; cur = Math.min(+e.target.value, frames.length * DF); draw(); };
+$('play').onclick = () => { if (!playing && cur >= frames.length * DF - 0.01 && done) cur = 0; playing = !playing; $('play').textContent = playing ? '一時停止' : '再生'; };
+$('jump').onclick = () => { playing = false; $('play').textContent = '再生'; cur = Math.ceil((ev.t + 0.08) / DF) * DF; draw(); };
+$('mode').onclick = e => { split = !split; e.target.setAttribute('aria-pressed', !split); key(); draw(); };
+$('paint').onclick = e => { painting = !painting; e.target.setAttribute('aria-pressed', painting); e.target.textContent = painting ? '描き終えて走らせる' : '初期応力を描く'; $('stress').classList.toggle('draw', painting); if (!painting) start(); else { playing = false; draw(); } };
+$('wave').onclick = e => { const r = e.target.getBoundingClientRect(), W = r.width, X = e.clientX - r.left, Y = Math.abs(r.height / 2 - (e.clientY - r.top)); tapSta(X / W * 40 - 8, Y / r.height * 16, q => Math.hypot(kx(q[0], W) - X, q[1] / 16 * r.height - Y) < 10); };
+$('map').onclick = e => { const r = e.target.getBoundingClientRect(), W = r.width, X = e.clientX - r.left, Y = e.clientY - r.top; tapSta(X / W * 40 - 8, 8 * (1 - Y / (r.height - 24)), q => Math.hypot(kx(q[0], W) - X, mapY(q[1], r.height) - Y) < 13); };
+$('gsel').onclick = e => { if (e.target.dataset.g) { act = e.target.dataset.g; drawGrp(); } };
+$('gundo').onclick = () => { if (hist.length) { GR = hist.pop(); drawGrp(); draw(); } };
+$('gpre').innerHTML = GP.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join(''); $('gpre').onclick = e => { const p = GP[e.target.dataset.i]; if (p) setGr({ A: p[1], B: p[2] }); };
+$('gview').onclick = e => { if (e.target.dataset.v) { view = +e.target.dataset.v; drawGrp(); } };
+$('st').onclick = e => { const r = e.target.getBoundingClientRect(); playing = false; $('play').textContent = '再生'; cur = Math.max(DF, Math.min(frames.length * DF, (e.clientY - r.top) / (r.height - 22) * T)); draw(); };
+const brush = e => { if (!painting || !(e.buttons || e.pointerType === 'touch')) return; const r = $('stress').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 40, v = 60 + (r.height - 8 - (e.clientY - r.top)) / (r.height - 14) * 24, b = base();
+  for (let i = 0; i < NX; i++) { const q = Math.exp(-((((i - V0) * 0.05 - x) / 0.9) ** 2)); if (q > 0.01) delta[i] = (1 - q) * delta[i] + q * (Math.min(80.6, Math.max(63.4, v)) - b); } drawStress(null, null, 0, 0); };
+$('stress').onpointerdown = e => { if (painting) { e.target.setPointerCapture(e.pointerId); brush(e); } }; $('stress').onpointermove = brush;
+
+// ---- 下段の図 ----
+const css = v => `var(--${v})`;
+function chart(id, x0, x1, y0, y1, xt, yt, body, xl, log) {
+  const s = $(id), W = s.clientWidth || 340, h = +s.getAttribute('height'), L = 34, B = 40, X = v => L + (v - x0) / (x1 - x0) * (W - L - 12), f = log ? Math.log10 : v => v, Y = v => h - B - (f(v) - f(y0)) / (f(y1) - f(y0)) * (h - B - 14);
+  s.innerHTML = yt.map(v => `<line x1="${L}" x2="${W - 12}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('line')}"/><text class="q" x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('') + xt.map(v => `<text class="q" x="${X(v)}" y="${h - B + 18}" text-anchor="middle">${v}</text>`).join('') + `<text class="q" x="${(L + W - 12) / 2}" y="${h - 4}" text-anchor="middle">${xl}</text>` + body(X, Y, W, h);
+}
+const line = (P, X, Y, c, w = 2, d = '') => `<polyline fill="none" stroke="${css(c)}" stroke-width="${w}" stroke-linejoin="round" stroke-dasharray="${d}" points="${P.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}"/>`;
+const dot = (x, y, X, Y, tt) => `<circle cx="${X(x)}" cy="${Y(y)}" r="5" fill="${css('acc')}" stroke="${css('bg')}" stroke-width="2"><title>${tt}</title></circle>`;
+const vS = () => { const P = DATA.peak; if (S >= P.at(-1)[1]) return null; let i = 0; while (P[i + 1][1] < S) i++; const [a, b] = [P[i], P[i + 1]]; return Math.max(0.4, a[0] + (S - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); };
+function need() { const v = vS(); $('need').textContent = v ? `いま選んでいるS = ${S.toFixed(2)}なら、${v.toFixed(2)} Vsまで加速した時点で、この理想化ではピークが強度に届きます。` : `いま選んでいるS = ${S.toFixed(2)}はこれを上回るので、一様な応力ではピークが強度に届きません。`; c1(); }
+function c1() {
+  chart('c1', 0.4, 0.96, 0, 2.5, [0.4, 0.5, 0.6, 0.7, 0.8, 0.9], [0, 0.5, 1, 1.5, 2, 2.5], (X, Y, W) => { const v = vS(), e = DATA.peak.at(-1);
+    return `<line x1="${X(e[0])}" x2="${X(e[0])}" y1="${Y(0)}" y2="${Y(2.5)}" stroke="${css('sub')}" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${X(e[0]) - 6}" y="${Y(2.5) + 12}" text-anchor="end">レイリー波速度</text>` + line([[0.4, S], [0.96, S]], X, Y, 'sub', 1.5, '6 4') + `<text x="${X(0.4) + 4}" y="${Y(S) - 6}">いまのS = ${S.toFixed(2)}</text>` + line(DATA.peak, X, Y, 'ink') + DATA.ss.map(p => dot(p[0], p[2], X, Y, `v=${p[0]}Vs 境界積分法 ${p[2].toFixed(3)} / 解析解 ${p[1].toFixed(3)}`)).join('') + `<text x="${X(e[0]) - 10}" y="${Y(1.775) + 4}" text-anchor="end" font-weight="900" style="font-weight:900;font-size:17px">1.775</text>` + (S > 1.05 && S < 1.45 ? '' : `<text x="${X(0.58)}" y="${Y(1.18)}">線: 解析解</text><circle cx="${X(0.58) + 6}" cy="${Y(1.0) - 4}" r="5" fill="${css('acc')}"/><text x="${X(0.58) + 16}" y="${Y(1.0)}">境界積分法</text>`); }, '破壊速度 ÷ Vs');
+}
+function c2() { chart('c2', 0, 0.45, 0.8, 3, [0, 0.1, 0.2, 0.3, 0.4], [1, 2, 3], (X, Y) => line(DATA.scrit, X, Y, 'ink') + [[0.25, 1.775], [0.35, 2.199]].map(p => dot(p[0], p[1], X, Y, `ν=${p[0]} → ${p[1]}`) + `<text x="${X(p[0]) - 10}" y="${Y(p[1]) - 8}" text-anchor="end">${p[1].toFixed(2)}</text>`).join(''), 'ポアソン比'); }
+function c3() { const F = s => 9.8 * (1.77 - s) ** -3, P = []; for (let s = 0.65; s <= 1.251; s += 0.05) P.push([s, F(s)]);
+  chart('c3', 0.65, 1.25, 3, 80, [0.7, 0.8, 0.9, 1, 1.1, 1.2], [3, 10, 30], (X, Y) => line(P, X, Y, 'ink') + DATA.L.map(p => dot(p[0], p[1], X, Y, `S=${p[0]}: ${p[1]} Lc (${p[2]} km)`)).join('') + `<text x="${X(1.09)}" y="${Y(F(1.09)) - 14}" text-anchor="end">Andrewsの近似式</text><text x="${X(1.12)}" y="${Y(20)}">今回の計算</text><text x="${X(1.2) }" y="${Y(36.13) + 24}" text-anchor="middle" style="font-weight:900">36</text><text x="${X(1.2) - 8}" y="${Y(F(1.2)) - 6}" text-anchor="end" style="font-weight:900">53</text>`, 'S比', true);
+  $('t3').innerHTML = '<thead><tr><th>S</th><th>計算(÷Lc)</th><th>近似式(÷Lc)</th><th>計算(km)</th></tr></thead><tbody>' + DATA.L.map(p => `<tr><td>${p[0]}</td><td>${p[1].toFixed(1)}</td><td>${F(p[0]).toFixed(1)}</td><td>${p[2].toFixed(1)}</td></tr>`).join('') + '</tbody>'; }
+$('refs').innerHTML = [['Burridge (1973) 自己相似せん断クラックの許容速度', '10.1111/j.1365-246X.1973.tb00608.x'], ['Andrews (1976) 平面ひずみせん断クラックの破壊速度', '10.1029/JB081i032p05679'], ['Andrews (1985) 境界積分法によるすべり弱化破壊', '10.1785/BSSA0750010001'], ['Geubelle & Rice (1995) スペクトル境界積分法', '10.1016/0022-5096(95)00043-I'], ['Aagaard & Heaton (2004) スーパーシアの近地強震動', '10.1785/0120030249'], ['Dalguer & Day (2007) スタガード格子の分割節点法', '10.1029/2006JB004467'], ['Dunham (2007) 3次元での遷移条件', '10.1029/2006JB004717'], ['Lu, Lapusta & Rosakis (2009) 核形成と遷移距離', '10.1111/j.1365-246X.2009.04091.x']].map(r => `<li>${r[0].replace('&', '&amp;')}<br><a href="https://doi.org/${r[1]}">doi:${r[1]}</a></li>`).join('');
+const roC = new ResizeObserver(() => { c1(); c2(); c3(); }); roC.observe($('c1'));
+const roL = new ResizeObserver(() => { draw(); drawGrp(); }); roL.observe($('wave'));
+const retheme = () => { theme(); draw(); drawGrp(); }; matchMedia('(prefers-color-scheme:dark)').addEventListener('change', retheme);
+const moT = new MutationObserver(retheme); moT.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); key();
+const boot = d => { if (d && d.S) { S = d.S; GR = d.GR || GR; } start(); requestAnimationFrame(t => { last = t; loop(t); }); };
+window.claude?.hot?.snapshot?.(() => ({ S, GR }));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+}
+</script>
+</body></html>

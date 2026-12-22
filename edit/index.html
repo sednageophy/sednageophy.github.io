@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>{{name}} の編集</title>
+<link rel="icon" href="../theme/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="edit.css">
+</head>
+<body data-repo="{{repo}}" data-site="{{url}}">
+<header>
+  <a class="mark" href="#/">{{name}} の編集</a>
+  <a href="../" target="_blank" rel="noopener">サイトを見る</a>
+</header>
+<p id="status" role="status" hidden></p>
+<main id="app"></main>
+<dialog id="ask"><p></p><div class="row"><button value="no"></button><button value="yes" class="main"></button></div></dialog>
+<noscript>このページは JavaScript を使います。</noscript>
+<script src="toml.js"></script>
+<script src="store.js"></script>
+<script src="edit.js"></script>
+</body>
+</html>

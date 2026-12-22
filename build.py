@@ -84,6 +84,8 @@ def read_site():
             raise SiteError(f"site.toml: {key} がありません")
     ids = [x.get("id", "") for x in site["sections"]]
     for x in site["sections"]:
+        if x.get("order", "new") not in ("new", "old"):
+            raise SiteError(f'site.toml: 「{x.get("name", "")}」の order は "new"(新しい順)か "old"(古い順)にしてください')
         if not x.get("name") or not re.fullmatch(r"[a-z][a-z0-9-]*", x.get("id", "")) or ids.count(x["id"]) > 1 or x["id"] in ("about", "ball", "say", "nums"):
             raise SiteError("site.toml: sections には name と、ほかと重ならない英小文字の id が要ります(about は自己紹介で使っています)")
     return site
@@ -188,6 +190,8 @@ def work_item(w, lead):
 
 def section(x, works):
     works = [w for w in works if w["section"] == x["name"]]
+    if x.get("order") == "old":
+        works.sort(key=lambda w: (not w.get("pin"), w["sort"], w["slug"]))
     lead = bool(works) and (bool(works[0].get("pin")) or len(works) % 2 == 1)   # 奇数なら先頭を大きくして、段を揃える
     parts = [f'<p class="intro">{inline(x["text"])}</p>'] if x.get("text") else []
     if works:

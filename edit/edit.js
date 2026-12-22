@@ -118,7 +118,7 @@
     };
     const known = site.sections.map(s => s.name), lost = works.filter(w => !known.includes(w.data.section));
     app.replaceChildren(tabs('works'), h('a', { className: 'btn main', href: '#/new' }, '作品を足す'),
-      ...site.sections.map(s => { const mine = works.filter(w => w.data.section === s.name); return h('section', {}, h('h2', {}, s.name), mine.length ? h('ul', { className: 'rows' }, mine.map(row)) : h('p', { className: 'note' }, 'まだありません。')); }),
+      ...site.sections.map(s => { const mine = works.filter(w => w.data.section === s.name); if (s.order === 'old') mine.sort((a, b) => !!b.data.pin - !!a.data.pin || String(plain(a.data.date)).localeCompare(String(plain(b.data.date)))); return h('section', {}, h('h2', {}, s.name), mine.length ? h('ul', { className: 'rows' }, mine.map(row)) : h('p', { className: 'note' }, 'まだありません。')); }),
       ...(lost.length ? [h('section', {}, h('h2', {}, 'セクションが決まっていないもの'), h('ul', { className: 'rows' }, lost.map(row)))] : []));
   }
   function choose() {

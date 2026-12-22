@@ -126,7 +126,8 @@ about = ${block(s.about)}
 #   name  見出し。作品の work.toml の section には、これと同じ言葉を書きます
 #   id    アドレスの # の後ろ(英小文字)
 #   text  見出しの下の説明(なくても可)
-${table('sections', s.sections, ['name', 'id', 'text'])}
+#   order "old" と書くと、作品が古い順に並びます(書かなければ新しい順)
+${table('sections', s.sections, ['name', 'id', 'text', 'order'])}
 # 自己紹介の横に並ぶ項目。[[facts]] に label と text を書きます(なくても可)
 ${table('facts', s.facts || [], ['label', 'text'])}
 # 自己紹介の下のリンク

@@ -117,7 +117,7 @@
   const EN = document.documentElement.dataset.lang === 'en', EASY = document.documentElement.dataset.lang === 'plain';
   const L = EN ? { clvd: 'Extension axis', crack: 'Opening direction', sink: 'Closing direction', force: 'Initial force', face: 'Plane ', part: 'Components', plumb: 'Vertical', ball: 'Focal sphere. ', roll: '. Roll it with the arrow keys',
     pull: (a, up, d) => `Azimuth ${a}, ${d} ${up ? 'up' : 'down'}`, plane: (s, d, r) => `Strike ${s} Dip ${d} Rake ${r}`, axis: (a, d) => `Azimuth ${a} Plunge ${d}` }
-    : { clvd: EASY ? 'のびる向き' : '伸びる軸', crack: '開く向き', sink: 'つぶれる向き', force: EASY ? '最初に押す力' : 'はじめの力', face: EASY ? '候補' : '節面', part: EASY ? '動きの内訳' : '成分', plumb: EASY ? '真上と真下' : '鉛直', ball: '震源球。', roll: '。矢印キーで転がせます',
+    : { clvd: EASY ? 'のびる向き' : '伸びる軸', crack: '開く向き', sink: 'つぶれる向き', force: EASY ? '最初に押す力' : '初期の力', face: EASY ? '候補' : '節面', part: EASY ? '動きの内訳' : '成分', plumb: EASY ? '真上と真下' : '鉛直', ball: '震源球。', roll: '。矢印キーで転がせます',
       pull: (a, up, d) => `方位 ${a} ${up ? '上' : '下'}向き ${d}`, plane: (s, d, r) => EASY ? `向き ${s} 傾き ${d} すべる向き ${r}` : `走向 ${s} 傾斜 ${d} すべり角 ${r}`, axis: (a, d) => `方位 ${a} 傾き ${d}` };
   const mixOf = (iso, clvd, dc) => EASY ? `ふくらみ ${iso}%\u2002のび ${clvd}%\u2002ずれ ${dc}%` : `ISO ${iso}%\u2002CLVD ${clvd}%\u2002DC ${dc}%`;
   let told = '';

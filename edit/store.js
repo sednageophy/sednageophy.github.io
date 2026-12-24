@@ -95,7 +95,10 @@ function rest(obj, known) {                // この画面で扱わない項目�
   const out = o => Object.keys(o).length ? TOML.stringify(o).trim() + '\n' : '';
   return [out(flat), out(deep)];
 }
-const WORK_KEYS = ['title', 'summary', 'date', 'section', 'kind', 'link', 'cover', 'pin', 'draft', 'bar'];
+const LANGS = [['ja', '日本語'], ['plain', 'やさしく'], ['en', 'English']], OTHERS = ['plain', 'en'];      // build.py の LANGS と同じ
+const inLang = (key, lang) => lang === 'ja' ? key : `${key}_${lang}`, textFile = lang => lang === 'ja' ? 'text.md' : `text.${lang}.md`;
+const both = keys => OTHERS.flatMap(l => keys.map(k => inLang(k, l)));
+const WORK_KEYS = ['title', 'summary', 'date', 'section', 'kind', 'link', 'cover', 'pin', 'draft', 'bar', ...both(['title', 'summary', 'kind'])];
 function workToml(w) {
   const line = (k, v) => `${k.padEnd(7)} = ${v}\n`;
   let s = '';
@@ -103,35 +106,38 @@ function workToml(w) {
   for (const k of ['kind', 'link', 'cover']) if (w[k]) s += line(k, quote(w[k]));
   for (const k of ['pin', 'draft']) if (w[k]) s += line(k, 'true');
   if (w.bar === false) s += line('bar', 'false');
-  return s + rest(w, WORK_KEYS).join('');
+  const [flat, deep] = rest(w, WORK_KEYS); s += flat;
+  for (const k of both(['title', 'summary', 'kind'])) if (w[k]) s += line(k, quote(w[k]));
+  return s + deep;
 }
-const SITE_KEYS = ['name', 'headline', 'summary', 'url', 'repo', 'about', 'sections', 'facts', 'links'];
+const SITE_KEYS = ['name', 'headline', 'summary', 'url', 'repo', 'about', 'sections', 'facts', 'links', ...both(['headline', 'summary', 'about'])];
 function siteToml(s) {
   const [flat, deep] = rest(s, SITE_KEYS), table = (name, list, keys) => list.map(x => `[[${name}]]\n` + keys.filter(k => x[k]).map(k => `${k.padEnd(5)} = ${quote(x[k])}\n`).join('')).join('\n');
   return `# サイト全体の設定。ここを直して push すると、数分でサイトに反映されます。
+# 名前の後ろに _plain をつけた項目はやさしい日本語版、_en は英語版で使います。なければ日本語のものが出ます。
 # 編集ページ(/edit/)から保存すると、このファイルは書き直されます。
 
 name     = ${quote(s.name)}
 headline = ${quote(s.headline)}
 summary  = ${quote(s.summary || '')}
-
+${both(['headline', 'summary']).filter(k => s[k]).map(k => `${k} = ${quote(s[k])}\n`).join('')}
 # 公開先のアドレス(最後は / で終える)と、編集ページが書き込む GitHub のリポジトリ
 url  = ${quote(s.url)}
 repo = ${quote(s.repo)}
 ${flat}
 # 自己紹介。改行はそのまま出て、空行で段落が分かれます
 about = ${block(s.about)}
-
+${both(['about']).filter(k => s[k]).map(k => `${k} = ${block(s[k])}\n`).join('')}
 # トップページのセクション。この順に並びます。
 #   name  見出し。作品の work.toml の section には、これと同じ言葉を書きます
 #   id    アドレスの # の後ろ(英小文字)
 #   text  見出しの下の説明(なくても可)
 #   order "old" と書くと、作品が古い順に並びます(書かなければ新しい順)
-${table('sections', s.sections, ['name', 'id', 'text', 'order'])}
+${table('sections', s.sections, ['name', 'id', 'text', 'order', ...both(['name', 'text'])])}
 # 自己紹介の横に並ぶ項目。[[facts]] に label と text を書きます(なくても可)
-${table('facts', s.facts || [], ['label', 'text'])}
+${table('facts', s.facts || [], ['label', 'text', ...both(['label', 'text'])])}
 # 自己紹介の下のリンク
-${table('links', s.links || [], ['label', 'url'])}${deep && '\n' + deep}`;
+${table('links', s.links || [], ['label', 'url', ...both(['label'])])}${deep && '\n' + deep}`;
 }
 
 // ---------- 画像と動画 ----------
@@ -198,7 +204,7 @@ function markdown(text, src) {
   return text.trim().split(/\n\s*\n/).map(b => {
     const lines = b.split('\n'); let m;
     if (b[0] === '\x01') return code[+b.slice(1)];
-    if ((m = b.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/))) {
+    if ((m = b.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)(\s+"大")?\)$/))) {
       const u = src(m[2]), cap = m[1] && `<figcaption>${inline(m[1])}</figcaption>`;
       return !u ? `<p class="bad">${esc(m[2])} が見つかりません</p>` : `<figure>${VIDEO.test(m[2]) ? `<video src="${esc(u)}" controls playsinline></video>` : `<img src="${esc(u)}" alt="">`}${cap}</figure>`;
     }

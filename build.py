@@ -24,6 +24,10 @@ ROOT = Path(__file__).resolve().parent
 WORKS, THEME, EDIT, DIST = ROOT / "works", ROOT / "theme", ROOT / "edit", ROOT / "dist"
 IMAGES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
 VIDEOS = {".mp4", ".webm"}
+MONTHS = "January February March April May June July August September October November December".split()
+# 言葉ごとの置き場所。日本語が本体で、ほかは /plain/ と /en/ の下に同じ形で並べる
+LANGS = {"ja": {"dir": "", "html": "ja"}, "plain": {"dir": "plain/", "html": "ja"}, "en": {"dir": "en/", "html": "en"}}
+WORDS = tomllib.loads((THEME / "words.toml").read_text(encoding="utf-8"))
 esc = partial(html.escape, quote=True)
 
 for stream in (sys.stdout, sys.stderr):      # Windows の端末で文字が出せなくても止まらないように
@@ -43,6 +47,17 @@ def read_toml(path):
         raise SiteError(f"{path.relative_to(ROOT)} の書き方に誤りがあります: {e}")
 
 
+def tr(data, key, lang):
+    """その言葉での値。title_en のような項目がなければ、日本語のものを使う"""
+    return data.get(key if lang == "ja" else f"{key}_{lang}") or data.get(key, "")
+
+
+def when(w, lang):
+    y, m = w["sort"][:2]
+    kind = tr(w, "kind", lang)
+    return (kind + WORDS[lang]["join"] if kind else "") + WORDS[lang]["when"].format(y=y, m=m, month=MONTHS[m - 1])
+
+
 def read_work(folder, sections):
     name, info = folder.name, folder / "work.toml"
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
@@ -60,8 +75,7 @@ def read_work(folder, sections):
     if not m or not 1 <= int(m[2]) <= 12 or not 1 <= int(m[3] or 1) <= 31:
         raise SiteError(f"works/{name}/work.toml: date は 2027-01-15 の形で書いてください")
     w["sort"] = (int(m[1]), int(m[2]), int(m[3] or 0))
-    w["when"] = (f'{w["kind"]}、' if w.get("kind") else "") + f"{int(m[1])}年{int(m[2])}月"
-    w["slug"], w["dir"], w["back"] = name, folder, sections[w["section"]]
+    w["slug"], w["dir"], w["part"], w["back"] = name, folder, sections[w["section"]], sections[w["section"]]["id"]
 
     if w.get("cover") and not (folder / w["cover"]).exists():
         raise SiteError(f"works/{name}: cover に書かれた {w['cover']} が見つかりません")
@@ -73,7 +87,12 @@ def read_work(folder, sections):
                  else "page" if (folder / "text.md").exists() or media else None)
     if not w["type"]:
         raise SiteError(f"works/{name}: 中身がありません。index.html、text.md、画像、link のどれかを入れてください")
-    w["href"] = w["link"] if w["type"] == "link" else f"works/{name}/"
+    # どの言葉のページがあるか。文章の作品は text.en.md などがあるもの、動く作品は langs に書いたもの
+    langs = w.get("langs", [])
+    if not isinstance(langs, list) or any(x not in LANGS for x in langs):
+        raise SiteError(f'works/{name}/work.toml: langs は ["plain", "en"] の形で書いてください')
+    w["langs"] = ["ja"] + [x for x in LANGS if x != "ja" and (
+        x in langs if w["type"] == "app" else w["type"] == "page" and (folder / f"text.{x}.md").exists())]
     return w
 
 
@@ -92,7 +111,7 @@ def read_site():
 
 
 def read_works(site):
-    sections = {x["name"]: x["id"] for x in site["sections"]}
+    sections = {x["name"]: x for x in site["sections"]}
     works = [read_work(d, sections) for d in sorted(WORKS.iterdir()) if d.is_dir() and d.name[0] not in "._"]
     for w in works:
         if w.get("draft"):
@@ -123,14 +142,26 @@ def inline(s):
     return re.sub("\0(\\d+)\0", lambda m: keep[int(m[1])], s)
 
 
-def figure(src, caption=""):
+def switch(lang, langs, base, path=""):
+    """言葉の切り替え。base はこのページからサイトの先頭まで、path は言葉のフォルダから先"""
+    if len(langs) < 2:
+        return ""
+    return (f'<div class="lang" role="group" aria-label="{esc(WORDS[lang]["lang_name"])}">' + "".join(
+        f'<a href="{base}{LANGS[x]["dir"]}{path}" lang="{LANGS[x]["html"]}"{" aria-current=" + chr(34) + "true" + chr(34) if x == lang else ""}>{WORDS[x]["label"]}</a>'
+        for x in langs) + "</div>")
+
+
+def figure(src, caption="", base="", big=False):
     cap = f"<figcaption>{inline(caption)}</figcaption>" if caption else ""
+    if not src.startswith("http"):
+        src = base + src
     if Path(src).suffix.lower() in VIDEOS:
         return f'<figure><video src="{esc(src)}" controls playsinline preload="metadata"></video>{cap}</figure>'
-    return f'<figure><img src="{esc(src)}" alt="{esc(caption)}" loading="lazy">{cap}</figure>'
+    # 図はタップすると原寸で開く。"大" をつけた図は、本文より広く出す
+    return f'<figure{" class=" + chr(34) + "big" + chr(34) if big else ""}><a href="{esc(src)}"><img src="{esc(src)}" alt="{esc(caption)}" loading="lazy"></a>{cap}</figure>'
 
 
-def markdown(text, where):
+def markdown(text, where, base="", name="text.md"):
     """よく使う書き方だけの小さな Markdown(見出し、段落、箇条書き、コード、画像・動画、数式)"""
     out, code = [], []
 
@@ -143,15 +174,15 @@ def markdown(text, where):
         lines = block.split("\n")
         if block.startswith("\1"):
             out.append(code[int(block[1:])])
-        elif m := re.fullmatch(r"!\[([^\]]*)\]\(([^)\s]+)\)", block.strip()):
+        elif m := re.fullmatch(r'!\[([^\]]*)\]\(([^)\s]+)(\s+"大")?\)', block.strip()):
             if not m[2].startswith("http") and not (where / m[2]).exists():
-                raise SiteError(f"works/{where.name}/text.md: {m[2]} が見つかりません")
-            out.append(figure(m[2], m[1]))
+                raise SiteError(f"works/{where.name}/{name}: {m[2]} が見つかりません")
+            out.append(figure(m[2], m[1], base, bool(m[3])))
         elif m := re.match(r"(#{1,4})\s+(.+)", lines[0]):
             level = max(2, len(m[1]))
             out.append(f"<h{level}>{inline(m[2])}</h{level}>")
             if len(lines) > 1:
-                out.append(markdown("\n".join(lines[1:]), where))
+                out.append(markdown("\n".join(lines[1:]), where, base, name))
         elif all(re.match(r"\s*[-*]\s", x) for x in lines):
             items = [inline(re.sub(r"^\s*[-*]\s+", "", x)) for x in lines]
             out.append("<ul>" + "".join(f"<li>{x}</li>" for x in items) + "</ul>")
@@ -160,93 +191,119 @@ def markdown(text, where):
     return "\n".join(out)
 
 
-def meta(site, title, summary, path="", image=None):
+def meta(site, title, summary, path="", image=None, lang="ja", langs=("ja",)):
     """検索結果と、X などでリンクを貼ったときの表示"""
     url = site["url"].rstrip("/") + "/"
-    image = url + (image or "theme/og.jpg")
+    image, here = url + (image or "theme/og.jpg"), url + LANGS[lang]["dir"] + path
+    # 検索には日本語と英語を対にして知らせる。やさしい版は、同じ日本語の別ページとして置く
+    pair = [x for x in langs if x != "plain"]
     return "\n".join([
         *([f'<meta name="description" content="{esc(summary)}">', f'<meta property="og:description" content="{esc(summary)}">'] if summary else []),
-        f'<link rel="canonical" href="{esc(url + path)}">',
+        f'<link rel="canonical" href="{esc(here)}">',
+        *([f'<link rel="alternate" hreflang="{LANGS[x]["html"]}" href="{esc(url + LANGS[x]["dir"] + path)}">' for x in pair] if len(pair) > 1 and lang in pair else []),
         '<meta property="og:type" content="website">',
         f'<meta property="og:site_name" content="{esc(site["name"])}">',
         f'<meta property="og:title" content="{esc(title)}">',
-        f'<meta property="og:url" content="{esc(url + path)}">',
+        f'<meta property="og:url" content="{esc(here)}">',
         f'<meta property="og:image" content="{esc(image)}">',
         '<meta name="twitter:card" content="summary_large_image">',
     ])
 
 
 # ---------- ページ ----------
-def work_item(w, lead):
+def work_item(w, lead, lang, base):
     cover = ""
     if w["cover"]:
         lazy = "" if lead else ' loading="lazy"'
-        cover = f'<img src="works/{w["slug"]}/{esc(w["cover"])}" alt="" width="1200" height="630"{lazy}>'
+        cover = f'<img src="{base}works/{w["slug"]}/{esc(w["cover"])}" alt="" width="1200" height="630"{lazy}>'
+    # その言葉のページがなければ、日本語のページへつなぐ
+    href = w["link"] if w["type"] == "link" else f'{"" if lang in w["langs"] else base}works/{w["slug"]}/'
+    note = "" if lang in w["langs"] or w["type"] == "link" else WORDS[lang].get("only_ja", "")
+    title, summary = tr(w, "title", lang), tr(w, "summary", lang)
+    ja = ' lang="ja"' if lang == "en" and title == w["title"] else ""
     return (f'<li class="work{" lead" if lead else ""}{"" if cover else " plain"}">'
-            f'<a href="{esc(w["href"])}">{cover}<span class="words"><strong>{esc(w["title"])}</strong>'
-            f'<span class="sum">{esc(w["summary"])}</span>'
-            f'<span class="when">{esc(w["when"])}</span></span></a></li>')
+            f'<a href="{esc(href)}">{cover}<span class="words"><strong{ja}>{esc(title)}</strong>'
+            f'<span class="sum"{ja}>{esc(summary)}</span>'
+            f'<span class="when">{esc(when(w, lang) + (WORDS[lang]["join"] + note if note else ""))}</span></span></a></li>')
 
 
-def section(x, works):
+def section(x, works, lang, base):
     works = [w for w in works if w["section"] == x["name"]]
     if x.get("order") == "old":
         works.sort(key=lambda w: (not w.get("pin"), w["sort"], w["slug"]))
     lead = bool(works) and (bool(works[0].get("pin")) or len(works) % 2 == 1)   # 奇数なら先頭を大きくして、段を揃える
-    parts = [f'<p class="intro">{inline(x["text"])}</p>'] if x.get("text") else []
+    parts = [f'<p class="intro">{inline(tr(x, "text", lang))}</p>'] if x.get("text") else []
     if works:
-        parts.append('<ul class="works">\n' + "\n".join(work_item(w, lead and i == 0) for i, w in enumerate(works)) + "\n</ul>")
-    return (f'<section id="{x["id"]}">\n<h2>{esc(x["name"])}</h2>\n<div class="in">'
-            + ("\n".join(parts) or '<p class="intro">準備中です。</p>') + "</div>\n</section>")
+        parts.append('<ul class="works">\n' + "\n".join(work_item(w, lead and i == 0, lang, base) for i, w in enumerate(works)) + "\n</ul>")
+    return (f'<section id="{x["id"]}">\n<h2>{esc(tr(x, "name", lang))}</h2>\n<div class="in">'
+            + ("\n".join(parts) or f'<p class="intro">{WORDS[lang]["soon"]}</p>') + "</div>\n</section>")
 
 
-def home(site, works):
-    facts = "".join(f'<div><dt>{esc(f["label"])}</dt><dd>{inline(f["text"])}</dd></div>' for f in site.get("facts", []))
+def home(site, works, lang):
+    base = "../" if LANGS[lang]["dir"] else ""
+    facts = "".join(f'<div><dt>{esc(tr(f, "label", lang))}</dt><dd>{inline(tr(f, "text", lang))}</dd></div>' for f in site.get("facts", []))
     return fill(
-        "home.html", meta=meta(site, site["name"], site.get("summary", "")), name=esc(site["name"]), headline=esc(site["headline"]),
-        nav="\n    ".join(f'<a href="#{x["id"]}">{esc(x["name"])}</a>' for x in site["sections"]),
-        sections="\n".join(section(x, works) for x in site["sections"]),
-        about="".join("<p>" + "<br>".join(inline(x.strip()) for x in p.strip().split("\n")) + "</p>" for p in re.split(r"\n\s*\n", site["about"].strip())),
+        "home.html", **{f"w_{k}": esc(v) for k, v in WORDS[lang].items()}, lang=LANGS[lang]["html"], mode=lang, base=base, switch=switch(lang, list(LANGS), base or "./"),
+        meta=meta(site, site["name"], tr(site, "summary", lang), lang=lang, langs=LANGS), name=esc(site["name"]), headline=esc(tr(site, "headline", lang)),
+        nav="\n      ".join(f'<a href="#{x["id"]}">{esc(tr(x, "name", lang))}</a>' for x in site["sections"]),
+        sections="\n".join(section(x, works, lang, base) for x in site["sections"]),
+        about="".join("<p>" + "<br>".join(inline(x.strip()) for x in p.strip().split("\n")) + "</p>" for p in re.split(r"\n\s*\n", tr(site, "about", lang).strip())),
         facts=f'<dl class="facts">{facts}</dl>' if facts else "",
-        links="".join(f'<li><a href="{esc(x["url"])}" rel="me">{esc(x["label"])}</a></li>' for x in site.get("links", [])))
+        links="".join(f'<li><a href="{esc(x["url"])}" rel="me">{esc(tr(x, "label", lang))}</a></li>' for x in site.get("links", [])))
 
 
-def work_page(site, w):
+def work_page(site, w, lang):
     """text.md と画像・動画からページを作る"""
-    folder, text = w["dir"], w["dir"] / "text.md"
-    if text.exists():
-        body = markdown(text.read_text(encoding="utf-8-sig"), folder)
+    base = "../../../" if LANGS[lang]["dir"] else "../../"
+    files = f'{base}works/{w["slug"]}/' if lang != "ja" else ""             # 図は日本語のページのものを使う
+    folder, name = w["dir"], "text.md" if lang == "ja" else f"text.{lang}.md"
+    if (folder / name).exists():
+        body = markdown((folder / name).read_text(encoding="utf-8-sig"), folder, files, name)
     else:
         body = "\n".join(figure(f.name) for f in sorted(folder.iterdir())
                          if f.suffix.lower() in IMAGES | VIDEOS and f.name != w["cover"])
     math = (THEME / "math.html").read_text(encoding="utf-8") if "$" in body else ""
-    return fill("page.html", meta=work_meta(site, w), name=esc(site["name"]), title=esc(w["title"]),
-                summary=esc(w["summary"]), when=esc(w["when"]), section=esc(w["section"]), back=w["back"], body=body, math=math)
+    return fill("page.html", meta=work_meta(site, w, lang), name=esc(site["name"]), title=esc(tr(w, "title", lang)), lang=LANGS[lang]["html"],
+                base=base, home=base + LANGS[lang]["dir"], switch=switch(lang, w["langs"], base, f'works/{w["slug"]}/'), w_site_nav=WORDS[lang]["site_nav"],
+                summary=esc(tr(w, "summary", lang)), when=esc(when(w, lang)), section=esc(tr(w["part"], "name", lang)), back=w["back"], body=body, math=math)
 
 
-def work_meta(site, w):
-    return meta(site, w["title"], w["summary"], w["href"], f'works/{w["slug"]}/{w["cover"]}' if w["cover"] else None)
+def work_meta(site, w, lang):
+    return meta(site, tr(w, "title", lang), tr(w, "summary", lang), f'works/{w["slug"]}/', f'works/{w["slug"]}/{w["cover"]}' if w["cover"] else None, lang, w["langs"])
 
 
-def work_app(site, w):
-    """ほかで作った HTML はそのまま使い、上端の「戻る」の帯とリンク用の情報だけを足す"""
+def work_app(site, w, lang):
+    """ほかで作った HTML はそのまま使い、上端の「戻る」の帯とリンク用の情報だけを足す。
+    日本語以外では <html data-lang="en"> のようにして渡し、作品の中のプログラムが言葉を選ぶ"""
     src = (w["dir"] / "index.html").read_text(encoding="utf-8-sig")
     # オプショナルチェーン(window.claude?.)で書かれたものは、無くても動くので数えない
-    if re.search(r"\bclaude\.(use|complete|db|storage)\b|cdn\.claude|claudeusercontent", src):
+    if lang == "ja" and re.search(r"\bclaude\.(use|complete|db|storage)\b|cdn\.claude|claudeusercontent", src):
         warn(f'works/{w["slug"]}/index.html: Claude の中でしか動かない機能を使っているようです。公開後の動作を確かめてください')
     if not re.match(r"\s*<!doctype", src, re.I):
         src = "<!DOCTYPE html>\n" + src
-    head = "" if re.search(r'property=["\']og:title', src) else work_meta(site, w)
+    head = "" if re.search(r'property=["\']og:title', src) else work_meta(site, w, lang)
     for tag, pattern in (("charset", r"<meta[^>]+charset"), ("viewport", r'<meta[^>]+name=["\']?viewport')):
         if not re.search(pattern, src, re.I):
             head = {"charset": '<meta charset="utf-8">',
                     "viewport": '<meta name="viewport" content="width=device-width,initial-scale=1">'}[tag] + "\n" + head
+    title = f'<title>{esc(tr(w, "title", lang))}</title>'
     if not re.search(r"<title", src, re.I):
-        head += f'\n<title>{esc(w["title"])}</title>'
+        head += "\n" + title
+    if lang != "ja":
+        src = re.sub(r"(?is)<title[^>]*>.*?</title>", lambda m: title, src, count=1)
+        head = f'<base href="../../../works/{w["slug"]}/">\n' + head          # js や画像は日本語のページのものを使う
+        attrs = f'lang="{LANGS[lang]["html"]}" data-lang="{lang}"'
+        found = re.search(r"<html\b([^>]*)>", src, re.I)
+        if found:
+            old = re.sub(r"""(?i)\s+lang=("[^"]*"|'[^']*'|[^\s>]+)""", "", found[1])
+            src = src[:found.start()] + f"<html {attrs}{old}>" + src[found.end():]
+        else:
+            src = re.sub(r"(?i)^(\s*<!doctype[^>]*>)", lambda m: f"{m[1]}<html {attrs}>", src, count=1)
     anchor = re.search(r"<head\b[^>]*>", src, re.I) or re.search(r"<html\b[^>]*>", src, re.I) or re.match(r"\s*<!doctype[^>]*>", src, re.I)
     src = src[:anchor.end()] + "\n" + head + src[anchor.end():]
     if w.get("bar", True):
-        bar = fill("bar.html", name=esc(site["name"]), back=w["back"]).strip()
+        bar = fill("bar.html", back_to=esc(WORDS[lang]["back_to"].format(name=site["name"])), home="../../" + LANGS[lang]["dir"], back=w["back"],
+                   switch=switch(lang, w["langs"], "../../", f'works/{w["slug"]}/')).strip()
         body = re.search(r"<body\b[^>]*>", src, re.I)
         if body:
             src = src[:body.end()] + "\n" + bar + src[body.end():]
@@ -276,9 +333,10 @@ def build():
         path.write_text(text, encoding="utf-8", newline="\n")
     (DIST / "theme").mkdir()
     for f in THEME.iterdir():
-        if f.suffix != ".html":
+        if f.suffix not in (".html", ".toml"):
             shutil.copy2(f, DIST / "theme" / f.name)
-    write(DIST / "index.html", home(site, works))
+    for lang, x in LANGS.items():
+        write(DIST / x["dir"] / "index.html", home(site, works, lang))
     write(DIST / "404.html", fill("404.html", name=esc(site["name"]), url=esc(site["url"].rstrip("/") + "/")))
     write(DIST / ".nojekyll", "")
     write(DIST / "version.txt", os.environ.get("GITHUB_SHA", ""))      # 編集ページが、公開されたかを確かめるのに使う
@@ -293,8 +351,12 @@ def build():
                 out.mkdir(parents=True)
                 shutil.copy2(w["dir"] / w["cover"], out)
             continue
-        shutil.copytree(w["dir"], out, ignore=shutil.ignore_patterns("work.toml", "text.md", ".*", "__pycache__"))
-        write(out / "index.html", (work_app if w["type"] == "app" else work_page)(site, w))
+        shutil.copytree(w["dir"], out, ignore=shutil.ignore_patterns("work.toml", "text.md", "text.*.md", ".*", "__pycache__"))
+        if len(w["langs"]) > 1 and w["type"] == "app" and "dataset.lang" not in "".join(
+                f.read_text(encoding="utf-8", errors="ignore") for f in w["dir"].iterdir() if f.suffix in (".html", ".js")):
+            warn(f'works/{w["slug"]}: langs がありますが、作品の中で dataset.lang を見ていないので、言葉が切り替わりません')
+        for lang in w["langs"]:
+            write(DIST / LANGS[lang]["dir"] / "works" / w["slug"] / "index.html", (work_app if w["type"] == "app" else work_page)(site, w, lang))
         if not w["cover"]:
             warn(f'works/{w["slug"]}: cover.jpg(1200×630)を入れると、一覧とXのカードに絵が出ます')
     print(f"dist/ にサイトを作りました(作品 {len(works)} 件)")

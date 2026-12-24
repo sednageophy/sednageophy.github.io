@@ -1,40 +1,43 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{lang}}" data-lang="{{mode}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{name}}</title>
 {{meta}}
-<link rel="icon" href="theme/icon.svg" type="image/svg+xml">
+<link rel="icon" href="{{base}}theme/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kaisei-tokumin@5/800.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-jp@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-jp@5/600.css">
-<link rel="stylesheet" href="theme/style.css">
+<link rel="stylesheet" href="{{base}}theme/style.css">
 </head>
 <body>
 <header class="hero">
-  <nav class="top" aria-label="サイト内">
+  <div class="top">
     <a class="mark" href="./">{{name}}</a>
-    {{nav}}
-    <a href="#about">自己紹介</a>
-  </nav>
+    {{switch}}
+    <nav aria-label="{{w_site_nav}}">
+      {{nav}}
+      <a href="#about">{{w_about}}</a>
+    </nav>
+  </div>
   <div class="open">
     <h1>{{headline}}</h1>
     <div class="ball" id="ball">
       <canvas aria-hidden="true"></canvas>
-      <div class="grip" tabindex="0" role="img" aria-label="震源球"></div>
-      <p class="hint">球はつかんで転がせます</p>
+      <div class="grip" tabindex="0" role="img" aria-label="{{w_ball}}"></div>
+      <p class="hint">{{w_hint}}</p>
     </div>
     <div class="read">
-      <div class="src" role="group" aria-label="震源の種類">
-        <button data-src="reverse" aria-pressed="true">逆断層</button>
-        <button data-src="normal" aria-pressed="false">正断層</button>
-        <button data-src="strike" aria-pressed="false">横ずれ断層</button>
-        <button data-src="blast" aria-pressed="false">爆発</button>
-        <button data-src="clvd" aria-pressed="false">CLVD</button>
-        <button data-src="crack" aria-pressed="false">開口クラック</button>
-        <button data-src="slide" aria-pressed="false">地すべり</button>
-        <button data-src="sink" aria-pressed="false">陥没</button>
+      <div class="src" role="group" aria-label="{{w_src}}">
+        <button data-src="reverse" aria-pressed="true">{{w_reverse}}</button>
+        <button data-src="normal" aria-pressed="false">{{w_normal}}</button>
+        <button data-src="strike" aria-pressed="false">{{w_strike}}</button>
+        <button data-src="blast" aria-pressed="false">{{w_blast}}</button>
+        <button data-src="clvd" aria-pressed="false">{{w_clvd}}</button>
+        <button data-src="crack" aria-pressed="false">{{w_crack}}</button>
+        <button data-src="slide" aria-pressed="false">{{w_slide}}</button>
+        <button data-src="sink" aria-pressed="false">{{w_sink}}</button>
       </div>
       <dl id="nums"></dl>
     </div>
@@ -43,7 +46,7 @@
 <main>
 {{sections}}
   <section id="about">
-    <h2>自己紹介</h2>
+    <h2>{{w_about}}</h2>
     <div class="in me">
       <div class="prose">{{about}}<ul class="links">{{links}}</ul></div>
       {{facts}}
@@ -51,8 +54,8 @@
   </section>
 </main>
 <footer>
-  <p>シミュレーションは、仕組みを見るために条件を単純にしたものです。地震の予測や防災の判断には使えません。</p>
+  <p>{{w_foot}}</p>
 </footer>
-<script src="theme/ball.js"></script>
+<script src="{{base}}theme/ball.js"></script>
 </body>
 </html>

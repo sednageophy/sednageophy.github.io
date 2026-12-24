@@ -1,23 +1,24 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{title}}｜{{name}}</title>
 {{meta}}
-<link rel="icon" href="../../theme/icon.svg" type="image/svg+xml">
+<link rel="icon" href="{{base}}theme/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kaisei-tokumin@5/800.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-jp@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-jp@5/600.css">
-<link rel="stylesheet" href="../../theme/style.css">
+<link rel="stylesheet" href="{{base}}theme/style.css">
 {{math}}
 </head>
 <body>
 <header class="strip">
-  <nav class="top" aria-label="サイト内">
-    <a class="mark" href="../../">{{name}}</a>
-    <a href="../../#{{back}}">{{section}}</a>
-  </nav>
+  <div class="top">
+    <a class="mark" href="{{home}}">{{name}}</a>
+    {{switch}}
+    <nav aria-label="{{w_site_nav}}"><a href="{{home}}#{{back}}">{{section}}</a></nav>
+  </div>
 </header>
 <main>
   <article>

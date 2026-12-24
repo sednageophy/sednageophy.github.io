@@ -114,7 +114,12 @@
     const [x, y, z] = [a, b, c].sort((p, q) => q - p), iso = (x + y + z) / 3, clvd = (x + z - 2 * y) * 2 / 3, dc = (x - z - Math.abs(x + z - 2 * y)) / 2;
     const all = Math.abs(iso) + Math.abs(clvd) + dc; return [iso, clvd, dc].map(v => 100 * v / all);
   };
-  const AXIS = { clvd: '伸びる軸', crack: '開く向き', sink: 'つぶれる向き' };
+  const EN = document.documentElement.dataset.lang === 'en', EASY = document.documentElement.dataset.lang === 'plain';
+  const L = EN ? { clvd: 'Extension axis', crack: 'Opening direction', sink: 'Closing direction', force: 'Initial force', face: 'Plane ', part: 'Components', plumb: 'Vertical', ball: 'Focal sphere. ', roll: '. Roll it with the arrow keys',
+    pull: (a, up, d) => `Azimuth ${a}, ${d} ${up ? 'up' : 'down'}`, plane: (s, d, r) => `Strike ${s} Dip ${d} Rake ${r}`, axis: (a, d) => `Azimuth ${a} Plunge ${d}` }
+    : { clvd: EASY ? 'のびる向き' : '伸びる軸', crack: '開く向き', sink: 'つぶれる向き', force: EASY ? '最初に押す力' : 'はじめの力', face: EASY ? '候補' : '節面', part: EASY ? '動きの内訳' : '成分', plumb: EASY ? '真上と真下' : '鉛直', ball: '震源球。', roll: '。矢印キーで転がせます',
+      pull: (a, up, d) => `方位 ${a} ${up ? '上' : '下'}向き ${d}`, plane: (s, d, r) => EASY ? `向き ${s} 傾き ${d} すべる向き ${r}` : `走向 ${s} 傾斜 ${d} すべり角 ${r}`, axis: (a, d) => `方位 ${a} 傾き ${d}` };
+  const mixOf = (iso, clvd, dc) => EASY ? `ふくらみ ${iso}%\u2002のび ${clvd}%\u2002ずれ ${dc}%` : `ISO ${iso}%\u2002CLVD ${clvd}%\u2002DC ${dc}%`;
   let told = '';
   const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   function tell() {
@@ -123,18 +128,18 @@
     let rows;
     if (now === 'slide') {
       const h = Math.asin(Math.max(-1, Math.min(1, -s.f[2]))) / D;
-      rows = [['はじめの力', `方位 ${az(Math.atan2(s.f[1], s.f[0]))} ${h >= 0 ? '上' : '下'}向き ${deg(Math.abs(h))}`]];
+      rows = [[L.force, L.pull(az(Math.atan2(s.f[1], s.f[0])), h >= 0, deg(Math.abs(h)))]];
     } else if (SRC[now].e === DC) {
       const n = half(s.q[0], s.q[2], 1), d = half(s.q[0], s.q[2], -1);
-      rows = [angles(n, d), angles(d, n)].map((a, i) => [`節面${i + 1}`, `走向 ${az(a[0] * D)} 傾斜 ${deg(a[1])} すべり角 ${deg(a[2])}`]);
+      rows = [angles(n, d), angles(d, n)].map((a, i) => [`${L.face}${i + 1}`, L.plane(az(a[0] * D), deg(a[1]), deg(a[2]))]);
     } else {
-      const [iso, clvd, dc] = parts(s.e); rows = [['成分', `ISO ${int(iso)}%\u2002CLVD ${int(clvd)}%\u2002DC ${int(dc)}%`]];
-      if (AXIS[now]) { let v = s.q[SRC[now].slot]; if (v[2] < -1e-3 || Math.abs(v[2]) <= 1e-3 && v[1] < 0) v = neg(v); rows.push([AXIS[now], plunge(v) > 89.5 ? '鉛直' : `方位 ${az(Math.atan2(v[1], v[0]))} 傾き ${deg(plunge(v))}`]); }
+      const [iso, clvd, dc] = parts(s.e); rows = [[L.part, mixOf(int(iso), int(clvd), int(dc))]];
+      if (SRC[now].axis) { let v = s.q[SRC[now].slot]; if (v[2] < -1e-3 || Math.abs(v[2]) <= 1e-3 && v[1] < 0) v = neg(v); rows.push([L[now], plunge(v) > 89.5 ? L.plumb : L.axis(az(Math.atan2(v[1], v[0])), deg(plunge(v)))]); }
     }
     while (nums.children.length > rows.length) nums.lastChild.remove();
     while (nums.children.length < rows.length) { const e = document.createElement('div'); e.append(document.createElement('dt'), document.createElement('dd')); nums.append(e); }
     rows.forEach((q, i) => { put(nums.children[i].children[0], q[0]); put(nums.children[i].children[1], q[1]); });
-    grip.setAttribute('aria-label', `震源球。${rows.map(q => q.join(' ')).join('、')}。矢印キーで転がせます`);
+    grip.setAttribute('aria-label', `${L.ball}${rows.map(q => q.join(' ')).join(EN ? ', ' : '、')}${L.roll}`);
   }
 
   // ---- 動き ----

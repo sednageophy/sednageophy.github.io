@@ -2,3 +2,7 @@ title   = "北海道東方沖の地震(Mw7.1)の震源とプレート境界へ�
 summary = "12月18日の地震について、破壊の長さと深さを遠地の地震波から見積もり、プレート境界にかかる力がどう変わったかを計算しました。"
 date    = "2026-12-19"
 section = "最近の解析"
+title_plain = "北海道東方沖の地震(Mw7.1)を、遠くの記録から調べる"
+summary_plain = "12月18日の大きな地震について、断層が何秒ずれ、どの深さで起きたのかを調べました。まわりのプレートの境目がずれやすくなったかも計算しています。"
+title_en = "The Mw 7.1 earthquake off eastern Hokkaido: its source and its effect on the plate interface"
+summary_en = "For the December 18 earthquake, I estimated the rupture duration and depth from distant seismic records, and calculated how the stress on the plate interface changed."

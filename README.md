@@ -58,10 +58,18 @@ Python 3.11 以上があれば、追加のインストールは要りません�
     python build.py add sim.html    HTML を works/ に追加する(タイトルなどを聞かれます)
     python build.py serve           http://localhost:8000 で確認する
 
+## 3つの言葉
+
+右上で、日本語、やさしく、English を切り替えられます。日本語が本体で、ほかの言葉の文章がないところは日本語が出ます。
+
+- 編集ページでは、「日本語」「やさしく」「English」を押して、それぞれの文章を直せます。日本語だけを直して保存しようとすると、知らせが出ます。
+- ファイルでは、`work.toml` の `title_plain`・`title_en` など、文章の `text.plain.md`・`text.en.md` です。詳しくは `CLAUDE.md` にあります。
+
 ## 見た目や文章を変える
 
 - 名前、見出し、自己紹介、リンク、セクションの名前・順番・説明: `site.toml`
 - 色や文字の大きさ: `theme/style.css`(`--sky` が赤紫)
 - トップの震源球: `theme/ball.js`
+- ボタンなどの決まり文句: `theme/words.toml`
 - 編集ページ: `edit/`
 - X でトップページを貼ったときの絵: `theme/og.jpg`(見出しを変えたら、これも差しかえてください)

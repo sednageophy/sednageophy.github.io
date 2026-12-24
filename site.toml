@@ -1,8 +1,11 @@
 # サイト全体の設定。ここを直して push すると、数分でサイトに反映されます。
+# 名前の後ろに _plain をつけた項目はやさしい日本語版、_en は英語版で使います。なければ日本語のものが出ます。
 
 name     = "sdn"
 headline = "玉石混交置き場"
 summary  = ""
+headline_plain = "いろいろ混ざった置き場"
+headline_en = "A mixed bag"
 
 # 公開先のアドレス(最後は / で終える)と、編集ページが書き込む GitHub のリポジトリ
 url  = "https://sednageophy.github.io/"
@@ -13,6 +16,14 @@ about = """
 大学で地球物理学を学んでいます。
 当サイトの内容はすべて個人の見解であり、所属機関等とは一切関係がありません。
 """
+about_plain = """
+大学で、地球のしくみを物理で調べる「地球物理学」を学んでいます。
+ここに書いてあるのは、すべて個人の考えです。大学などとは関係ありません。
+"""
+about_en = """
+I study geophysics at university.
+Everything on this site is my own personal view and is not connected with any institution I belong to.
+"""
 
 # トップページのセクション。この順に並びます。
 #   name  見出し。作品の work.toml の section には、これと同じ言葉を書きます
@@ -22,19 +33,27 @@ about = """
 [[sections]]
 name = "研究"
 id   = "research"
+name_plain = "研究"
+name_en = "Research"
 
 [[sections]]
 name = "最近の解析"
 id   = "analysis"
 order = "old"
+name_plain = "最近調べたこと"
+name_en = "Recent analyses"
 
 [[sections]]
 name = "ツール"
 id   = "tools"
+name_plain = "さわって動かすもの"
+name_en = "Tools"
 
 [[sections]]
 name = "その他"
 id   = "misc"
+name_plain = "そのほか"
+name_en = "Other"
 
 # 自己紹介の横に並ぶ項目。載せるなら、行頭の # を外してください
 # [[facts]]

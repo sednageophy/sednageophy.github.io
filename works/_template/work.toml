@@ -12,3 +12,10 @@ section = "ツール"                # 研究、最近の解析、ツール、�
 # pin   = true                   # セクションのいちばん上に大きく出す
 # bar   = false                  # 作品の上端に付く「戻る」の帯を消す
 # link  = "https://example.com"  # 中身が別の場所にあるとき(YouTube など)
+
+# やさしい日本語版と英語版。書かなければ日本語のものが出ます。本文は text.plain.md と text.en.md に書きます
+# title_plain   = "タイトル"
+# summary_plain = "説明"
+# title_en      = "Title"
+# summary_en    = "Summary"
+# langs = ["plain", "en"]        # index.html の作品が、自分で言葉を切り替えられるとき

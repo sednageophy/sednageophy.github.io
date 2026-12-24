@@ -44,38 +44,38 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .ctl p{font-size:14px;line-height:1.7;margin-top:8px;color:var(--sub)}
 </style>
 <section class="lab">
- <header class="wrap"><h1>スーパーシア実験室</h1><p>断層の破壊がS波を追い越す瞬間を、いまこの端末で計算しています。</p></header>
+ <header class="wrap" data-t="head"><h1>スーパーシア実験室</h1><p>断層の破壊がS波を追い越す瞬間を、いまこの端末で計算しています。</p></header>
  <div class="stage">
   <div class="cap"><span class="key" id="key"></span></div>
-  <canvas id="wave" role="img" aria-label="断層を挟んだ波動場。茶がP波、青がS波。応力の増減にも切り替えられる"></canvas>
-  <div class="cap"><span>断層面のせん断応力(MPa)<br>丸は先行する応力ピーク</span><button id="paint" aria-pressed="false">初期応力を描く</button></div>
-  <canvas id="stress" role="img" aria-label="断層面のせん断応力の分布"></canvas>
-  <div class="cap"><span>すべり速度の時間発展(下へ時間が進む)<br>色が強いほど速い。白丸は別の解法の答え</span></div>
-  <canvas id="st" role="img" aria-label="横軸が距離、縦軸が時間のすべり速度"></canvas>
+  <canvas id="wave" role="img" data-ta="aWave" aria-label="断層を挟んだ波動場。茶がP波、青がS波。応力の増減にも切り替えられる"></canvas>
+  <div class="cap"><span data-t="capS">断層面のせん断応力(MPa)<br>丸は先行する応力ピーク</span><button id="paint" data-t="paint" aria-pressed="false">初期応力を描く</button></div>
+  <canvas id="stress" role="img" data-ta="aStress" aria-label="断層面のせん断応力の分布"></canvas>
+  <div class="cap"><span data-t="capT">すべり速度の時間発展(下へ時間が進む)<br>色が強いほど速い。白丸は別の解法の答え</span></div>
+  <canvas id="st" role="img" data-ta="aSt" aria-label="横軸が距離、縦軸が時間のすべり速度"></canvas>
  </div>
  <div class="wrap">
-  <input type="range" id="time" min="0" max="18" step="0.05" value="0" aria-label="表示する時刻">
-  <div class="row"><button id="play">一時停止</button><button id="jump" disabled>誕生の瞬間へ</button><button id="mode" aria-pressed="false">応力の増減で見る</button><span id="prog"></span></div>
+  <input type="range" id="time" min="0" max="18" step="0.05" value="0" data-ta="aTime" aria-label="表示する時刻">
+  <div class="row"><button id="play" data-t="pause">一時停止</button><button id="jump" data-t="jump" disabled>誕生の瞬間へ</button><button id="mode" data-t="mode" aria-pressed="false">応力の増減で見る</button><span id="prog"></span></div>
   <div class="read" aria-live="off">
-   <div><span>先頭の速さ</span><b id="r1">–</b><small id="r1s"></small></div>
-   <div><span>daughter crack</span><b id="r2">–</b><small id="r2s"></small></div>
-   <div><span>本体からの距離</span><b id="r3">–</b><small id="r3s"></small></div>
+   <div><span data-t="r1">先頭の速さ</span><b id="r1">–</b><small id="r1s"></small></div>
+   <div><span data-t="r2">daughter crack</span><b id="r2">–</b><small id="r2s"></small></div>
+   <div><span data-t="r3">本体からの距離</span><b id="r3">–</b><small id="r3s"></small></div>
   </div>
   <div class="ctl">
-   <div><h3><label for="S">S比 <output id="So">0.80</output></label></h3>
+   <div><h3><label for="S" data-t="S">S比 <output id="So">0.80</output></label></h3>
     <input type="range" id="S" min="0.3" max="2.5" step="0.05" value="0.8">
     <div class="row" id="pre"></div>
-    <p>S =(強度 − 初期応力)÷(初期応力 − 動摩擦応力)。小さいほど断層は破壊寸前です。応力の図をなぞれば、好きな応力分布で破壊を起こせます。</p></div>
+    <p data-t="Sp">S =(強度 − 初期応力)÷(初期応力 − 動摩擦応力)。小さいほど断層は破壊寸前です。応力の図をなぞれば、好きな応力分布で破壊を起こせます。</p></div>
   </div>
-  <div class="grp"><h2>観測点の群を比べる</h2><p id="sum">計算が終わると、A群とB群の違いをここに表示します。</p>
+  <div class="grp"><h2 data-t="grp">観測点の群を比べる</h2><p id="sum" data-t="wait">計算が終わると、A群とB群の違いをここに表示します。</p>
    <div class="cols"><div>
-    <div class="row" id="gsel"><button class="gA" data-g="A" aria-pressed="true">A群に置く</button><button class="gB" data-g="B" aria-pressed="false">B群に置く</button><button id="gundo" disabled>1つ戻す</button></div>
-    <canvas id="map" role="img" aria-label="最大速度の分布と観測点の配置"></canvas>
-    <p class="note">図をタップすると観測点が増え、もう一度タップすると消えます。背景は最大速度の分布で、濃いほど大きい値です。縦の距離は誇張しています。断層の上下は対称なので、片側だけに置きます。</p>
+    <div class="row" id="gsel"><button class="gA" data-g="A" data-t="gA" aria-pressed="true">A群に置く</button><button class="gB" data-g="B" data-t="gB" aria-pressed="false">B群に置く</button><button id="gundo" data-t="undo" disabled>1つ戻す</button></div>
+    <canvas id="map" role="img" data-ta="aMap" aria-label="最大速度の分布と観測点の配置"></canvas>
+    <p class="note" data-t="tap">図をタップすると観測点が増え、もう一度タップすると消えます。背景は最大速度の分布で、濃いほど大きい値です。縦の距離は誇張しています。断層の上下は対称なので、片側だけに置きます。</p>
     <div class="row" id="gpre"></div></div>
    <div>
     <div class="row" id="gview"></div>
-    <canvas id="cmp" role="img" aria-label="A群とB群の速度波形の比較"></canvas>
+    <canvas id="cmp" role="img" data-ta="aCmp" aria-label="A群とB群の速度波形の比較"></canvas>
     <p class="note" id="cnote"></p>
     <table id="gtab"></table><p class="note" id="gex"></p></div></div>
   </div>
@@ -88,46 +88,46 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 figure{margin:0}figcaption{font-size:14px;font-weight:700;margin-bottom:6px;line-height:1.5}
 svg text{font:500 13px "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;fill:var(--ink)}svg .q{fill:var(--sub)}
 .big{font-size:clamp(46px,10vw,84px);font-weight:900;line-height:1;color:var(--acc);font-variant-numeric:tabular-nums}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}th,td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line);line-height:1.4}th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--sub);font-weight:500;vertical-align:bottom}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}th,td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line);line-height:1.4}th:first-child,td:first-child{text-align:left}td:not(:first-child){white-space:nowrap}th{font-size:13px;color:var(--sub);font-weight:500;vertical-align:bottom}
 tr.me td{font-weight:700}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:700}details summary::before{content:"+";margin-right:8px}details[open] summary::before{content:"−"}
 .scroll{overflow-x:auto}ul{margin:0;padding-left:1.2em;display:grid;gap:8px}ul.ref{font-size:14px;line-height:1.6}ul.ref a{overflow-wrap:anywhere}
 </style>
 <section class="sec wrap"><div class="two">
- <div class="txt"><h2><span>しきい値1.77は、</span><span>ポアソン比0.25の</span><span>ときの値</span></h2>
+ <div class="txt" data-t="sec1"><h2><span>しきい値1.77は、</span><span>ポアソン比0.25の</span><span>ときの値</span></h2>
   <p>一定速度で広がる自己相似クラックの解析解から、S波前線に立つ応力ピークの高さを計算しました。ピークがS比に届くと、本体より先で断層が破れはじめます。</p>
   <p>破壊速度をレイリー波速度(0.919 Vs)に近づけた極限が<b>1.775</b>で、Andrewsのしきい値1.77を再現します。<span id="need"></span></p>
   <p>この極限はポアソン比で変わります。0.30なら1.98、0.35なら2.20です。</p>
   <p class="note">規定した速度で広がる、凝着域のない理想化クラックでの値です。自発破壊が実際に遷移するかどうかは、断層の長さや摩擦則にもよります。</p></div>
- <div class="txt"><figure><figcaption>S波前線の応力ピーク(応力降下量で割った値)と破壊速度</figcaption><svg id="c1" height="270" role="img" aria-label="破壊速度に対する応力ピークの曲線。レイリー波速度で1.775"></svg></figure>
- <figure><figcaption>しきい値のポアソン比依存</figcaption><svg id="c2" height="190" role="img" aria-label="ポアソン比0で1.03、0.25で1.775、0.45で2.70"></svg></figure></div>
+ <div class="txt"><figure><figcaption data-t="fig1">S波前線の応力ピーク(応力降下量で割った値)と破壊速度</figcaption><svg id="c1" height="270" role="img" data-ta="aC1" aria-label="破壊速度に対する応力ピークの曲線。レイリー波速度で1.775"></svg></figure>
+ <figure><figcaption data-t="fig2">しきい値のポアソン比依存</figcaption><svg id="c2" height="190" role="img" data-ta="aC2" aria-label="ポアソン比0で1.03、0.25で1.775、0.45で2.70"></svg></figure></div>
 </div></section>
 <section class="sec wrap"><div class="two">
- <div class="txt"><h2><span>別の方法で解いても、</span><span>同じ時刻に</span><span>同じ場所が破れる</span></h2>
+ <div class="txt" data-t="sec2"><h2><span>別の方法で解いても、</span><span>同じ時刻に</span><span>同じ場所が破れる</span></h2>
   <p>この画面は、媒質全体を格子に切る差分法(50 m格子)で解いています。答え合わせには、断層面だけを波数領域の積分方程式で解くスペクトル境界積分法(25 m格子)を別に書きました。共通しているのは、媒質の値、摩擦則、核形成の与え方だけです。</p>
   <p>S = 0.8の一様応力で、破壊時刻の差は30 km先まで最大0.012秒です(遷移が起きる9〜12 kmは除く。誕生位置の差は0.15 km)。格子を半分にすると差も縮みます。</p>
   <p>差分法に入れた弱い減衰の大きさは、このS = 0.8で合わせました。合わせるのに使っていない条件では、破壊時刻の差はS = 0.5で最大0.007秒、S = 1.0では遷移前が最大0.013秒、遷移後が最大0.049秒です。</p>
   <p>観測点の記録は、境界積分法のすべりを一様媒質の厳密解で断層の外へ伝えた波形と比べました。用意した配置では、右端到達の10秒後まで通した差が二乗平均で0.03 m/s以下です。弱点は鋭いピークで、50 m格子ではマッハフロントの最大値が2割ほど、場所によっては25%ほど小さく出ます。</p>
   <p class="note">境界積分法の積分核は、ラプラス変換した厳密なレイリー関数と、確かめた3点で10億分の1以内の差で一致しました。上の時空間図の白丸が、境界積分法の解です(S = 0.8・一様応力のときだけ表示)。</p></div>
- <div class="scroll"><table><thead><tr><th>計算</th><th>遷移前の<br>最大差</th><th>遷移後の<br>最大差</th><th>誕生位置</th></tr></thead>
+ <div class="scroll"><table data-t="tab2"><thead><tr><th>計算</th><th>遷移前の<br>最大差</th><th>遷移後の<br>最大差</th><th>誕生位置</th></tr></thead>
  <tbody><tr><td>境界積分法 25 m</td><td>基準</td><td>基準</td><td>10.25 km</td></tr><tr><td>差分法 100 m</td><td>0.027 s</td><td>0.048 s</td><td>10.00 km</td></tr><tr><td>差分法 50 m</td><td>0.012 s</td><td>0.008 s</td><td>10.40 km</td></tr><tr class="me"><td>この端末 50 m</td><td id="v1">計算中</td><td id="v2">計算中</td><td id="v3">計算中</td></tr></tbody></table></div>
 </div></section>
 <section class="sec wrap"><div class="two">
- <div class="txt"><h2><span>Sが1を超えると、</span><span>遷移距離はAndrews由来の近似式より</span><span>短く出た</span></h2>
+ <div class="txt" data-t="sec3"><h2><span>Sが1を超えると、</span><span>遷移距離はAndrews由来の近似式より</span><span>短く出た</span></h2>
   <p>daughter crackが生まれる位置を、臨界長Lcで割って並べました。S = 0.8と0.9ではAndrewsの近似式とほぼ重なりますが、S = 1.2では36 Lcで、近似式の53 Lcに届きません。差分法でもS = 1.0で19.7 Lcと、近似式の21.5 Lcより短く出ました。</p>
   <p>核形成の前線速度を0.3〜0.7 Vsに変えても、S = 1.0と1.2では4%以内しか動きませんでした。Luほか(2009)は、動的な核形成だと、準静的な核形成からの予測より遷移距離が30〜50%ほど短くなると報告しています。今回も動的な核形成ですが、差の原因がそれだけかは確かめていません。</p>
   <p>S = 0.3〜0.6の計算ではdaughter crackは現れず、先頭がそのままS波速度を超えます。S = 0.7は核形成の与え方で結果が変わるので、参考値です。</p></div>
- <div><figure><figcaption>遷移距離 ÷ 臨界長Lc(対数目盛)</figcaption><svg id="c3" height="320" role="img" aria-label="S比に対する遷移距離。計算値はS 1.2で36、近似式は53"></svg></figure>
- <details><summary>数値で見る</summary><div class="scroll"><table id="t3"></table></div></details>
- <p class="note">近似式は L = 9.8 (1.77 − S)<sup>−3</sup> Lc(Luほか 2009に記載)。9.8を分母に置いた表記も見かけますが(例: <a href="https://arxiv.org/abs/1901.01771">arXiv:1901.01771</a> プレプリント第2版の式2。出版版は未確認)、それだとS = 0.8で0.11 Lcとなり、計算と2桁合いません。</p></div>
+ <div><figure><figcaption data-t="fig3">遷移距離 ÷ 臨界長Lc(対数目盛)</figcaption><svg id="c3" height="320" role="img" data-ta="aC3" aria-label="S比に対する遷移距離。計算値はS 1.2で36、近似式は53"></svg></figure>
+ <details><summary data-t="nums">数値で見る</summary><div class="scroll"><table id="t3"></table></div></details>
+ <p class="note" data-t="note3">近似式は L = 9.8 (1.77 − S)<sup>−3</sup> Lc(Luほか 2009に記載)。9.8を分母に置いた表記も見かけますが(例: <a href="https://arxiv.org/abs/1901.01771">arXiv:1901.01771</a> プレプリント第2版の式2。出版版は未確認)、それだとS = 0.8で0.11 Lcとなり、計算と2桁合いません。</p></div>
 </div></section>
 <section class="sec wrap"><div class="two">
- <div class="txt"><h2>入っていないもの</h2><ul>
+ <div class="txt" data-t="sec4"><h2>入っていないもの</h2><ul>
   <li>3次元性。もう1つの方向には無限に続く2次元なので、幅の限られた実際の断層より遷移しやすく、3次元の無限断層ではしきい値が1.19まで下がります(Dunham 2007)。</li>
   <li>地表と速度構造。一様な無限媒質です(Vp 6.0、Vs 3.464 km/s、密度2670 kg/m³)。</li>
   <li>断層の外の塑性変形と、すべり後の強度回復。摩擦は線形のすべり弱化則だけです(強度81.24 MPa、動摩擦63 MPa、Dc 0.4 m)。</li>
   <li>断層の端。この断層は画面の外まで続き、すべりが止まりません。破壊が通り過ぎたあとも地面は動き続け、S = 0.8ではすべりが最後に20 mを超えます。長さの限られた実際の断層では、端で破壊が止まり、揺れもやがて収まります。</li></ul></div>
- <div class="txt"><h2>文献</h2><ul class="ref" id="refs"></ul></div>
+ <div class="txt"><h2 data-t="refs">文献</h2><ul class="ref" id="refs"></ul></div>
 </div></section>
 <script id="solver">
 /* 2次元モードII 自発的動的破壊ソルバー
@@ -345,6 +345,7 @@ onmessage = ({ data: c }) => {
   postMessage({ done: 1, arr, T: R.tEnd, wasm: !!R.K });
 };
 </script>
+<script src="lang.js"></script>
 <script>
 {
 const DATA = {"peak": [[0.4, 0.0809], [0.42, 0.0904], [0.44, 0.1008], [0.46, 0.1121], [0.48, 0.1243], [0.5, 0.1376], [0.52, 0.1521], [0.54, 0.168], [0.56, 0.1854], [0.58, 0.2045], [0.6, 0.2256], [0.62, 0.2489], [0.64, 0.2748], [0.66, 0.3038], [0.68, 0.3363], [0.7, 0.3731], [0.72, 0.4149], [0.74, 0.4629], [0.76, 0.5184], [0.78, 0.5834], [0.8, 0.6603], [0.82, 0.7529], [0.84, 0.8664], [0.86, 1.0086], [0.88, 1.1921], [0.9, 1.4384], [0.904, 1.4981], [0.9054, 1.5201], [0.9068, 1.5426], [0.9082, 1.5656], [0.9096, 1.5893], [0.911, 1.6137], [0.9124, 1.6387], [0.9138, 1.6644], [0.9152, 1.6908], [0.9166, 1.7179], [0.918, 1.7459], [0.9194, 1.7746]], "scrit": [[0.0, 1.03], [0.025, 1.087], [0.05, 1.147], [0.075, 1.211], [0.1, 1.279], [0.125, 1.351], [0.15, 1.427], [0.175, 1.507], [0.2, 1.592], [0.225, 1.681], [0.25, 1.775], [0.275, 1.873], [0.3, 1.977], [0.325, 2.085], [0.35, 2.199], [0.375, 2.317], [0.4, 2.441], [0.425, 2.569], [0.45, 2.702]], "ref": [0.59, 0.825, 1.058, 1.25, 1.423, 1.59, 1.762, 1.935, 2.107, 2.283, 2.458, 2.632, 2.805, 2.975, 3.145, 3.312, 3.48, 3.643, 3.805, 3.555, 3.68, 3.808, 3.935, 4.065, 4.192, 4.317, 4.44, 4.558, 4.67, 4.782, 4.888, 4.99, 5.09, 5.188, 5.282, 5.38, 5.473, 5.565, 5.657, 5.747, 5.838, 5.928, 6.015, 6.105, 6.192, 6.28, 6.367, 6.455, 6.54, 6.628, 6.715, 6.8, 6.888, 6.973, 7.06, 7.145, 7.232, 7.317, 7.402, 7.49, 7.575], "L": [[0.7, 4.93, 4.25], [0.8, 10.61, 10.25], [0.9, 14.45, 15.55], [1.0, 19.2, 22.9], [1.1, 25.93, 34.1], [1.2, 36.13, 52.15]], "ss": [[0.5, 0.13759912971644012, 0.146417], [0.6, 0.22556951259208255, 0.232784], [0.7, 0.37307562403827266, 0.372982], [0.75, 0.48957961330876293, 0.487406], [0.8, 0.660344368089669, 0.666663], [0.85, 0.9332609434265325, 0.927543], [0.88, 1.1921228855165735, 1.18574], [0.9, 1.438357660570421, 1.41812], [0.91, 1.5962303701121168, 1.57069]]};
@@ -367,11 +368,11 @@ const code = $('solver').textContent + `\nconst W64 = '${$('wasm').textContent.t
 function start() {
   if (w) w.terminate();
   frames = []; trup = null; ev = null; done = false; pgv = null; T = 18; arr = null; $('time').max = T; cache.clear(); drawGrp(); cur = 0; playing = !still; isRef = S === 0.8 && delta.every(d => !d);
-  $('jump').disabled = true; $('play').textContent = '一時停止'; $('So').textContent = S.toFixed(2); $('S').value = S; rowSt.clearRect(0, 0, NXV, NF); need();
-  if (isRef) for (const i of ['v1', 'v2', 'v3']) $(i).textContent = '計算中';
+  $('jump').disabled = true; $('play').textContent = tx('一時停止'); $('So').textContent = S.toFixed(2); $('S').value = S; rowSt.clearRect(0, 0, NXV, NF); need();
+  if (isRef) for (const i of ['v1', 'v2', 'v3']) $(i).textContent = tx('計算中');
   w = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
-  w.onmessage = ({ data: f }) => { if (f.arr && !arr || f.done) { arr = f.arr; T = f.T; $('time').max = T; } if (f.done) { done = true; slowJS = !f.wasm; finish(); } else { frames.push(f); trup = f.trup; ev = ev || birth(); addRow(f); } $('prog').textContent = !done ? `計算中 ${Math.min(99, Math.round(frames.length * DF / T * 10) * 10)}%` : arr ? `破壊は${arr.toFixed(2)}秒で右端(32 km)に到達。その10秒後の${T.toFixed(2)}秒まで計算しました。${slowJS ? '(この端末では高速計算が使えないため、通常の計算で解きました)' : ''}` : `破壊が右端(32 km)に届かないため、${CAP}秒で計算を終えました。`; if (still || !playing) draw(); };
-  w.onerror = () => { $('prog').textContent = '計算を始められませんでした。ページを再読み込みしてください。'; };
+  w.onmessage = ({ data: f }) => { if (f.arr && !arr || f.done) { arr = f.arr; T = f.T; $('time').max = T; } if (f.done) { done = true; slowJS = !f.wasm; finish(); } else { frames.push(f); trup = f.trup; ev = ev || birth(); addRow(f); } $('prog').textContent = !done ? tx('計算中 {0}%', Math.min(99, Math.round(frames.length * DF / T * 10) * 10)) : arr ? tx('破壊は{0}秒で右端(32 km)に到達。その10秒後の{1}秒まで計算しました。', arr.toFixed(2), T.toFixed(2)) + (slowJS ? tx('(この端末では高速計算が使えないため、通常の計算で解きました)') : '') : tx('破壊が右端(32 km)に届かないため、{0}秒で計算を終えました。', CAP); if (still || !playing) draw(); };
+  w.onerror = () => { $('prog').textContent = tx('計算を始められませんでした。ページを再読み込みしてください。'); };
   w.postMessage({ nx: NX, ny: NY, nxv: NXV, nyv: NYV, h: H, iNuc: V0 + IN, v0: V0, t0: base() * 1e6, cap: CAP, after: AFTER, every: 12, per: PER, tau0: Float32Array.from({ length: NX }, (_, i) => tau0(i) * 1e6) });
 }
 // 本体より先に、離れた場所が破れはじめたかを判定
@@ -398,7 +399,7 @@ function finish() {
   if (ev) $('jump').disabled = false;
   if (!isRef) return;
   const D = (a, b) => { let m = 0; DATA.ref.forEach((r, k) => { const x = 1 + k * 0.5; if (x >= a && x <= b) m = Math.max(m, Math.abs(trup[IN + x * 20] - r)); }); return m.toFixed(3) + ' s'; };
-  $('v1').textContent = D(1, 9); $('v2').textContent = D(12, 30); $('v3').textContent = ev ? ev.x.toFixed(2) + ' km' : 'なし';
+  $('v1').textContent = D(1, 9); $('v2').textContent = D(12, 30); $('v3').textContent = ev ? ev.x.toFixed(2) + ' km' : tx('なし');
 }
 
 // ---- 描画 ----
@@ -426,19 +427,19 @@ function drawWave(f, g, u, t) {            // f と g の2コマを u で補間�
   if (p && p.v > 1.08 * CS && !p.end && p.x > (ev && ev.x > 0 ? ev.x + 2.5 : 4)) {
     const th = Math.asin(Math.min(1, CS / p.v)), L = 4.2 * W / 40, X = kx(p.x, W); c.setLineDash([5, 4]); c.strokeStyle = str(C.ink); c.lineWidth = 1.5; c.beginPath();
     for (const s of [1, -1]) { c.moveTo(X, y0); c.lineTo(X - L * Math.cos(th), y0 + s * L * Math.sin(th)); } c.stroke(); c.setLineDash([]);
-    label(c, `マッハ角 ${(th * 180 / Math.PI).toFixed(0)}°`, X, y0 - L * Math.sin(th) - 8, W, 'center', 'ink');
+    label(c, tx('マッハ角 {0}°', (th * 180 / Math.PI).toFixed(0)), X, y0 - L * Math.sin(th) - 8, W, 'center', 'ink');
   }
-  if (ev && t >= ev.t) { const X = kx(ev.x, W); c.strokeStyle = str(C.ink); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, y0 + 5); c.lineTo(X, y0 + 18); c.stroke(); label(c, t < ev.t + 0.6 ? 'daughter crack' : '誕生した場所', X, y0 + 32, W, 'center', 'ink'); }
+  if (ev && t >= ev.t) { const X = kx(ev.x, W); c.strokeStyle = str(C.ink); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, y0 + 5); c.lineTo(X, y0 + 18); c.stroke(); label(c, t < ev.t + 0.6 ? tx('daughter crack') : tx('誕生した場所'), X, y0 + 32, W, 'center', 'ink'); }
   for (const g of ['A', 'B']) for (const q of GR[g]) mark(c, g, kx(q[0], W), y0 - q[1] / 8 * y0, 5, C.field);
-  label(c, `${t.toFixed(1)} 秒`, 12, 22, W, 'left', 'ink');
+  label(c, tx('{0} 秒', t.toFixed(1)), 12, 22, W, 'left', 'ink');
   c.strokeStyle = str(C.ink); c.lineWidth = 1.5; c.beginPath(); c.moveTo(W - 12 - W / 8, h - 12); c.lineTo(W - 12, h - 12); c.stroke(); label(c, '5 km', W - 12 - W / 16, h - 19, W, 'center');
 }
-function key() { $('key').innerHTML = (split ? [['p', 'P波(体積変化)'], ['acc', 'S波(回転)']] : [['acc', 'せん断応力の増加'], ['p', '低下']]).map(k => `<span><i style="background:var(--${k[0]})"></i>${k[1]}</span>`).join(''); }
+function key() { $('key').innerHTML = (split ? [['p', tx('P波(体積変化)')], ['acc', tx('S波(回転)')]] : [['acc', tx('せん断応力の増加')], ['p', tx('低下')]]).map(k => `<span><i style="background:var(--${k[0]})"></i>${k[1]}</span>`).join(''); }
 function drawStress(f, g, u, t) {
   const [c, W, h] = fit('stress'), y = v => h - 8 - (v - 60) / 24 * (h - 14);
   c.strokeStyle = str(C.line); c.lineWidth = 1; for (const v of [TS, TD]) { c.beginPath(); c.moveTo(0, y(v)); c.lineTo(W, y(v)); c.stroke(); }
   c.beginPath(); for (let i = 0; i < NXV; i += 4) c.lineTo(i / NXV * W, y(tau0(i + V0))); c.strokeStyle = painting ? str(C.acc) : str(C.sub, 0.45); c.lineWidth = painting ? 3 : 1.5; c.stroke();
-  label(c, `強度 ${TS}`, W - 8, y(TS) - 5, W, 'right'); label(c, `動摩擦 ${TD}`, W - 8, y(TD) - 6, W, 'right'); label(c, `初期応力 ${base().toFixed(1)}`, 8, y(base()) - 7, W);
+  label(c, tx('強度 {0}', TS), W - 8, y(TS) - 5, W, 'right'); label(c, tx('動摩擦 {0}', TD), W - 8, y(TD) - 6, W, 'right'); label(c, tx('初期応力 {0}', base().toFixed(1)), 8, y(base()) - 7, W);
   if (f && !painting) {
     c.beginPath(); for (let i = 0; i < NXV; i++) c.lineTo((i + 0.5) / NXV * W, y(mix(f.tau[i], g.tau[i], u) / 1e6)); c.strokeStyle = str(C.ink); c.lineWidth = 1.75; c.lineJoin = 'round'; c.stroke();
     let m = IN; while (m < NXV - 1 && trup[m] <= f.t) m++;           // 本体の前線より前で応力の極大を探す
@@ -449,7 +450,7 @@ function drawStress(f, g, u, t) {
 function drawSt(t) {
   const [c, W, h] = fit('st'), y = s => s / T * (h - 22);
   const n = Math.min(frames.length, Math.round(t / DF)); if (n > 0) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(rowSt.canvas, 0, 0, NXV, n, 0, 0, W, y(n * DF)); }
-  for (const [v, nm, tt] of [[CP, 'P波', 4.3], [CS, 'S波', 8.2]]) { c.strokeStyle = str(C.sub, 0.7); c.lineWidth = 1; c.beginPath(); c.moveTo(kx(-8, W), y(8 / v)); c.lineTo(kx(0, W), 0); c.lineTo(kx(v * T, W), y(T)); c.stroke(); label(c, nm, kx(v * tt, W) + 8, y(tt) - 2, W); }
+  for (const [v, nm, tt] of [[CP, tx('P波'), 4.3], [CS, tx('S波'), 8.2]]) { c.strokeStyle = str(C.sub, 0.7); c.lineWidth = 1; c.beginPath(); c.moveTo(kx(-8, W), y(8 / v)); c.lineTo(kx(0, W), 0); c.lineTo(kx(v * T, W), y(T)); c.stroke(); label(c, nm, kx(v * tt, W) + 8, y(tt) - 2, W); }
   if (isRef) DATA.ref.forEach((r, k) => { const x = 1 + k * 0.5; if (k % 4 === 2 && r <= t) { c.beginPath(); c.arc(kx(x, W), y(r), 3.5, 0, 7); c.fillStyle = '#fff'; c.strokeStyle = '#22272c'; c.lineWidth = 1; c.fill(); c.stroke(); } });
   if (ev && t >= ev.t) { c.strokeStyle = str(C.p); c.lineWidth = 2; c.beginPath(); c.arc(kx(ev.x, W), y(ev.t), 9, 0, 7); c.stroke(); }
   c.strokeStyle = str(C.ink, 0.5); c.lineWidth = 1; c.beginPath(); c.moveTo(0, y(t)); c.lineTo(W, y(t)); c.stroke();
@@ -459,8 +460,8 @@ function drawSt(t) {
 }
 
 // ---- 観測点の群 ---- [核形成からの距離 km, 断層からの距離 km]
-const GP = [['遷移の前と後', [[2, 3], [4, 3], [6, 3], [8, 3]], [[19, 3], [22, 3], [25, 3], [28, 3]]], ['断層に近い・遠い', [[16, 1], [19, 1], [22, 1], [25, 1]], [[16, 6], [19, 6], [22, 6], [25, 6]]], ['全部消す', [], []]];
-const VIEW = ['重ねて比較', '並べる FP', '並べる FN'], DTS = DF / PER;
+const GP = [[tx('遷移の前と後'), [[2, 3], [4, 3], [6, 3], [8, 3]], [[19, 3], [22, 3], [25, 3], [28, 3]]], [tx('断層に近い・遠い'), [[16, 1], [19, 1], [22, 1], [25, 1]], [[16, 6], [19, 6], [22, 6], [25, 6]]], [tx('全部消す'), [], []]];
+const VIEW = [tx('重ねて比較'), tx('並べる FP'), tx('並べる FN')], DTS = DF / PER;
 let GR = { A: GP[0][1], B: GP[0][2] }, act = 'A', view = 0, hist = [], cache = new Map(), pgv = null;
 function mark(c, g, x, y, r, halo) {
   c.beginPath(); if (g === 'A') { c.moveTo(x, y - r * 1.25); c.lineTo(x + r * 1.15, y + r * 0.8); c.lineTo(x - r * 1.15, y + r * 0.8); c.closePath(); } else c.rect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
@@ -482,7 +483,7 @@ function drawMap() {
     const mx = Math.max(...pgv), o = new OffscreenCanvas(39, 7), q = o.getContext('2d'), im = q.createImageData(39, 7);
     for (let s = 0; s < 273; s++) im.data.set([43, 101, 145, 235 * (pgv[s] / mx) ** 0.8], ((6 - (s / 39 | 0)) * 39 + s % 39) * 4);
     q.putImageData(im, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(o, kx(-7.5, W), mapY(7.5, h), 39 / 40 * W, mapY(0.5, h) - mapY(7.5, h));
-    label(c, `最大 ${mx.toFixed(1)} m/s`, W - 8, 18, W, 'right', 'ink');
+    label(c, tx('最大 {0} m/s', mx.toFixed(1)), W - 8, 18, W, 'right', 'ink');
   }
   const y0 = mapY(0, h); c.strokeStyle = str(C.ink, 0.7); c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, y0); c.lineTo(W, y0); c.stroke();
   for (const k of [0, 10, 20, 30]) label(c, k ? `${k}` : '0 km', kx(k, W), h - 6, W, 'center');
@@ -494,7 +495,7 @@ const med = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return 
 function drawCmp(t) {
   const el = $('cmp'), R = done ? { A: GR.A.map(rec), B: GR.B.map(rec) } : { A: [], B: [] }, all = [...R.A.map(o => ['A', o]), ...R.B.map(o => ['B', o])];
   const ht = (view ? Math.max(150, 64 + 48 * all.length) : 300) + 'px'; if (el.style.height !== ht) el.style.height = ht;
-  const [c, W, h] = fit('cmp'); if (!done) { label(c, '計算中', W / 2, h / 2, W, 'center'); return; } if (!all.length) { label(c, '観測点を置いてください', W / 2, h / 2, W, 'center'); return; }
+  const [c, W, h] = fit('cmp'); if (!done) { label(c, tx('計算中'), W / 2, h / 2, W, 'center'); return; } if (!all.length) { label(c, tx('観測点を置いてください'), W / 2, h / 2, W, 'center'); return; }
   const colr = g => g === 'A' ? C.ink : C.gb, L = 10, B = 24;
   if (!view) {
     const t0 = -2, t1 = 6, X = v => L + (v - t0) / (t1 - t0) * (W - 2 * L), use = { A: R.A.filter(o => o.ok), B: R.B.filter(o => o.ok) }, mx = Math.max(0.1, ...[...use.A, ...use.B].flatMap(o => [o.P, o.Q])), H2 = (h - B) / 2;
@@ -509,10 +510,10 @@ function drawCmp(t) {
         for (const o of U) { c.beginPath(); for (let i = 0; i < n; i++) { const v = val(o, i); if (v !== v) break; c.lineTo(X(t0 + i * DTS), Y(v)); sum[i] = (sum[i] || 0) + v; } c.stroke(); }
         c.strokeStyle = str(colr(g)); c.lineWidth = 2.5; c.beginPath(); for (let i = 0; i < n; i++) { if (U.some(o => { const v = val(o, i); return v !== v; })) break; c.lineTo(X(t0 + i * DTS), Y(sum[i] / U.length)); } c.stroke();
       }
-      label(c, k ? '断層直交 FN' : '断層平行 FP', 8, H2 * k + 18, W, 'left', 'ink');
+      label(c, k ? tx('断層直交 FN') : tx('断層平行 FP'), 8, H2 * k + 18, W, 'left', 'ink');
       const s = mx > 1.2 ? 1 : mx > 0.6 ? 0.5 : 0.1; c.strokeStyle = str(C.ink); c.lineWidth = 1.5; c.beginPath(); const yb = H2 * k + 10; c.moveTo(W - 10, yb); c.lineTo(W - 10, yb + y0 - Y(s)); c.stroke(); label(c, `${s} m/s`, W - 16, yb + 11, W, 'right');
     });
-    for (const q of [-2, 0, 2, 4, 6]) label(c, q === 0 ? '破壊の通過' : `${q > 0 ? '+' : '−'}${Math.abs(q)} s`, X(q), h - 7, W, 'center');
+    for (const q of [-2, 0, 2, 4, 6]) label(c, q === 0 ? tx('破壊の通過') : `${q > 0 ? '+' : '−'}${Math.abs(q)} s`, X(q), h - 7, W, 'center');
   } else {
     const key = view === 1 ? 'fp' : 'fn', pk = view === 1 ? 'P' : 'Q', mx = Math.max(0.1, ...all.map(a => a[1][pk])), X = v => v / T * W;
     all.forEach(([g, o], i) => {
@@ -520,7 +521,7 @@ function drawCmp(t) {
       const d = Math.hypot(o.x, o.y); [[d / CP, 'P'], [d / CS, 'S']].forEach(([q, n]) => { if (q > T) return; c.strokeStyle = str(C.sub); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(q), y0 - 7); c.lineTo(X(q), y0 + 7); c.stroke(); if (i === all.length - 1) label(c, n, X(q), y0 + 21, W, 'center', 'ink'); });
       c.strokeStyle = str(colr(g)); c.lineWidth = 1.6; c.lineJoin = 'round'; c.beginPath(); o[key].forEach((v, k) => c.lineTo(X((k + 1) * DTS), y0 - v / mx * 24)); c.stroke();
       if (o.tr < T) { c.beginPath(); c.arc(X(o.tr), y0, 3.5, 0, 7); c.fillStyle = str(C.p); c.fill(); }
-      mark(c, g, 12, y0 - 28, 4, C.field); label(c, `${o.x} km、断層から${o.y} km`, 22, y0 - 23, W);
+      mark(c, g, 12, y0 - 28, 4, C.field); label(c, tx('{0} km、断層から{1} km', o.x, o.y), 22, y0 - 23, W);
     });
     c.strokeStyle = str(C.ink, 0.35); c.lineWidth = 1; c.beginPath(); c.moveTo(X(t), 0); c.lineTo(X(t), h - B); c.stroke();
     for (const q of [0, 5, 10, 15, 20]) if (q < T - 0.5) label(c, q ? `${q}` : '0 s', X(q) + (q ? 0 : 6), h - 6, W, q ? 'center' : 'left');
@@ -530,16 +531,16 @@ function drawGrp() {
   $('gundo').disabled = !hist.length;
   for (const b of $('gsel').querySelectorAll('[data-g]')) b.setAttribute('aria-pressed', b.dataset.g === act);
   $('gview').innerHTML = VIEW.map((v, i) => `<button data-v="${i}" aria-pressed="${i === view}">${v}</button>`).join('');
-  $('cnote').textContent = (view ? '縦線は震源からのP波とS波の到達時刻、茶色の丸は破壊が真横を通過した時刻です。右端に着いた10秒後まで描いています。振幅の縮尺は全観測点で共通です。' : '破壊が真横を通過した時刻でそろえました。太線が群の平均、細線が各観測点です。') + '最大値は2割ほど小さく出ることがあります。';
+  $('cnote').textContent = (view ? tx('縦線は震源からのP波とS波の到達時刻、茶色の丸は破壊が真横を通過した時刻です。右端に着いた10秒後まで描いています。振幅の縮尺は全観測点で共通です。') : tx('破壊が真横を通過した時刻でそろえました。太線が群の平均、細線が各観測点です。')) + tx('最大値は2割ほど小さく出ることがあります。');
   drawMap(); drawCmp(cur);
-  if (!done) { $('sum').textContent = '計算が終わると、A群とB群の違いをここに表示します。'; $('gtab').innerHTML = ''; $('gex').textContent = ''; return; }
+  if (!done) { $('sum').textContent = tx('計算が終わると、A群とB群の違いをここに表示します。'); $('gtab').innerHTML = ''; $('gex').textContent = ''; return; }
   const A = GR.A.map(rec), B = GR.B.map(rec), a = A.filter(o => o.ok), b = B.filter(o => o.ok), out = A.length + B.length - a.length - b.length;
   const cell = (U, f, d) => { if (!U.length) return '–'; const v = U.map(f).filter(isFinite); return v.length ? `<b>${med(v).toFixed(d)}</b><br><small>${Math.min(...v).toFixed(d)}〜${Math.max(...v).toFixed(d)}</small>` : '–'; }, row = (n, f, d) => `<tr><td>${n}</td><td>${cell(a, f, d)}</td><td>${cell(b, f, d)}</td></tr>`;
-  $('gtab').innerHTML = `<thead><tr><th>中央値と範囲</th><th class="gA">A群(${a.length}点)</th><th class="gB">B群(${b.length}点)</th></tr></thead><tbody>` + row('FPの最大(m/s)', o => o.P, 2) + row('FNの最大(m/s)', o => o.Q, 2) + row('FP ÷ FN', o => o.P / o.Q, 2) + row('破壊速度(÷Vs)', o => o.v / CS, 2) + '</tbody>';
-  $('gex').textContent = out ? `${out}点は、計算時間内に破壊が通過しきらないので、平均と表から外しました。` : '';
-  if (!a.length || !b.length) { $('sum').textContent = 'A群とB群の両方に観測点を置くと、違いを比べられます。'; return; }
-  const cmp = f => med(b.map(f)) / med(a.map(f)), say = (n, q) => q > 1.25 ? `${n}はB群がA群の${q.toFixed(1)}倍` : q < 0.8 ? `${n}はA群がB群の${(1 / q).toFixed(1)}倍` : `${n}は両群でほぼ同じ`;
-  $('sum').textContent = `中央値で比べると、${say('断層平行(FP)の最大速度', cmp(o => o.P))}、${say('断層直交(FN)', cmp(o => o.Q))}、${say('両者の比 FP÷FN', cmp(o => o.P / o.Q))}です。`;
+  $('gtab').innerHTML = tx('<thead><tr><th>中央値と範囲</th><th class="gA">A群({0}点)</th><th class="gB">B群({1}点)</th></tr></thead><tbody>', a.length, b.length) + row(tx('FPの最大(m/s)'), o => o.P, 2) + row(tx('FNの最大(m/s)'), o => o.Q, 2) + row(tx('FP ÷ FN'), o => o.P / o.Q, 2) + row(tx('破壊速度(÷Vs)'), o => o.v / CS, 2) + '</tbody>';
+  $('gex').textContent = out ? tx('{0}点は、計算時間内に破壊が通過しきらないので、平均と表から外しました。', out) : '';
+  if (!a.length || !b.length) { $('sum').textContent = tx('A群とB群の両方に観測点を置くと、違いを比べられます。'); return; }
+  const cmp = f => med(b.map(f)) / med(a.map(f)), say = (n, q) => q > 1.25 ? tx('{0}はB群がA群の{1}倍', n, q.toFixed(1)) : q < 0.8 ? tx('{0}はA群がB群の{1}倍', n, (1 / q).toFixed(1)) : tx('{0}は両群でほぼ同じ', n);
+  $('sum').textContent = tx('中央値で比べると、{0}、{1}、{2}です。', say(tx('断層平行(FP)の最大速度'), cmp(o => o.P)), say(tx('断層直交(FN)'), cmp(o => o.Q)), say(tx('両者の比 FP÷FN'), cmp(o => o.P / o.Q)));
 }
 function setGr(g) { hist.push(GR); GR = g; drawGrp(); draw(); }
 function tapSta(x, y, hit) {                // 近くに観測点があれば消す(別の群なら移す)、なければ置く
@@ -549,9 +550,9 @@ function tapSta(x, y, hit) {                // 近くに観測点があれば消
 let readAt = 0;
 function read(t) {
   if (!trup || playing && performance.now() - readAt < 400) return; readAt = performance.now(); const p = tip(t), dg = playing ? 1 : 2;
-  $('r1').textContent = p.end ? '通過' : p.v > 0 && p.v < 9 ? (p.v / CS).toFixed(dg) + ' Vs' : '–'; $('r1s').textContent = p.end ? '画面の外へ' : p.v > 0 && p.v < 9 ? p.v.toFixed(dg) + ' km/s' : '';
-  if (ev && t >= ev.t) { $('r2').textContent = Math.abs(ev.x).toFixed(1) + ' km'; $('r2s').textContent = `${ev.t.toFixed(2)} 秒に誕生${ev.x < 0 ? '(左側)' : ''}`; $('r3').textContent = Math.abs(ev.x - ev.m).toFixed(1) + ' km'; $('r3s').textContent = '誕生したときの先行'; }
-  else { const direct = !ev && p.v > 1.1 * CS && p.x > 2; $('r2').textContent = direct || (done && t > T - 0.2) ? 'なし' : 'まだ'; $('r2s').textContent = direct ? '先頭がそのまま加速' : ''; $('r3').textContent = '–'; $('r3s').textContent = ''; }
+  $('r1').textContent = p.end ? tx('通過') : p.v > 0 && p.v < 9 ? tx('{0} Vs', (p.v / CS).toFixed(dg)) : '–'; $('r1s').textContent = p.end ? tx('画面の外へ') : p.v > 0 && p.v < 9 ? p.v.toFixed(dg) + ' km/s' : '';
+  if (ev && t >= ev.t) { $('r2').textContent = Math.abs(ev.x).toFixed(1) + ' km'; $('r2s').textContent = tx('{0} 秒に誕生', ev.t.toFixed(2)) + (ev.x < 0 ? tx('(左側)') : ''); $('r3').textContent = Math.abs(ev.x - ev.m).toFixed(1) + ' km'; $('r3s').textContent = tx('誕生したときの先行'); }
+  else { const direct = !ev && p.v > 1.1 * CS && p.x > 2; $('r2').textContent = direct || (done && t > T - 0.2) ? tx('なし') : tx('まだ'); $('r2s').textContent = direct ? tx('先頭がそのまま加速') : ''; $('r3').textContent = '–'; $('r3s').textContent = ''; }
 }
 function draw() {
   const N = frames.length, z = Math.max(0, Math.min(cur / DF, N) - 1), k = Math.floor(z), f = frames[k], g = frames[Math.min(N - 1, k + 1)], t = f ? Math.max(DF, Math.min(cur, N * DF)) : 0;
@@ -559,26 +560,26 @@ function draw() {
 }
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1e3); last = now;
-  if (playing && frames.length) { cur = Math.min(cur + dt * 0.9, frames.length * DF); if (done && cur >= frames.length * DF - 1e-6) { playing = false; $('play').textContent = 'もう一度見る'; } draw(); }
+  if (playing && frames.length) { cur = Math.min(cur + dt * 0.9, frames.length * DF); if (done && cur >= frames.length * DF - 1e-6) { playing = false; $('play').textContent = tx('もう一度見る'); } draw(); }
   requestAnimationFrame(loop);
 }
 // ---- 操作 ----
-const PRE = [['daughter crack', 0.8], ['すぐ追い越す', 0.4], ['追い越せない', 2.2], ['応力の島', 1.5, x => 6.5 * Math.exp(-(((x - 11) / 2.6) ** 4))], ['応力の谷', 0.8, x => -9.5 * Math.exp(-(((x - 13) / 1.3) ** 4))]];
+const PRE = [[tx('daughter crack'), 0.8], [tx('すぐ追い越す'), 0.4], [tx('追い越せない'), 2.2], [tx('応力の島'), 1.5, x => 6.5 * Math.exp(-(((x - 11) / 2.6) ** 4))], [tx('応力の谷'), 0.8, x => -9.5 * Math.exp(-(((x - 13) / 1.3) ** 4))]];
 $('pre').innerHTML = PRE.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join('');
 $('pre').onclick = e => { const p = PRE[e.target.dataset.i]; if (!p) return; S = p[1]; delta = new Float32Array(NX); if (p[2]) for (let i = 0; i < NX; i++) delta[i] = p[2]((i - V0 - IN) * 0.05); start(); };
 $('S').oninput = e => { S = +e.target.value; $('So').textContent = S.toFixed(2); need(); drawStress(null, null, 0, 0); }; $('S').onchange = start;
-$('time').oninput = e => { playing = false; $('play').textContent = '再生'; cur = Math.min(+e.target.value, frames.length * DF); draw(); };
-$('play').onclick = () => { if (!playing && cur >= frames.length * DF - 0.01 && done) cur = 0; playing = !playing; $('play').textContent = playing ? '一時停止' : '再生'; };
-$('jump').onclick = () => { playing = false; $('play').textContent = '再生'; cur = Math.ceil((ev.t + 0.08) / DF) * DF; draw(); };
+$('time').oninput = e => { playing = false; $('play').textContent = tx('再生'); cur = Math.min(+e.target.value, frames.length * DF); draw(); };
+$('play').onclick = () => { if (!playing && cur >= frames.length * DF - 0.01 && done) cur = 0; playing = !playing; $('play').textContent = playing ? tx('一時停止') : tx('再生'); };
+$('jump').onclick = () => { playing = false; $('play').textContent = tx('再生'); cur = Math.ceil((ev.t + 0.08) / DF) * DF; draw(); };
 $('mode').onclick = e => { split = !split; e.target.setAttribute('aria-pressed', !split); key(); draw(); };
-$('paint').onclick = e => { painting = !painting; e.target.setAttribute('aria-pressed', painting); e.target.textContent = painting ? '描き終えて走らせる' : '初期応力を描く'; $('stress').classList.toggle('draw', painting); if (!painting) start(); else { playing = false; draw(); } };
+$('paint').onclick = e => { painting = !painting; e.target.setAttribute('aria-pressed', painting); e.target.textContent = painting ? tx('描き終えて走らせる') : tx('初期応力を描く'); $('stress').classList.toggle('draw', painting); if (!painting) start(); else { playing = false; draw(); } };
 $('wave').onclick = e => { const r = e.target.getBoundingClientRect(), W = r.width, X = e.clientX - r.left, Y = Math.abs(r.height / 2 - (e.clientY - r.top)); tapSta(X / W * 40 - 8, Y / r.height * 16, q => Math.hypot(kx(q[0], W) - X, q[1] / 16 * r.height - Y) < 10); };
 $('map').onclick = e => { const r = e.target.getBoundingClientRect(), W = r.width, X = e.clientX - r.left, Y = e.clientY - r.top; tapSta(X / W * 40 - 8, 8 * (1 - Y / (r.height - 24)), q => Math.hypot(kx(q[0], W) - X, mapY(q[1], r.height) - Y) < 13); };
 $('gsel').onclick = e => { if (e.target.dataset.g) { act = e.target.dataset.g; drawGrp(); } };
 $('gundo').onclick = () => { if (hist.length) { GR = hist.pop(); drawGrp(); draw(); } };
 $('gpre').innerHTML = GP.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join(''); $('gpre').onclick = e => { const p = GP[e.target.dataset.i]; if (p) setGr({ A: p[1], B: p[2] }); };
 $('gview').onclick = e => { if (e.target.dataset.v) { view = +e.target.dataset.v; drawGrp(); } };
-$('st').onclick = e => { const r = e.target.getBoundingClientRect(); playing = false; $('play').textContent = '再生'; cur = Math.max(DF, Math.min(frames.length * DF, (e.clientY - r.top) / (r.height - 22) * T)); draw(); };
+$('st').onclick = e => { const r = e.target.getBoundingClientRect(); playing = false; $('play').textContent = tx('再生'); cur = Math.max(DF, Math.min(frames.length * DF, (e.clientY - r.top) / (r.height - 22) * T)); draw(); };
 const brush = e => { if (!painting || !(e.buttons || e.pointerType === 'touch')) return; const r = $('stress').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 40, v = 60 + (r.height - 8 - (e.clientY - r.top)) / (r.height - 14) * 24, b = base();
   for (let i = 0; i < NX; i++) { const q = Math.exp(-((((i - V0) * 0.05 - x) / 0.9) ** 2)); if (q > 0.01) delta[i] = (1 - q) * delta[i] + q * (Math.min(80.6, Math.max(63.4, v)) - b); } drawStress(null, null, 0, 0); };
 $('stress').onpointerdown = e => { if (painting) { e.target.setPointerCapture(e.pointerId); brush(e); } }; $('stress').onpointermove = brush;
@@ -592,16 +593,16 @@ function chart(id, x0, x1, y0, y1, xt, yt, body, xl, log) {
 const line = (P, X, Y, c, w = 2, d = '') => `<polyline fill="none" stroke="${css(c)}" stroke-width="${w}" stroke-linejoin="round" stroke-dasharray="${d}" points="${P.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}"/>`;
 const dot = (x, y, X, Y, tt) => `<circle cx="${X(x)}" cy="${Y(y)}" r="5" fill="${css('acc')}" stroke="${css('bg')}" stroke-width="2"><title>${tt}</title></circle>`;
 const vS = () => { const P = DATA.peak; if (S >= P.at(-1)[1]) return null; let i = 0; while (P[i + 1][1] < S) i++; const [a, b] = [P[i], P[i + 1]]; return Math.max(0.4, a[0] + (S - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); };
-function need() { const v = vS(); $('need').textContent = v ? `いま選んでいるS = ${S.toFixed(2)}なら、${v.toFixed(2)} Vsまで加速した時点で、この理想化ではピークが強度に届きます。` : `いま選んでいるS = ${S.toFixed(2)}はこれを上回るので、一様な応力ではピークが強度に届きません。`; c1(); }
+function need() { const v = vS(); $('need').textContent = v ? tx('いま選んでいるS = {0}なら、{1} Vsまで加速した時点で、この理想化ではピークが強度に届きます。', S.toFixed(2), v.toFixed(2)) : tx('いま選んでいるS = {0}はこれを上回るので、一様な応力ではピークが強度に届きません。', S.toFixed(2)); c1(); }
 function c1() {
   chart('c1', 0.4, 0.96, 0, 2.5, [0.4, 0.5, 0.6, 0.7, 0.8, 0.9], [0, 0.5, 1, 1.5, 2, 2.5], (X, Y, W) => { const v = vS(), e = DATA.peak.at(-1);
-    return `<line x1="${X(e[0])}" x2="${X(e[0])}" y1="${Y(0)}" y2="${Y(2.5)}" stroke="${css('sub')}" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${X(e[0]) - 6}" y="${Y(2.5) + 12}" text-anchor="end">レイリー波速度</text>` + line([[0.4, S], [0.96, S]], X, Y, 'sub', 1.5, '6 4') + `<text x="${X(0.4) + 4}" y="${Y(S) - 6}">いまのS = ${S.toFixed(2)}</text>` + line(DATA.peak, X, Y, 'ink') + DATA.ss.map(p => dot(p[0], p[2], X, Y, `v=${p[0]}Vs 境界積分法 ${p[2].toFixed(3)} / 解析解 ${p[1].toFixed(3)}`)).join('') + `<text x="${X(e[0]) - 10}" y="${Y(1.775) + 4}" text-anchor="end" font-weight="900" style="font-weight:900;font-size:17px">1.775</text>` + (S > 1.05 && S < 1.45 ? '' : `<text x="${X(0.58)}" y="${Y(1.18)}">線: 解析解</text><circle cx="${X(0.58) + 6}" cy="${Y(1.0) - 4}" r="5" fill="${css('acc')}"/><text x="${X(0.58) + 16}" y="${Y(1.0)}">境界積分法</text>`); }, '破壊速度 ÷ Vs');
+    return `<line x1="${X(e[0])}" x2="${X(e[0])}" y1="${Y(0)}" y2="${Y(2.5)}" stroke="${css('sub')}" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${X(e[0]) - 6}" y="${Y(2.5) + 12}" text-anchor="end">${tx('レイリー波速度')}</text>` + line([[0.4, S], [0.96, S]], X, Y, 'sub', 1.5, '6 4') + `<text x="${X(0.4) + 4}" y="${Y(S) - 6}">${tx('いまのS = {0}', S.toFixed(2))}</text>` + line(DATA.peak, X, Y, 'ink') + DATA.ss.map(p => dot(p[0], p[2], X, Y, tx('v={0}Vs 境界積分法 {1} / 解析解 {2}', p[0], p[2].toFixed(3), p[1].toFixed(3)))).join('') + `<text x="${X(e[0]) - 10}" y="${Y(1.775) + 4}" text-anchor="end" font-weight="900" style="font-weight:900;font-size:17px">1.775</text>` + (S > 1.05 && S < 1.45 ? '' : `<text x="${X(0.58)}" y="${Y(1.18)}">${tx('線: 解析解')}</text><circle cx="${X(0.58) + 6}" cy="${Y(1.0) - 4}" r="5" fill="${css('acc')}"/><text x="${X(0.58) + 16}" y="${Y(1.0)}">${tx('境界積分法')}</text>`); }, tx('破壊速度 ÷ Vs'));
 }
-function c2() { chart('c2', 0, 0.45, 0.8, 3, [0, 0.1, 0.2, 0.3, 0.4], [1, 2, 3], (X, Y) => line(DATA.scrit, X, Y, 'ink') + [[0.25, 1.775], [0.35, 2.199]].map(p => dot(p[0], p[1], X, Y, `ν=${p[0]} → ${p[1]}`) + `<text x="${X(p[0]) - 10}" y="${Y(p[1]) - 8}" text-anchor="end">${p[1].toFixed(2)}</text>`).join(''), 'ポアソン比'); }
+function c2() { chart('c2', 0, 0.45, 0.8, 3, [0, 0.1, 0.2, 0.3, 0.4], [1, 2, 3], (X, Y) => line(DATA.scrit, X, Y, 'ink') + [[0.25, 1.775], [0.35, 2.199]].map(p => dot(p[0], p[1], X, Y, `ν=${p[0]} → ${p[1]}`) + `<text x="${X(p[0]) - 10}" y="${Y(p[1]) - 8}" text-anchor="end">${p[1].toFixed(2)}</text>`).join(''), tx('ポアソン比')); }
 function c3() { const F = s => 9.8 * (1.77 - s) ** -3, P = []; for (let s = 0.65; s <= 1.251; s += 0.05) P.push([s, F(s)]);
-  chart('c3', 0.65, 1.25, 3, 80, [0.7, 0.8, 0.9, 1, 1.1, 1.2], [3, 10, 30], (X, Y) => line(P, X, Y, 'ink') + DATA.L.map(p => dot(p[0], p[1], X, Y, `S=${p[0]}: ${p[1]} Lc (${p[2]} km)`)).join('') + `<text x="${X(1.09)}" y="${Y(F(1.09)) - 14}" text-anchor="end">Andrewsの近似式</text><text x="${X(1.12)}" y="${Y(20)}">今回の計算</text><text x="${X(1.2) }" y="${Y(36.13) + 24}" text-anchor="middle" style="font-weight:900">36</text><text x="${X(1.2) - 8}" y="${Y(F(1.2)) - 6}" text-anchor="end" style="font-weight:900">53</text>`, 'S比', true);
-  $('t3').innerHTML = '<thead><tr><th>S</th><th>計算(÷Lc)</th><th>近似式(÷Lc)</th><th>計算(km)</th></tr></thead><tbody>' + DATA.L.map(p => `<tr><td>${p[0]}</td><td>${p[1].toFixed(1)}</td><td>${F(p[0]).toFixed(1)}</td><td>${p[2].toFixed(1)}</td></tr>`).join('') + '</tbody>'; }
-$('refs').innerHTML = [['Burridge (1973) 自己相似せん断クラックの許容速度', '10.1111/j.1365-246X.1973.tb00608.x'], ['Andrews (1976) 平面ひずみせん断クラックの破壊速度', '10.1029/JB081i032p05679'], ['Andrews (1985) 境界積分法によるすべり弱化破壊', '10.1785/BSSA0750010001'], ['Geubelle & Rice (1995) スペクトル境界積分法', '10.1016/0022-5096(95)00043-I'], ['Aagaard & Heaton (2004) スーパーシアの近地強震動', '10.1785/0120030249'], ['Dalguer & Day (2007) スタガード格子の分割節点法', '10.1029/2006JB004467'], ['Dunham (2007) 3次元での遷移条件', '10.1029/2006JB004717'], ['Lu, Lapusta & Rosakis (2009) 核形成と遷移距離', '10.1111/j.1365-246X.2009.04091.x']].map(r => `<li>${r[0].replace('&', '&amp;')}<br><a href="https://doi.org/${r[1]}">doi:${r[1]}</a></li>`).join('');
+  chart('c3', 0.65, 1.25, 3, 80, [0.7, 0.8, 0.9, 1, 1.1, 1.2], [3, 10, 30], (X, Y) => line(P, X, Y, 'ink') + DATA.L.map(p => dot(p[0], p[1], X, Y, `S=${p[0]}: ${p[1]} Lc (${p[2]} km)`)).join('') + `<text x="${X(1.09)}" y="${Y(F(1.09)) - 14}" text-anchor="end">${tx('Andrewsの近似式')}</text><text x="${X(1.12)}" y="${Y(20)}">${tx('今回の計算')}</text><text x="${X(1.2) }" y="${Y(36.13) + 24}" text-anchor="middle" style="font-weight:900">36</text><text x="${X(1.2) - 8}" y="${Y(F(1.2)) - 6}" text-anchor="end" style="font-weight:900">53</text>`, tx('S比'), true);
+  $('t3').innerHTML = tx('<thead><tr><th>S</th><th>計算(÷Lc)</th><th>近似式(÷Lc)</th><th>計算(km)</th></tr></thead><tbody>') + DATA.L.map(p => `<tr><td>${p[0]}</td><td>${p[1].toFixed(1)}</td><td>${F(p[0]).toFixed(1)}</td><td>${p[2].toFixed(1)}</td></tr>`).join('') + '</tbody>'; }
+$('refs').innerHTML = [[tx('Burridge (1973) 自己相似せん断クラックの許容速度'), '10.1111/j.1365-246X.1973.tb00608.x'], [tx('Andrews (1976) 平面ひずみせん断クラックの破壊速度'), '10.1029/JB081i032p05679'], [tx('Andrews (1985) 境界積分法によるすべり弱化破壊'), '10.1785/BSSA0750010001'], [tx('Geubelle & Rice (1995) スペクトル境界積分法'), '10.1016/0022-5096(95)00043-I'], [tx('Aagaard & Heaton (2004) スーパーシアの近地強震動'), '10.1785/0120030249'], [tx('Dalguer & Day (2007) スタガード格子の分割節点法'), '10.1029/2006JB004467'], [tx('Dunham (2007) 3次元での遷移条件'), '10.1029/2006JB004717'], [tx('Lu, Lapusta & Rosakis (2009) 核形成と遷移距離'), '10.1111/j.1365-246X.2009.04091.x']].map(r => `<li>${r[0].replace('&', '&amp;')}<br><a href="https://doi.org/${r[1]}">doi:${r[1]}</a></li>`).join('');
 const roC = new ResizeObserver(() => { c1(); c2(); c3(); }); roC.observe($('c1'));
 const roL = new ResizeObserver(() => { draw(); drawGrp(); }); roL.observe($('wave'));
 const retheme = () => { theme(); draw(); drawGrp(); }; matchMedia('(prefers-color-scheme:dark)').addEventListener('change', retheme);

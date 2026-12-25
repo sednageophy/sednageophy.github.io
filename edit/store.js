@@ -40,15 +40,20 @@ class GitHub {
   async read(path) {
     const f = this.files.get(path);
     if (!f) throw new Trouble(`${path} が見つかりません。`);
-    const b = await this.api(`/git/blobs/${f.sha}`);
+    return this.blob(f.sha);
+  }
+  async blob(sha) {
+    const b = await this.api(`/git/blobs/${sha}`);
     return Uint8Array.from(atob(b.content.replace(/\s/g, '')), c => c.charCodeAt(0));
   }
 
   // changes: パス → 文字列(文章)、Blob(画像など)、null(削除)
-  async commit(message, changes, again = true) {
-    const head = await this.head();
+  // merge: パス → 関数。開いたあとに自動翻訳などで変わっていたら、いまの中身を渡し、こちらの変更を重ねた文字列を返してもらう
+  async commit(message, changes, merge = new Map(), again = true) {
+    const head = await this.head(); changes = new Map(changes);
     for (const path of changes.keys()) {
       if (head.files.get(path)?.sha !== this.files.get(path)?.sha) {
+        if (merge.has(path) && head.files.has(path)) { changes.set(path, merge.get(path)(new TextDecoder().decode(await this.blob(head.files.get(path).sha)))); continue; }
         throw new Trouble(`${path} が、開いたあとに別の場所で変わっています。必要な文章をコピーしてから、ページを読み込み直してください。`);
       }
     }
@@ -62,18 +67,21 @@ class GitHub {
     const made = await this.api('/git/trees', 'POST', { base_tree: head.tree, tree });
     const next = await this.api('/git/commits', 'POST', { message, tree: made.sha, parents: [head.commit], author: this.who, committer: this.who });
     try { await this.api('/git/refs/heads/main', 'PATCH', { sha: next.sha, force: false }); } catch (e) {
-      if (e.status === 422 && again) return this.commit(message, changes, false);   // 保存中に別の更新が入ったので、その上に積み直す
+      if (e.status === 422 && again) return this.commit(message, changes, merge, false);   // 保存中に別の更新が入ったので、その上に積み直す
       throw e;
     }
     this.files = (await this.head()).files;
     return next.sha;
   }
 
-  // 公開されたか。サイトの version.txt が保存した版になれば完了
+  // 公開されたか。サイトの version.txt が保存した版か、それより新しい版(自動翻訳のあとなど)になれば完了
   async published(sha, tries) {
     const r = await fetch(`../version.txt?${Date.now()}`, { cache: 'no-store' }).catch(() => null);
-    if (r?.ok && (await r.text()).trim() === sha) return 'done';
+    const live = r?.ok ? (await r.text()).trim() : '';
+    if (live === sha) return 'done';
     if (tries % 8 === 7) {
+      const c = /^[0-9a-f]{40}$/.test(live) && await fetch(`https://api.github.com/repos/${this.repo}/compare/${sha}...${live}?per_page=1`, { cache: 'no-store' }).then(q => q.ok ? q.json() : null).catch(() => null);
+      if (c?.status === 'ahead') return 'done';
       const a = await fetch(`https://api.github.com/repos/${this.repo}/actions/runs?head_sha=${sha}&per_page=1`, { cache: 'no-store' }).then(q => q.ok ? q.json() : null).catch(() => null);
       if (['failure', 'startup_failure', 'timed_out'].includes(a?.workflow_runs?.[0]?.conclusion)) return 'failed';
     }
@@ -138,6 +146,13 @@ ${table('sections', s.sections, ['name', 'id', 'text', 'order', ...both(['name',
 ${table('facts', s.facts || [], ['label', 'text', ...both(['label', 'text'])])}
 # 自己紹介の下のリンク
 ${table('links', s.links || [], ['label', 'url', ...both(['label'])])}${deep && '\n' + deep}`;
+}
+
+// 開いたときの base から mine で変えた項目だけを、いまの theirs に重ねる
+function overlay(theirs, base, mine) {
+  const out = { ...theirs }, same = (a, b) => JSON.stringify(plain(a)) === JSON.stringify(plain(b));
+  for (const k of new Set([...Object.keys(base), ...Object.keys(mine)])) if (!same(base[k], mine[k])) { if (mine[k] === undefined) delete out[k]; else out[k] = mine[k]; }
+  return out;
 }
 
 // ---------- 画像と動画 ----------

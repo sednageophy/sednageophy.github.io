@@ -2,7 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id), app = $('app'), { repo: REPO, site: SITE } = document.body.dataset;
   const SLUG = /^[a-z0-9][a-z0-9-]*$/, text = b => new TextDecoder().decode(b);
-  let store = null, site = null, works = [], dirty = false, here = '#/', watching = 0;
+  let store = null, site = null, works = [], auto = false, dirty = false, here = '#/', watching = 0;
 
   // ---- 小さな部品 ----
   function h(tag, props = {}, ...kids) {
@@ -56,6 +56,8 @@
   async function load() {
     site = TOML.parse(text(await store.read('site.toml')));
     site.sections ||= []; site.links ||= []; site.facts ||= [];
+    // 日本語を直すと、ほかの言葉が自動で直るようになっているか(tools/translate.py が記録する)
+    auto = store.files.has('tools/synced.json') && JSON.parse(text(await store.read('tools/synced.json'))).on === true;
     const slugs = [...store.files.keys()].map(p => p.match(/^works\/([^/_.][^/]*)\/work\.toml$/)?.[1]).filter(Boolean);
     works = await Promise.all(slugs.map(async slug => ({ slug, data: TOML.parse(text(await store.read(`works/${slug}/work.toml`))) })));
     works.sort((a, b) => !!b.data.pin - !!a.data.pin || String(plain(b.data.date)).localeCompare(String(plain(a.data.date))));
@@ -71,20 +73,21 @@
   }
 
   // ---- 保存 ----
-  async function save(message, changes, back, key) {
+  async function save(message, changes, back, key, merge, others) {
     watching++; say('ok', '保存しています。');
-    const sha = await store.commit(message, changes);
+    const sha = await store.commit(message, changes, merge);
     dirty = false; if (key) draft.drop(key); await load(); location.hash = back; if (location.hash === here) route();
-    follow(sha);
+    follow(sha, others);
   }
-  async function follow(sha) {
+  const later = 'やさしい日本語と英語は、このあと数分で自動で直ります。';
+  async function follow(sha, others) {
     const me = ++watching, link = () => h('a', { href: SITE, target: '_blank', rel: 'noopener' }, 'サイトを見る');
     if (!sha) { say('ok', 'この画面の中だけで保存しました。お試し版なので、サイトには出ません。'); setTimeout(() => { if (me === watching) say(''); }, 5000); return; }
     say('ok', '保存しました。サイトに出るまで1〜2分かかります。');
     for (let i = 0; i < 60 && me === watching; i++) {
       await new Promise(r => setTimeout(r, 7000)); if (me !== watching) return;
       const s = await store.published(sha, i); if (me !== watching) return;
-      if (s === 'done') { say('ok', 'サイトに出ました。', link()); return; }
+      if (s === 'done') { say('ok', `サイトに出ました。${others ? later : ''}`, link()); return; }
       if (s === 'failed') { say('bad', '保存はできましたが、サイトを作る途中で止まりました。', h('a', { href: `https://github.com/${REPO}/actions`, target: '_blank', rel: 'noopener' }, '理由を見る')); return; }
     }
     if (me === watching) say('ok', '保存はできています。サイトに出るのが遅れているようです。', h('a', { href: `https://github.com/${REPO}/actions`, target: '_blank', rel: 'noopener' }, '様子を見る'));
@@ -141,11 +144,15 @@
     const had = old ? inside(slug) : [], key = old ? slug : `new-${type}`, changes = new Map();       // changes: ファイル名 → 文字列、Blob、null
     const bodies = {}; for (const [l] of LANGS) bodies[l] = had.includes(textFile(l)) ? text(await store.read(`works/${slug}/${textFile(l)}`)).replace(/^\ufeff/, '') : '';
     let L = 'ja', name = '', nameTouched = false, coverNew = null;
-    const bodies0 = { ...bodies }, data0 = structuredClone(data), keep = () => { touch(); draft.set(key, { data, bodies, name }); };
+    const bodies0 = { ...bodies }, data0 = structuredClone(data), keep = () => { touch(); draft.set(key, { data, bodies, name, data0, bodies0 }); };
     const files = () => new Set([...had.filter(f => changes.get(f) !== null), ...[...changes].filter(c => c[1] !== null).map(c => c[0])]);
     const shown = async f => changes.has(f) ? (changes.get(f) instanceof Blob ? URL.createObjectURL(changes.get(f)) : null) : had.includes(f) ? urlOf(`works/${slug}/${f}`) : null;
 
     const back = draft.get(key); if (back && !back.bodies) back.bodies = { ...bodies, ja: back.body || '' };      // 言葉が1つだったころの書きかけ
+    if (back?.bodies0) {                   // 書きかけのあとに自動で直った訳を、古い訳で上書きしない
+      for (const [l] of LANGS) if (back.bodies[l] === back.bodies0[l]) back.bodies[l] = bodies[l];
+      back.data = overlay(data, back.data0, back.data);
+    }
     const paint = () => {
       const ja = L === 'ja', own = k => inLang(k, L), set = k => e => { data[k] = e.target.value; keep(); }, show = l => { L = l; paint(); };
       const title = line(data[own('title')], e => { data[own('title')] = e.target.value; if (ja && fresh && !nameTouched) { name = guess(data.title) || name; addr.value = name; } keep(); }, { required: ja, placeholder: ja ? '' : data.title });
@@ -185,7 +192,7 @@
           const body = bodies[L], at = t.selectionStart ?? body.length; t.value = bodies[L] = (body.slice(0, at).trimEnd() + add + '\n\n' + body.slice(at).trimStart()).trimStart(); keep(); say(''); rows();
         });
         main = h('fieldset', {}, h('legend', { id: 'bodyL' }, '本文'), h('div', { className: 'row' }, put, look, !ja && !bodies[L].trim() && bodies.ja.trim() && h('button', { type: 'button', className: 'btn', onclick: () => { bodies[L] = bodies.ja; keep(); paint(); } }, '日本語の本文を写す')), t, view,
-          !ja && h('p', { className: 'note' }, '空のままなら、この言葉のページは作られず、日本語のページにつながります。'), h('p', { className: 'note' }, '段落は空行で分けます。## で見出し、- で箇条書き、**太字**、[文字](アドレス) でリンク、$ $ で数式になります。図の説明は、![ ] の [ ] の中に書きます。図を本文より大きく出すには、![説明](fig1.png "大") のように「 "大"」をつけます。'));
+          !ja && h('p', { className: 'note' }, auto ? '日本語を直すと、ここも自動で直ります。ここで直した言い回しは、そのまま残ります。' : '空のままなら、この言葉のページは作られず、日本語のページにつながります。'), h('p', { className: 'note' }, '段落は空行で分けます。## で見出し、- で箇条書き、**太字**、[文字](アドレス) でリンク、$ $ で数式になります。図の説明は、![ ] の [ ] の中に書きます。図を本文より大きく出すには、![説明](fig1.png "大") のように「 "大"」をつけます。'));
         t.setAttribute('aria-labelledby', 'bodyL');
       }
 
@@ -225,11 +232,12 @@
         // 日本語だけを直したときは、ほかの言葉と食い違わないように知らせる
         const moved = l => bodies[l] !== bodies0[l] || ['title', 'summary'].some(k => (data[inLang(k, l)] || '') !== (data0[inLang(k, l)] || ''));
         const stale = LANGS.filter(([l]) => l !== 'ja' && (bodies0[l].trim() || data0[inLang('title', l)] || data0[inLang('summary', l)]) && !moved(l));
-        if (!fresh && moved('ja') && stale.length && !await ask(`日本語だけが変わっています。${stale.map(x => `「${x[1]}」`).join('と')}の文章は前のままです。`, 'そちらも直す', 'このまま公開')) { show(stale[0][0]); return; }
+        if (!auto && !fresh && moved('ja') && stale.length && !await ask(`日本語だけが変わっています。${stale.map(x => `「${x[1]}」`).join('と')}の文章は前のままです。`, 'そちらも直す', 'このまま公開')) { show(stale[0][0]); return; }
         if (coverNew) { const was = old && coverOf(old); if (was && had.includes(was)) changes.set(was, null); delete data.cover; changes.set('cover.jpg', await toJpeg(coverNew, 0.88)); }
         const to = fresh ? name : slug; for (const k of ['title', 'summary', 'kind', 'link', ...both(['title', 'summary', 'kind'])]) if (typeof data[k] === 'string') data[k] = data[k].trim();
         const all = new Map([...changes].filter(c => c[1] !== undefined).map(([f, v]) => [`works/${to}/${f}`, v])); all.set(`works/${to}/work.toml`, workToml(data));
-        await save(`${fresh ? '作品を追加' : '作品を更新'}: ${data.title}`, all, '#/', key);
+        const toml = `works/${to}/work.toml`, merge = fresh ? undefined : new Map([[toml, now => workToml(overlay(TOML.parse(now), data0, data))]]);
+        await save(`${fresh ? '作品を追加' : '作品を更新'}: ${data.title}`, all, '#/', key, merge, auto && !data.draft && (fresh || moved('ja') || !!data0.draft));
       }
       const live = old && !old.data.draft && type !== 'link' && !window.editDemo;
       app.replaceChildren(h('h1', {}, fresh ? { app: 'ブラウザで動くものを足す', page: '図、動画、文章を足す', link: 'リンクを足す' }[type] : String(old.data.title)),
@@ -288,9 +296,10 @@
       for (const x of s.facts) if (!x.label?.trim() || !x.text?.trim()) throw new Trouble('自己紹介の横の項目には、見出しと内容の両方が要ります。');
       const all = new Map([['site.toml', siteToml(s)]]), moved = new Map([...names].filter(([x, was]) => was && x.name !== was).map(([x, was]) => [was, x.name]));
       for (const w of works) if (moved.has(w.data.section)) all.set(`works/${w.slug}/work.toml`, workToml({ ...w.data, section: moved.get(w.data.section) }));   // 名前を変えたセクションの作品もついてくる
-      await save('サイトの文章を更新', all, '#/site');
+      const texts = x => JSON.stringify([x.headline, x.summary, x.about, x.sections.map(y => [y.name, y.text]), x.facts, x.links.map(y => y.label)]);
+      await save('サイトの文章を更新', all, '#/site', undefined, undefined, auto && texts(s) !== texts(site));
     }, go) }, '保存して公開');
-    app.replaceChildren(tabs('site'), langBar(L, draw), ja ? '' : h('p', { className: 'note' }, '空のままなら、日本語のものが出ます。'), field('見出し', area(s[own('headline')], 2, set(own('headline'))), 'トップページのいちばん大きな文字です。'), ja ? field('名前', line(s.name, set('name'))) : '',
+    app.replaceChildren(tabs('site'), langBar(L, draw), ja ? '' : h('p', { className: 'note' }, auto ? '日本語を直すと、ここも自動で直ります。' : '空のままなら、日本語のものが出ます。'), field('見出し', area(s[own('headline')], 2, set(own('headline'))), 'トップページのいちばん大きな文字です。'), ja ? field('名前', line(s.name, set('name'))) : '',
       field('自己紹介', area((s[own('about')] || '').trim(), 7, set(own('about'))), '改行はそのまま出ます。空行を入れると段落が分かれます。'), field('検索結果などに出る説明(なくても可)', area(s[own('summary')], 2, set(own('summary'))), 'トップページを X に貼ったときのカードにも出ます。'),
       several('セクション', s.sections, [['name', '名前'], ['text', '説明(なくても可)', true]], () => ({ name: '', id: newId(), text: '' }), x => { const n = works.filter(w => w.data.section === names.get(x)).length; if (n) throw new Trouble(`「${names.get(x)}」には作品が ${n} 件あります。先にほかのセクションへ移してください。`); }),
       !ja && !s.links.length ? '' : several('リンク', s.links, [['label', '表示する文字'], ['url', 'アドレス']], () => ({ label: '', url: '' })), !ja && !s.facts.length ? '' : several('自己紹介の横の項目', s.facts, [['label', '見出し'], ['text', '内容', true]], () => ({ label: '', text: '' })),

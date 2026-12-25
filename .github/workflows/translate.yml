@@ -1,0 +1,67 @@
+# 日本語が変わったら、やさしい日本語版と英語版を Claude で直して、サイトを作り直す(tools/translate.py)。
+# リポジトリの Settings → Secrets and variables → Actions に、CLAUDE_CODE_OAUTH_TOKEN(claude setup-token で作る、1年有効)か
+# ANTHROPIC_API_KEY(従量課金)があるときだけ動く。止めたいときは、その Secret を消す。
+name: ほかの言葉をそろえる
+on:
+  push:
+    branches: [main]
+    paths: ["works/**/text.md", "works/**/work.toml", "site.toml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write            # 直したあとに「サイトを公開」を動かすため
+concurrency:
+  group: translate          # 同時には1つだけ。続けて保存したら、順番に動く
+  cancel-in-progress: false
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      READY: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - if: env.READY != 'true'
+        run: echo "::notice::Claude のトークンが入っていないので、何もしません"
+      - if: env.READY == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0            # 前の日本語と比べるため
+          persist-credentials: false
+      - if: env.READY == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - if: env.READY == 'true'
+        run: npm install -g --no-fund --no-audit @anthropic-ai/claude-code@2.1.358
+      - if: env.READY == 'true'
+        id: go
+        continue-on-error: true     # 一部だけ失敗しても、通った分は公開する
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python tools/translate.py
+      - if: env.READY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAMES: ${{ steps.go.outputs.names }}
+        run: |
+          git add -A works site.toml tools/synced.json
+          if git diff --cached --quiet; then echo "変わったところはありません"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "やさしい日本語と英語を自動で更新${NAMES:+: $NAMES}"
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for i in 1 2 3; do
+            if git push -q "$url" HEAD:main; then
+              if [ -n "$NAMES" ]; then gh workflow run deploy.yml -R "$GITHUB_REPOSITORY" --ref main; fi
+              exit 0
+            fi
+            # そのあいだに別の保存があれば、その上に積み直す。同じところが変わっていたら、次の回に任せる
+            if ! git pull -q --rebase "$url" main; then
+              echo "::notice::動いているあいだに同じところが変わったので、次の回に任せます"; exit 0
+            fi
+          done
+          exit 1
+      - if: env.READY == 'true' && steps.go.outcome == 'failure'
+        run: echo "::error::直せなかったものがあります。理由は、この実行の Summary にあります"; exit 1

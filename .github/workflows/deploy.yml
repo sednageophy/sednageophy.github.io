@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+      url: ${{ steps.pages.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,4 +26,11 @@ jobs:
         with:
           path: dist
       - id: pages
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # GitHub 側の不調で、置いたばかりのファイルが見つからないことがある。少し待って、もう一度だけ試す
+      - if: steps.pages.outcome == 'failure'
+        run: sleep 30
+      - if: steps.pages.outcome == 'failure'
+        id: again
         uses: actions/deploy-pages@v4

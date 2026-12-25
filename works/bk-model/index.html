@@ -35,7 +35,7 @@ input[type=range]{appearance:none;background:none;width:100%;height:40px;margin:
 input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line)}input[type=range]::-moz-range-track{height:3px;background:var(--line)}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;border:0;background:var(--ink)}input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:0;background:var(--ink)}
 details{border-top:1px solid var(--line)}summary{cursor:pointer;font-size:14px;min-height:44px;display:flex;align-items:center}summary::before{content:"＋";width:1.4em;color:var(--sub)}details[open] summary::before{content:"－"}
-[hidden]{display:none!important}#tip{margin-block:4px 10px}input:disabled{opacity:.35}
+[hidden]{display:none!important}.sp{margin:16px 0 8px}#even{margin-top:6px}#even p{font-size:13px;line-height:1.7;color:var(--sub);margin-top:8px}#tip{margin-block:4px 10px}input:disabled{opacity:.35}
 .warn{color:var(--hot)!important}
 .two{display:grid;gap:24px 40px;padding-block:28px 0}@media(min-width:760px){.two{grid-template-columns:1.7fr 1fr}}.two canvas{height:190px}.two .cap{padding:0 0 6px}
 article{padding-block:20px 64px}article section{border-top:1px solid var(--line);padding-block:32px 18px}article section>*{margin-bottom:14px}article p,article li{max-width:44em}article ul{margin-top:0;padding-left:1.3em;display:grid;gap:8px}
@@ -54,7 +54,9 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
  <div class="side" id="B">
   <div class="now"><b id="yr">0.0</b><p id="st"></p></div>
   <div class="row"><button class="main" id="play" data-t="pause">一時停止</button><button id="reset" data-t="reset">はじめから</button><button id="view" data-t="view" aria-pressed="false">せん断応力で見る</button></div>
+  <h3 class="sp" data-t="how">再生の速さ</h3><div class="seg" id="how"></div>
   <div class="seg" id="spd" style="margin-top:8px"></div>
+  <div id="even" hidden><label class="sl"><span data-t="rate">1秒で進む時間</span><input type="range" id="rate" min="0" max="13" step="1"><output id="rateo"></output></label><button id="next" data-t="next">次の地震まで進める</button><p data-t="evenN">1コマより短い地震は、そのあいだの最大すべり速度で描き、跡を1秒ほど残します。</p></div>
  </div>
  <div class="map" id="C">
   <div class="cap"><b id="fT"></b><span id="fN"></span></div>
@@ -63,7 +65,7 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
  </div>
  <div class="map" id="E">
   <div class="cap"><b data-t="wT">すべり速度の時間変化</b><span data-t="wN">横は上の図と同じ位置。下ほど過去で、丸は震源</span></div>
-  <canvas id="w" role="img" data-ta="wA" aria-label="横軸が走向方向の位置、縦軸が計算の進みのすべり速度"></canvas>
+  <canvas id="w" role="img" data-ta="wA" aria-label="横軸が走向方向の位置、縦軸が時間のすべり速度"></canvas>
  </div>
  <div class="side stack" id="D">
   <h3 data-t="pre">配置の見本</h3><div class="row" id="pre"></div>
@@ -102,7 +104,8 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 </div>
 <article class="w" data-t="art">
 <section><h2>見どころ</h2>
-<ul><li><b>大小いろいろ</b>: 最初の地震では、大きい2つの固着域が連動します。その後は、右の固着域が破壊してから2〜5年で左も破壊する、という組が15〜18年おきに続きます。</li>
+<ul><li><b>再生の速さ</b>: 「自動」では、静かな期間を速く、地震のあいだを遅く進めます。「一定」では同じ速さで進み続けるので、固着している期間の長さと、地震の短さをそのまま比べられます。1秒で進む時間を短くして「次の地震まで進める」を押すと、破壊が広がる様子を実際の時間の速さでもみることができます。</li>
+<li><b>大小いろいろ</b>: 最初の地震では、大きい2つの固着域が連動します。その後は、右の固着域が破壊してから2〜5年で左も破壊する、という組が15〜18年おきに続きます。</li>
 <li><b>2つ並べる</b>: 最初の地震のあとは、2つの固着域が2〜11年の間をあけて、別々に破壊します。あいだの安定すべり域をa−b = −0.010で塗ってつなぐと、毎回まとめて破壊し、Mw7.4程度になります。</li>
 <li><b>アスペリティの大きさ</b>: 「1つ」で「全部の大きさ」を変えると、40%ではMw6.1の地震が7年おき、100%ではMw7.3が約23年おき、130%ではMw7.5が約25年おきに繰り返します。35%ではゆっくりすべり、30%では安定すべりになり、地震は起きません。「2つ並べる」を140%にすると、2つがつながって毎回まとめて破壊します。</li>
 <li><b>繰り返し地震</b>: 安定すべり域に囲まれた右側の小さな2か所で、Mw6.0程度の地震が5〜6年おきに繰り返します。大きい地震のあとは、間隔がわずかに短くなります。</li>
@@ -116,7 +119,7 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 <section><h2>計算を軽くする工夫</h2>
 <ul><li>摩擦と慣性を陰的に、隣とのばねを陽的に解いています。1ブロックの式はWrightのω関数で閉じた形に解けるので、1ステップは全ブロックを1回なめるだけで済みます。</li>
 <li>時間刻みは、地震のあいだの約0.06秒から、静かな期間の数時間〜数日まで自動で変わります。静かな期間は、動きに効かない程度に見かけの質量を増やして刻みを広げています。</li>
-<li>計算部はWebAssemblyで5 KBです。外部のライブラリは使っていません。画面から外れると計算も止まります。(<a href="bk.c">計算部のソース</a>)</li></ul></section>
+<li>計算部はWebAssemblyで5 KBです。外部のライブラリは使っていません。画面から外れると計算も止まります。「一定」のときは、別のスレッドで先に計算したコマをためて、時刻どおりに表示しています。(<a href="bk.c">計算部のソース</a>)</li></ul></section>
 <section><h2>計算の確認</h2>
 <div class="scroll"><table><thead><tr><th>比べたもの</th><th>この計算</th><th>比較の相手</th></tr></thead><tbody>
 <tr><td>全体が一様な場合の繰り返し周期</td><td>118.1年</td><td>118.5年(1ブロックの方程式を、別の解法で高精度に解いた値)</td></tr>

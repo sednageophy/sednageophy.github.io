@@ -9,6 +9,8 @@ plain: {
   '#head': '<h1><span>ばねでつないだブロックで、</span><span>くり返す地震をつくる</span></h1><p>断層の面を32,768個のブロックに分け、ばねでつないで、ゆっくり引っぱっています。ブロックはふだん摩擦で止まっていて、耐えきれなくなると一気にすべります。これが地震です。2つ目の図では、くっつきやすい場所の大きさや位置を変えたり、指で塗って作ったりできます。</p>',
   '#vT': 'すべる速さ', '#vN': '図を押すと、その場所に力が加わります', '#vA': '断層の面がすべる速さの図', '#pause': '一時停止', '#reset': 'はじめから', '#view': '力を見る',
   'なぞると書きかわります。計算は続きます': 'なぞると変わります。計算は続きます', '押して選び、丸を引くと大きさが変わります': '場所を押して選び、丸を引くと大きさが変わります', '#fA': '摩擦の性質の図。くっつきやすい場所の大きさを変えたり、なぞって塗ったりできる',
+  '#how': '再生の速さ', '自動(地震は遅く)': '自動(地震は遅く)', '一定': 'いつも同じ', '#rate': '1秒で進む時間', '#next': '次の地震まで進める', '#evenN': '地震が一瞬で終わる速さのときは、いちばん速くすべったときの色で描き、跡を1秒ほど残します。',
+  '地震 Mw{0}(開始から{1}秒)': '地震(大きさ Mw{0}、{1}秒目)', '1秒で{0}ぶん、一定の速さで進行中': '1秒で{0}ぶん進行中', '先に計算しています({0}%)': '先に計算しています({0}%)',
   '#all': '全部の大きさ', '塗る': '指で塗る', '#la': '横の長さ', '#lb': '縦の長さ', '#lv': 'くっつきやすさ', '#add': '場所をふやす', '#del': 'この場所を消す', '#wipe': '塗った分を消す', '端まで': '端まで',
   '図のアスペリティを押すと選べます。': '図の赤紫の場所を押すと選べます。', 'アスペリティはありません。「追加」で置けます。': 'くっつきやすい場所はありません。「場所をふやす」で置けます。',
   '地震になる目安(円形で直径{0} km以上)を超えています。': '地震を起こせる大きさです(丸い形なら、目安は直径{0} km以上)。', '地震になる目安(円形で直径{0} km以上)より小さく、ゆっくりすべりか安定すべりになりやすい大きさです。': '小さいので、地震になりにくく、ゆっくりすべります(丸い形なら、地震になる目安は直径{0} km以上)。',
@@ -23,7 +25,8 @@ plain: {
   '繰り返し地震': 'くり返す小さな地震', ' 固着': ' くっつく', ' 安定すべり': ' すべり続ける', '固着': '停止', 'プレート速度': '引っぱる速さ', '1 m/s': '毎秒1 m', 'せん断応力(定常すべりとの差)': '力のかかり方(ふだんとの差)', 'すべり速度': 'すべる速さ',
   '最大すべり速度 {0} m/s': 'いちばん速いところで毎秒{0} m', '地震 Mw{0}': '地震(大きさ Mw{0})',
   '#art': `<section><h2>見どころ</h2>
-<ul><li>地震がないあいだは何年も続きますが、地震でずれるのは数十秒だけです。画面では、地震のときだけ時間をゆっくり進めています。</li>
+<ul><li>地震がないあいだは何年も続きますが、地震でずれるのは数十秒だけです。「再生の速さ」が「自動」のときは、地震のあいだだけ時間をゆっくり進めています。「いつも同じ」にすると、静かな時間の長さと、地震の短さがそのままわかります。</li>
+<li>「いつも同じ」で「1秒で進む時間」を1秒にして、「次の地震まで進める」を押すと、地震が広がる様子を本当の速さで見られます。</li>
 <li><b>大小いろいろ</b>: 最初の地震では、大きい2つの場所がまとめてずれます。そのあとは、右がずれてから2〜5年で左もずれる、という組が15〜18年おきに続きます。</li>
 <li><b>2つ並べる</b>: 最初の地震のあとは、2つの場所が2〜11年の間をあけて、別々にずれます。あいだを「くっつきやすさ」−0.010で塗ってつなぐと、毎回まとめてずれて、地震が大きくなります(Mw7.4程度)。</li>
 <li><b>場所の大きさ</b>: 「1つ」を選んで「全部の大きさ」を変えると、40%では小さめの地震(Mw6.1)が7年おき、100%ではMw7.3が約23年おき、130%ではMw7.5が約25年おきに起きます。小さくしすぎると、地震は起きず、ゆっくりすべるようになります(35%以下)。「2つ並べる」を140%にすると、2つの場所がつながって、毎回まとめてずれます。</li>
@@ -50,12 +53,15 @@ en: {
   '#head': '<h1>Earthquake Cycles in a <span>2-D</span> Burridge–Knopoff Model</h1><p>The fault plane is divided into 256×128 blocks, connected by springs and governed by rate-and-state friction. On the second map, you can resize and move the asperities or paint the frictional heterogeneity with your finger.</p>',
   '#vT': 'Slip rate', '#vN': 'Tap to add 5 MPa of stress there', '#vA': 'Map of slip rate on the fault plane', '#pause': 'Pause', '#reset': 'Restart', '#view': 'Show shear stress',
   'なぞると書きかわります。計算は続きます': 'Drag to repaint. The run continues', '押して選び、丸を引くと大きさが変わります': 'Tap to select, then drag a circle to resize', '#fA': 'Map of frictional heterogeneity. Resize the asperities or drag to repaint',
+  '#how': 'Playback speed', '自動(地震は遅く)': 'Auto (slow for quakes)', '一定': 'Constant', '#rate': 'Time per second', '#next': 'Skip to next earthquake', '#evenN': 'Earthquakes shorter than one frame are drawn at their peak slip rate and fade over about a second.',
+  '1秒': '1 s', '5秒': '5 s', '20秒': '20 s', '1分': '1 min', '10分': '10 min', '1時間': '1 hour', '6時間': '6 hours', '1日': '1 day', '5日': '5 days', '15日': '15 days', '1か月': '1 month', '3か月': '3 months', '6か月': '6 months', '1年': '1 year',
+  '地震 Mw{0}(開始から{1}秒)': 'Earthquake Mw {0} ({1} s)', '1秒で{0}ぶん、一定の速さで進行中': 'Constant: {0} per second', '実際と同じ速さで表示中': 'Shown at real speed', '次の地震まで計算しています': 'Computing up to the next earthquake', '計算が追いつくのを待っています': 'Waiting for the computation to catch up', '先に計算しています({0}%)': 'Computing ahead ({0}%)', '50年のあいだ、地震は起きませんでした': 'No earthquakes in 50 years',
   '#all': 'Size of all', '大きさと位置': 'Size and position', '塗る': 'Paint', '#la': 'Length (strike)', '#lb': 'Width (dip)', '#lv': 'a−b', '#add': 'Add', '#del': 'Delete', '#wipe': 'Clear paint', '端まで': 'full length',
   '図のアスペリティを押すと選べます。': 'Tap an asperity on the map to select it.', 'アスペリティはありません。「追加」で置けます。': 'There are no asperities. Use “Add” to place one.',
   '地震になる目安(円形で直径{0} km以上)を超えています。': 'Large enough to produce earthquakes (a circular asperity needs a diameter of about {0} km).', '地震になる目安(円形で直径{0} km以上)より小さく、ゆっくりすべりか安定すべりになりやすい大きさです。': 'Probably too small for earthquakes; expect slow slip or creep (a circular asperity needs a diameter of about {0} km).',
   'この条件では、広くしても地震になりにくく、ゆっくりすべりか安定すべりになります。': 'With these values, even a wide asperity is unlikely to produce earthquakes. It slips slowly or creeps.', '#pre': 'Sample layouts', '#q': 'Quantity to change', '#val': 'Value', '#size': 'Brush radius', '#fill': 'Fill the whole fault', '#undo': 'Undo',
   '#amp': 'Random variation', '#len': 'Pattern scale', '#dice': 'New random pattern', '#more': 'Springs and loading', '#vpl': 'Plate rate', '#H': 'Layer thickness H', '#eta': 'Radiation damping', '#moreN': 'Changing H restarts the run. Radiation damping is given relative to μ/2Vs.',
-  '#wT': 'Slip rate through time', '#wN': 'Same horizontal position as above. Older toward the bottom; circles mark hypocenters', '#wA': 'Slip rate with position along strike on the horizontal axis and computation progress on the vertical axis', '#cT': 'Earthquakes', '#cA': 'Mw against time in years', '#gT': 'Frequency–magnitude', '#gN': 'Number at or above Mw', '#gA': 'Cumulative number against Mw',
+  '#wT': 'Slip rate through time', '#wN': 'Same horizontal position as above. Older toward the bottom; circles mark hypocenters', '#wA': 'Slip rate with position along strike on the horizontal axis and time on the vertical axis', '#cT': 'Earthquakes', '#cA': 'Mw against time in years', '#gT': 'Frequency–magnitude', '#gN': 'Number at or above Mw', '#gA': 'Cumulative number against Mw',
   '法線応力 σ': 'Normal stress σ', '臨界すべり量 Dc': 'Characteristic slip distance Dc', '法線応力': 'σ', '{0}の分布': '{0}',
   '負(赤紫)は速度弱化で、固着して地震を起こします。正(青緑)は速度強化で、安定してすべります。すべり速度の図の白い線は、その境目です。': 'Negative values (magenta) are velocity-weakening: the fault locks and produces earthquakes. Positive values (teal) are velocity-strengthening: it creeps stably. The white line on the slip-rate map marks the boundary.',
   '大きいところほど強く固着し、応力降下量も大きくなります。': 'Where it is higher, the fault locks more strongly and the stress drop is larger.', '小さいところほど、小さな核から地震が始まります。大きいところは、破壊の広がりを妨げます。': 'Where it is small, earthquakes start from a small nucleus. Where it is large, it hinders rupture growth.',
@@ -66,7 +72,8 @@ en: {
   '年': 'yr', '{0}年': '{0} yr', '地震 Mw{0}': 'Earthquake Mw {0}', 'ゆっくりすべり': 'Slow slip', '静かな期間': 'Quiet period', '最大すべり速度 {0} m/s': 'Maximum slip rate {0} m/s', '実際の{0}倍の速さで表示中': 'Shown at {0}× real speed', '1秒で約{0}日ぶん進行中': 'About {0} days per second', '1秒で約{0}年ぶん進行中': 'About {0} years per second',
   '{0}回、最新は{1}年のMw{2}': '{0} so far. Latest: Mw {2} at {1} yr', 'まだありません': 'None yet', '計算を始められませんでした。ページを読み込み直してください。': 'The simulation could not start. Please reload the page.',
   '#art': `<section><h2>What to look for</h2>
-<ul><li><b>Mixed sizes</b>: the two large locked patches rupture together in the first earthquake. After that, the right one ruptures every 15–18 years, and the left one follows 2–5 years later.</li>
+<ul><li><b>Playback speed</b>: “Auto” moves quickly through quiet periods and slowly through earthquakes. “Constant” keeps one speed, so you can compare how long the fault stays locked with how short the earthquakes are. Set a small “Time per second” and press “Skip to next earthquake” to watch rupture spread at up to real speed.</li>
+<li><b>Mixed sizes</b>: the two large locked patches rupture together in the first earthquake. After that, the right one ruptures every 15–18 years, and the left one follows 2–5 years later.</li>
 <li><b>Two</b>: after the first earthquake, the patches rupture separately, 2–11 years apart. If you paint a bridge between them with a−b = −0.010, they rupture together every time, at about Mw 7.4.</li>
 <li><b>Asperity size</b>: choose “One” and change “Size of all”. At 40%, Mw 6.1 earthquakes repeat every 7 years; at 100%, Mw 7.3 about every 23 years; at 130%, Mw 7.5 about every 25 years. At 35% the patch slips slowly and at 30% it creeps, with no earthquakes. With “Two” at 140%, the patches merge and rupture together every time.</li>
 <li><b>Repeaters</b>: the two small patches on the right, surrounded by creep, produce earthquakes of about Mw 6.0 every 5–6 years. The interval becomes slightly shorter after a large earthquake.</li>
@@ -80,7 +87,7 @@ en: {
 <section><h2>Keeping it light</h2>
 <ul><li>Friction and inertia are solved implicitly, and the springs between neighbors explicitly. The equation for one block has a closed-form solution in terms of the Wright omega function, so each step needs only one pass over the blocks.</li>
 <li>The time step adapts from about 0.06 seconds during earthquakes to between hours and days in quiet periods. In quiet periods, apparent mass is added, by an amount that does not affect the motion, to allow longer steps.</li>
-<li>The solver is a 5 KB WebAssembly module, with no external libraries. It stops when it is off screen. (<a href="bk.c">Solver source</a>)</li></ul></section>
+<li>The solver is a 5 KB WebAssembly module, with no external libraries. It stops when it is off screen. In “Constant” mode, frames are computed ahead in a separate thread and shown at the right time. (<a href="bk.c">Solver source</a>)</li></ul></section>
 <section><h2>Verification</h2>
 <div class="scroll"><table><thead><tr><th>Quantity</th><th>This solver</th><th>Compared with</th></tr></thead><tbody>
 <tr><td>Recurrence interval, uniform fault</td><td>118.1 yr</td><td>118.5 yr (single-block equation solved to high accuracy with a different method)</td></tr>

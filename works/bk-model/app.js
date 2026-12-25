@@ -56,7 +56,7 @@ function apply() {                         // 塗った値とばらつきから�
     if (ab.now[n] < 0) { const r = kc * d / b; if (r < low) low = r; } }
   low = low < 1e8 ? Math.sqrt(low) : 0; const e = $('res'); e.className = low && low < 2.5 ? 'warn' : '';
   e.textContent = !low ? tx('速度弱化の領域がないので、地震は起きません。') : tx(low < 2.5 ? '破壊の先端に並ぶブロックは、最少で{0}個です。3個を大きく下回ると、破壊が滑らかに広がらず、結果が正しくなくなります。Dcを大きくするか、σを小さくしてください。' : '破壊の先端に並ぶブロックは、最少で{0}個です(目安は3個以上)。', low.toFixed(1));
-  line = border(ab.now); stale = true; spotUi();
+  line = border(ab.now); stale = dirty = true; spotUi();
 }
 function border(z) {                       // a−b = 0 の線
   const p = new Path2D(), t = (a, b) => a / (a - b);
@@ -94,20 +94,21 @@ const round = s => Math.SQRT2 / Math.hypot(1 / (2 * s.a), 1 / (2 * s.b));      /
 
 // ---------- 計算のはじまりと、地震の記録 ----------
 let quakes = [], hot = null, rows = 0, marks = [], lastTen = 0, last = 0;
-const phys = () => { const H = +$('H').value * 1000, dx = KM * 1000, v = +$('vpl').value / 100 / YR; P[KC] = MU * H / dx / dx; P[KP] = MU / H; P[M] = RHO * H * 1e-6; P[ETA] = +$('eta').value * MU / 2 / VS; P[BETA] = .1 * dx / VS; P[VPL] = v; };
+const phys = () => { const H = +$('H').value * 1000, dx = KM * 1000, v = +$('vpl').value / 100 / YR; P[KC] = MU * H / dx / dx; P[KP] = MU / H; P[M] = RHO * H * 1e-6; P[ETA] = +$('eta').value * MU / 2 / VS; P[BETA] = .1 * dx / VS; P[VPL] = v; dirty = true; };
+const tie = () => { const b = Math.fround(P[BETA]), [s, v] = F, g = F[9]; for (let k = 0; k < g.length; k++) g[k] = s[k] + Math.fround(b * v[k]); };      // 隣とのばねに渡す量 s + βV
 function reset() {
   phys(); P[XI] = .2; P[EPS] = .02; P[CFL] = .6; P[DTMAX] = 3e7; P[DT] = 1; P[T] = P[STEPS] = P[MOM] = 0; P[ACC] = 1e-30; P[VLIM] = 1e-2; apply();
-  const v = P[VPL], r = random(5); F[0].fill(0); F[6].fill(0); F[9].fill(0); let a = 0, z = 0;
+  const v = P[VPL], r = random(5); F[0].fill(0); F[6].fill(0); let a = 0, z = 0;
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * W + i; F[1][k] = v; F[2][k] = Math.exp(.1 * r()) / F[5][k] / v; a = Math.max(a, F[8][k]); z = Math.max(z, F[5][k]); }
-  P[VMAX] = v; P[RATIO] = v * a; P[ZMAX] = v * z;
-  quakes = []; marks = []; hot = null; rows = lastTen = last = 0; fall.x.fillStyle = '#59626e'; fall.x.fillRect(0, 0, NX, ROWS); graphs(); draw();
+  tie(); P[VMAX] = v; P[RATIO] = v * a; P[ZMAX] = v * z;
+  quakes = []; marks = []; hot = flash = null; seeking = false; lit = tally = 0; rows = lastTen = last = 0; fall.x.fillStyle = '#59626e'; fall.x.fillRect(0, 0, NX, ROWS); graphs(); draw();
 }
 function crossed() {                       // Vmax が 1 cm/s を超えたら地震の始まり、1 mm/s を下回ったら終わり
   if (!hot) { let m = 0, at = 0; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const v = F[1][j * W + i]; if (v > m) { m = v; at = j * NX + i; } }
     hot = { t: P[T], x: at % NX, y: at / NX | 0, row: rows }; P[MOM] = 0; P[VLIM] = 1e-3; marks.push(hot); }
   else { hot.m = size(); hot.dur = P[T] - hot.t; quakes.push(hot); hot = null; P[VLIM] = 1e-2; graphs(); }
 }
-const size = () => (Math.log10(Math.max(P[MOM], 1e-9) * MU * 1e6 * (KM * 1000) ** 2) - 9.1) / 1.5;
+const size = (mom = P[MOM]) => (Math.log10(Math.max(mom, 1e-9) * MU * 1e6 * (KM * 1000) ** 2) - 9.1) / 1.5;
 
 // ---------- 図 ----------
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h); return { c, x, im, px: new Uint32Array(im.data.buffer) }; };
@@ -117,17 +118,18 @@ const FONT = getComputedStyle(document.body).fontFamily;
 let bits, state, stress = false, pokes = [];
 const LN2 = Math.LN2 / 8388608, L2 = Math.log10(2) / 8388608, S0 = 1023 / (HI - LO);
 const crest = new Int32Array(NX);
+const highest = a => { for (let j = 0; j < NY; j++) for (let i = 0, k = j * W; i < NX; i++, k++) if (a[k] > crest[i]) crest[i] = a[k]; };
 function record() {                        // 時間変化の図に1行足す。傾き方向で最大のすべり速度
-  crest.fill(0); for (let j = 0; j < NY; j++) for (let i = 0, k = j * W; i < NX; i++, k++) if (bits[k] > crest[i]) crest[i] = bits[k];
+  highest(bits);
   for (let i = 0; i < NX; i++) strip.px[i] = vLut[clamp(((crest[i] - 1065353216) * L2 - LO) * S0, 0, 1023) | 0];
-  fall.x.drawImage(fall.c, 0, 0, NX, ROWS - 1, 0, 1, NX, ROWS - 1); fall.x.putImageData(strip.im, 0, 0); rows++; last = P[STEPS];
+  fall.x.drawImage(fall.c, 0, 0, NX, ROWS - 1, 0, 1, NX, ROWS - 1); fall.x.putImageData(strip.im, 0, 0); rows++; last = P[STEPS]; crest.fill(0);
   const ten = Math.floor(P[T] / YR / 10); if (ten > lastTen) { lastTen = ten; marks.push({ row: rows, year: ten * 10 }); }
   while (marks.length && rows - marks[0].row > ROWS) marks.shift();
 }
 function draw() {
   const px = vs.px, lv = Math.log(P[VPL]);
   for (let j = 0; j < NY; j++) for (let i = 0, k = j * W, n = j * NX; i < NX; i++, k++, n++) {
-    const b = bits[k];                       // 単精度の指数部をそのまま対数とみなす(色を決めるには十分)
+    const b = lit && glow[k] > bits[k] ? glow[k] : bits[k];                       // 単精度の指数部をそのまま対数とみなす(色を決めるには十分)
     if (!stress) { const c = ((b - 1065353216) * L2 - LO) * S0; px[n] = vLut[c < 0 ? 0 : c > 1023 ? 1023 : c | 0]; }
     else { const c = (F[3][k] * ((b - 1065353216) * LN2 - lv) + F[4][k] * ((state[k] - 1065353216) * LN2 + lv + Math.log(F[5][k]))) / TMAX * 512 + 512; px[n] = tLut[c < 0 ? 0 : c > 1023 ? 1023 : c | 0]; }
   }
@@ -179,6 +181,7 @@ const hotColor = () => dark.matches ? '#f08a4b' : '#b3401f';
 const SPEED = [[tx('ゆっくり'), 12, 1], [tx('ふつう'), 45, 3], [tx('速い'), 150, 12]]; let spd = 1, prev = 0, debt = 0, pace = 0, frame = 0;
 function tick(now) {
   requestAnimationFrame(tick); const real = Math.min(now - prev, 60); prev = now; if (!playing || !seen) { if (stale || pokes.length) draw(); return; }
+  if (even) return follow(real, now);
   // 静かなときは多く、地震のときは少なく進めて、破壊が広がる様子を見えるようにする
   const [, slow, fast] = SPEED[spd], u = clamp((Math.log10(P[VMAX]) + 4.5) / 2.5, 0, 1); debt = Math.min(debt + slow ** (1 - u) * fast ** u * real / 16.7, 400);
   const t0 = P[T], until = performance.now() + 9;
@@ -187,10 +190,51 @@ function tick(now) {
   const r = (P[T] - t0) / Math.max(real, 1) * 1000; pace = pace ? Math.exp(Math.log(pace) * .85 + Math.log(Math.max(r, .01)) * .15) : r;
   draw(); if (frame++ % 4 === 0) status(); if (frame % 60 === 0) graphs();
 }
+// 速さを一定にして進める。別のスレッド(ahead.js)が先に計算したコマを、時刻どおりに出す。F と P には、いつも画面に出ている時点の値を入れておく
+const DAY = 86400, RATE = [[1, tx('1秒')], [5, tx('5秒')], [20, tx('20秒')], [60, tx('1分')], [600, tx('10分')], [3600, tx('1時間')], [6 * 3600, tx('6時間')], [DAY, tx('1日')], [5 * DAY, tx('5日')], [15 * DAY, tx('15日')], [YR / 12, tx('1か月')], [YR / 4, tx('3か月')], [YR / 2, tx('6か月')], [YR, tx('1年')]];
+const FPS = 30, LEN = W * NY - 8, DECADE = 8388608 * Math.log2(10);
+let even = false, rate = 12, dirty = true, code = null, mate = null, turn = 0, queue = [], got = 0, clock = 0, hold = 1, since = 0, dry = 0, seeking = false, tally = 0, glow = null, lit = 0, flash = null;
+function follow(real, now) {
+  if (dirty) {                             // 設定が変わったら、いま画面に出ている時点から計算し直す
+    dirty = false; queue = []; got = 0; hold = P[STEPS] || seeking ? 1 : 60; since = now; clock = P[T]; const a = new Float32Array(9 * LEN); for (let k = 0; k < 9; k++) a.set(F[k], k * LEN);
+    if (!mate) { mate = new Worker('ahead.js'); mate.postMessage({ code }); mate.onmessage = heard; glow = new Int32Array(LEN); }
+    mate.postMessage({ id: ++turn, start: a.buffer, P: P.slice(), step: RATE[rate][0] / FPS, hot: !!hot, seek: seeking }, [a.buffer]);
+  }
+  let n = 0;
+  if (queue.length >= hold) {
+    hold = 1; dry = 0; clock += real / 1000 * RATE[rate][0]; if (queue[0].jump) clock = queue[0].P[T];
+    while (queue.length && queue[0].P[T] <= clock) { take(queue.shift(), now); n++; }
+    if (!queue.length) { clock = Math.min(clock, P[T]); hold = now - since < 1500 ? 2 : 30; }       // 計算が追いつかないときは、少したまるまで待つ
+    if (n) mate.postMessage({ id: turn, seen: got });
+  } else dry += real;
+  if (n || stale || pokes.length) draw(); if (frame++ % 4 === 0) status(); if (frame % 60 === 0) graphs();
+}
+function heard({ data: d }) {
+  if (d.id !== turn || dirty || !even) { if (d.buf) mate.postMessage({ back: d.buf }, [d.buf]); return; }
+  if (d.bad) reset(); else if (d.buf) queue.push(d); else seeking = d.at;
+}
+function take(f, now) {
+  const a = new Float32Array(f.buf); for (let k = 0; k < 3; k++) F[k].set(a.subarray(k * LEN, (k + 1) * LEN)); P.set(f.P); got++; mate.postMessage({ back: f.buf }, [f.buf]);
+  if (f.jump) { seeking = false; lit = 0; tally = 0; record(); marks.push({ row: rows, year: (P[T] / YR).toFixed(1) }); lastTen = Math.floor(P[T] / YR / 10); if (f.none) flash = { none: true, until: now + 4000 }; }
+  if (f.peak || lit) {                     // コマの間隔より短い地震は、そのあいだの最大すべり速度を出し、1秒ほどかけて消す
+    const q = f.peak, d = .3 * DECADE | 0; lit = q ? 40 : lit - 1; for (let k = 0; k < LEN; k++) { const g = glow[k] - d; glow[k] = q && q[k] > g ? q[k] : g > 0 ? g : 0; } }
+  if (f.peak) highest(f.peak); highest(bits);
+  for (const e of f.ev) if (e.mom === undefined) marks.push(hot = { ...e, row: rows }); else if (hot) { hot.m = size(e.mom); hot.dur = e.t - hot.t; quakes.push(hot); flash = { q: hot, v: f.top, until: now + 1500 }; hot = null; graphs(); }
+  if (flash && f.top > (flash.v || 1e9)) flash.v = f.top;
+  if (++tally >= 3) { tally = 0; record(); }
+}
+function choose(on) {                      // 自動と一定の切り替え
+  even = on; dirty = true; queue = []; seeking = false; lit = tally = debt = pace = 0; flash = null; crest.fill(0); last = P[STEPS];
+  if (!on) { if (mate) mate.postMessage({ stop: true }); tie(); }
+  $('spd').hidden = on; $('even').hidden = !on; stale = true; status();
+}
 function status() {
-  $('yr').innerHTML = `${(P[T] / YR).toFixed(1)}<small>${tx('年')}</small>`; const v = P[VMAX];
-  const n = pace < 2e5 ? tx('実際の{0}倍の速さで表示中', pace < 20 ? pace.toFixed(0) : (+pace.toPrecision(2)).toLocaleString()) : pace < YR ? tx('1秒で約{0}日ぶん進行中', (pace / 86400).toFixed(0)) : tx('1秒で約{0}年ぶん進行中', (pace / YR).toFixed(1));
-  $('st').innerHTML = `<strong class="${hot ? 'on' : ''}">${hot ? tx('地震 Mw{0}', Math.max(size(), 0).toFixed(1)) : v > 20 * P[VPL] ? tx('ゆっくりすべり') : tx('静かな期間')}</strong>${tx('最大すべり速度 {0} m/s', v > .01 ? v.toFixed(2) : v.toExponential(0).replace('e-', '×10⁻').replace(/\d+$/, d => [...d].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('')))}<br>${playing ? n : tx('停止中')}`;
+  const now = performance.now(), s = flash && flash.until > now ? flash : null, v = s?.v || P[VMAX], r = RATE[rate][0], num = x => x < 20 ? x.toFixed(0) : (+x.toPrecision(2)).toLocaleString();
+  $('yr').innerHTML = `${((seeking > 1 ? seeking : P[T]) / YR).toFixed(1)}<small>${tx('年')}</small>`;
+  const n = even ? seeking ? tx('次の地震まで計算しています') : dry > 200 ? hold === 60 ? tx('先に計算しています({0}%)', Math.round(queue.length / .6)) : tx('計算が追いつくのを待っています') : r === 1 ? tx('実際と同じ速さで表示中') : r <= 60 ? tx('実際の{0}倍の速さで表示中', num(r)) : tx('1秒で{0}ぶん、一定の速さで進行中', RATE[rate][1])
+    : pace < 2e5 ? tx('実際の{0}倍の速さで表示中', num(pace)) : pace < YR ? tx('1秒で約{0}日ぶん進行中', (pace / 86400).toFixed(0)) : tx('1秒で約{0}年ぶん進行中', (pace / YR).toFixed(1));
+  const what = hot ? tx('地震 Mw{0}(開始から{1}秒)', Math.max(size(), 0).toFixed(1), (P[T] - hot.t).toFixed(0)) : s?.q ? tx('地震 Mw{0}', s.q.m.toFixed(1)) : s?.none ? tx('50年のあいだ、地震は起きませんでした') : v > 20 * P[VPL] ? tx('ゆっくりすべり') : tx('静かな期間');
+  $('st').innerHTML = `<strong class="${hot || s?.q ? 'on' : ''}">${what}</strong>${tx('最大すべり速度 {0} m/s', v > .01 ? v.toFixed(2) : v.toExponential(0).replace('e-', '×10⁻').replace(/\d+$/, d => [...d].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('')))}<br>${playing ? n : tx('停止中')}`;
 }
 
 // ---------- 操作 ----------
@@ -219,8 +263,10 @@ function spotUi() {                        // アスペリティのつまみを�
 function setup() {
   let wait = 0; const later = () => { if (!wait) wait = requestAnimationFrame(() => { wait = 0; apply(); if (!playing) draw(); }); };
   $('bar').style.background = css(VC); vTicks();
-  seg($('spd'), SPEED.map(s => s[0]), spd, i => spd = i); const ks = Object.keys(Q); seg($('qs'), [tx('a−b'), tx('法線応力'), tx('Dc')], 0, i => pick(ks[i]));
+  seg($('spd'), SPEED.map(s => s[0]), spd, i => spd = i); seg($('how'), [tx('自動(地震は遅く)'), tx('一定')], 0, i => choose(!!i)); const ks = Object.keys(Q); seg($('qs'), [tx('a−b'), tx('法線応力'), tx('Dc')], 0, i => pick(ks[i]));
   $('pre').replaceChildren(...PRE.map(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => load(i); return b; }));
+  const ro = () => $('rateo').textContent = RATE[rate][1]; $('rate').max = RATE.length - 1; $('rate').value = rate; $('rate').oninput = e => { rate = +e.target.value; dirty = true; ro(); }; ro();
+  $('next').onclick = () => { seeking = dirty = true; if (!playing) $('play').click(); status(); };
   $('play').onclick = () => { playing = !playing; $('play').textContent = playing ? tx('一時停止') : tx('再生'); status(); }; $('play').textContent = playing ? tx('一時停止') : tx('再生');
   $('reset').onclick = () => { reset(); status(); };
   $('view').onclick = () => { stress = !stress; $('view').setAttribute('aria-pressed', stress); $('vT').textContent = stress ? tx('せん断応力(定常すべりとの差)') : tx('すべり速度'); $('bar').style.background = css(stress ? TC : VC); vTicks(); draw(); };
@@ -245,7 +291,7 @@ function setup() {
   $('vpl').oninput = $('eta').oninput = () => { o(); phys(); }; $('H').oninput = o; $('H').onchange = () => reset(); o();
   // つつく
   $('v').onclick = e => { const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; pokes.push({ x, y, a: 0 });
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const d = ((i + .5 - x * NX) ** 2 + (j + .5 - y * NY) ** 2) * KM * KM; if (d < 400) F[6][j * W + i] += 5 * Math.exp(-d / 50); } };
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const d = ((i + .5 - x * NX) ** 2 + (j + .5 - y * NY) ** 2) * KM * KM; if (d < 400) F[6][j * W + i] += 5 * Math.exp(-d / 50); } dirty = true; };
   // 塗る
   const f = $('f'); let brush = null;
   const dab = (x, y) => { const { from, mask, q } = brush, R = +$('size').value / KM, a = Math.max(0, x - R | 0), b = Math.min(NX, x + R + 1 | 0), c = Math.max(0, y - R | 0), d = Math.min(NY, y + R + 1 | 0);
@@ -275,7 +321,7 @@ const vTicks = () => ticks($('tick'), stress ? [[0, '−10 MPa'], [.5, '0'], [1,
 
 (async () => {
   const get = async n => new Uint8Array(await (await fetch(n)).arrayBuffer());
-  let code = await get('bk.wasm'); if (!WebAssembly.validate(code)) code = await get('bk-nosimd.wasm');      // SIMD のない端末
+  code = await get('bk.wasm'); if (!WebAssembly.validate(code)) code = await get('bk-nosimd.wasm');      // SIMD のない端末
   X = (await WebAssembly.instantiate(code, {})).instance.exports; const m = X.memory.buffer;
   F = [...Array(10).keys()].map(k => new Float32Array(m, X.field(k), W * NY - 8)); P = new Float64Array(m, X.par(), 24); bits = new Int32Array(m, X.field(1), W * NY - 8); state = new Int32Array(m, X.field(2), W * NY - 8);
   setup(); load(0); status(); requestAnimationFrame(t => { prev = t; tick(t); });

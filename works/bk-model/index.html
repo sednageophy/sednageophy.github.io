@@ -19,6 +19,8 @@ header{padding-block:22px 18px}header p{max-width:42em;margin-top:8px}
 #v,#f{aspect-ratio:2/1}#v{cursor:crosshair}#f{cursor:crosshair;touch-action:none}#w{height:clamp(230px,30vw,340px)}
 .bar{height:8px;margin:8px 16px 0}.tick{position:relative;height:20px;margin-inline:16px;font-size:12px;line-height:20px;color:var(--sub)}.tick span{position:absolute;white-space:nowrap;transform:translateX(-50%)}.tick span:first-child{transform:none}.tick span:last-child{transform:translateX(-100%)}
 @media(min-width:900px){.bar,.tick{margin-inline:0}}
+/* 狭い画面では、つまみを動かすあいだも2つ目の図が見えるように、上に留めておく */
+@media(max-width:899px) and (min-height:560px){#C{position:sticky;top:0;z-index:1;background:var(--bg);padding-top:6px}#E{position:relative;z-index:2;background:var(--bg);padding-top:6px}}
 .now{display:grid;grid-template-columns:auto 1fr;gap:0 18px;align-items:end;margin-bottom:12px}
 .now b{font-size:clamp(34px,9vw,46px);line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.now b small{font-size:.45em;font-weight:500;margin-left:.2em}
 .now p{font-size:13px;line-height:1.55;color:var(--sub);min-height:3.1em;font-variant-numeric:tabular-nums}.now strong{display:block;font-size:16px;color:var(--ink)}.now strong.on{color:var(--hot)}
@@ -33,6 +35,7 @@ input[type=range]{appearance:none;background:none;width:100%;height:40px;margin:
 input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line)}input[type=range]::-moz-range-track{height:3px;background:var(--line)}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;border:0;background:var(--ink)}input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:0;background:var(--ink)}
 details{border-top:1px solid var(--line)}summary{cursor:pointer;font-size:14px;min-height:44px;display:flex;align-items:center}summary::before{content:"＋";width:1.4em;color:var(--sub)}details[open] summary::before{content:"－"}
+[hidden]{display:none!important}#tip{margin-block:4px 10px}input:disabled{opacity:.35}
 .warn{color:var(--hot)!important}
 .two{display:grid;gap:24px 40px;padding-block:28px 0}@media(min-width:760px){.two{grid-template-columns:1.7fr 1fr}}.two canvas{height:190px}.two .cap{padding:0 0 6px}
 article{padding-block:20px 64px}article section{border-top:1px solid var(--line);padding-block:32px 18px}article section>*{margin-bottom:14px}article p,article li{max-width:44em}article ul{margin-top:0;padding-left:1.3em;display:grid;gap:8px}
@@ -41,7 +44,7 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 .scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}th,td{text-align:left;font-weight:400;padding:8px 18px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}thead th{color:var(--sub);font-size:13px;white-space:nowrap}
 .ref{font-size:14px}
 </style></head><body>
-<header class="w" data-t="head"><h1><span>2次元BKモデルの</span><span>地震サイクル</span></h1><p>断層面を256×128個のブロックに分け、ばねでつなぎ、速度・状態依存摩擦則(RSF則)のもとで動かしています。2つ目の図を指でなぞると、摩擦の不均質を書きかえられます。</p></header>
+<header class="w" data-t="head"><h1><span>2次元BKモデルの</span><span>地震サイクル</span></h1><p>断層面を256×128個のブロックに分け、ばねでつなぎ、速度・状態依存摩擦則(RSF則)のもとで動かしています。2つ目の図で、アスペリティの大きさや位置を変えたり、摩擦の不均質を指で塗ったりできます。</p></header>
 <div class="lab" id="lab">
  <div class="map" id="A">
   <div class="cap"><b id="vT" data-t="vT">すべり速度</b><span data-t="vN">タップすると、その場所に5 MPaの力が加わります</span></div>
@@ -54,8 +57,8 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
   <div class="seg" id="spd" style="margin-top:8px"></div>
  </div>
  <div class="map" id="C">
-  <div class="cap"><b id="fT"></b><span data-t="fN">なぞると書きかわります。計算は続きます</span></div>
-  <canvas id="f" role="img" data-ta="fA" aria-label="摩擦の不均質の分布。なぞって書きかえられる"></canvas>
+  <div class="cap"><b id="fT"></b><span id="fN"></span></div>
+  <canvas id="f" role="img" data-ta="fA" aria-label="摩擦の不均質の分布。アスペリティの大きさを変えたり、なぞって塗ったりできる"></canvas>
   <div class="bar" id="fbar"></div><div class="tick" id="ftick"></div>
  </div>
  <div class="map" id="E">
@@ -64,11 +67,20 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
  </div>
  <div class="side stack" id="D">
   <h3 data-t="pre">配置の見本</h3><div class="row" id="pre"></div>
-  <h3 data-t="q">書きかえる量</h3><div class="seg" id="qs"></div><p id="qn"></p>
-  <div>
+  <label class="sl"><span data-t="all">全部の大きさ</span><input type="range" id="all" min="30" max="180" step="5" value="100"><output id="allo"></output></label>
+  <h3 data-t="q">変える量</h3><div class="seg" id="qs"></div><p id="qn"></p>
+  <div class="seg" id="kind"></div>
+  <div id="spot">
+   <label class="sl"><span data-t="la">長さ(走向方向)</span><input type="range" id="la" min="4" max="128" step="1"><output id="lao"></output></label>
+   <label class="sl"><span data-t="lb">幅(傾斜方向)</span><input type="range" id="lb" min="4" max="64" step="1"><output id="lbo"></output></label>
+   <label class="sl"><span data-t="lv">a−bの値</span><input type="range" id="lv" min="-0.012" max="-0.001" step="0.001"><output id="lvo"></output></label>
+   <p id="tip"></p>
+   <div class="row"><button id="add" data-t="add">追加</button><button id="del" data-t="del">消す</button><button id="undo2" data-t="undo" disabled>1つ戻す</button></div>
+  </div>
+  <div id="brush">
    <label class="sl"><span data-t="val">塗る値</span><input type="range" id="val"><output id="valo"></output></label>
    <label class="sl"><span data-t="size">筆の半径</span><input type="range" id="size" min="2" max="24" step="1" value="8"><output id="sizeo"></output></label>
-   <div class="row"><button id="fill" data-t="fill">全体をこの値にする</button><button id="undo" data-t="undo" disabled>1つ戻す</button></div>
+   <div class="row"><button id="fill" data-t="fill">全体をこの値にする</button><button id="wipe" data-t="wipe">塗った分を消す</button><button id="undo" data-t="undo" disabled>1つ戻す</button></div>
   </div>
   <div>
    <label class="sl"><span data-t="amp">ばらつきの強さ</span><input type="range" id="amp" min="0" max="1" step="0.05" value="0"><output id="ampo"></output></label>
@@ -92,6 +104,7 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 <section><h2>見どころ</h2>
 <ul><li><b>大小いろいろ</b>: 最初の地震では、大きい2つの固着域が連動します。その後は、右の固着域が破壊してから2〜5年で左も破壊する、という組が15〜18年おきに続きます。</li>
 <li><b>2つ並べる</b>: 最初の地震のあとは、2つの固着域が2〜11年の間をあけて、別々に破壊します。あいだの安定すべり域をa−b = −0.010で塗ってつなぐと、毎回まとめて破壊し、Mw7.4程度になります。</li>
+<li><b>アスペリティの大きさ</b>: 「1つ」で「全部の大きさ」を変えると、40%ではMw6.1の地震が7年おき、100%ではMw7.3が約23年おき、130%ではMw7.5が約25年おきに繰り返します。35%ではゆっくりすべり、30%では安定すべりになり、地震は起きません。「2つ並べる」を140%にすると、2つがつながって毎回まとめて破壊します。</li>
 <li><b>繰り返し地震</b>: 安定すべり域に囲まれた右側の小さな2か所で、Mw6.0程度の地震が5〜6年おきに繰り返します。大きい地震のあとは、間隔がわずかに短くなります。</li>
 <li><b>帯</b>: 法線応力のばらつきによって、帯の全体が破壊する回と、途中で止まる回があります。</li>
 <li><b>ランダム</b>: a−bをランダムに分布させたものです。「ばらつきを振り直す」で、別の分布を試せます。</li></ul></section>
@@ -110,6 +123,7 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 <tr><td>同じ場合の1回のすべり量、最大すべり速度</td><td>9.38 m、1.55 m/s</td><td>9.40 m、1.55 m/s(同上)</td></tr>
 <tr><td>固着域が1つの場合の最初の地震</td><td>2.64年、Mw7.47</td><td>2.64年、Mw7.48(ブロック1辺250 m)<br>2.64年、Mw7.46(時間刻みを約半分)</td></tr>
 </tbody></table></div>
+<p>画面に出る「地震になる目安」は、アスペリティの線形安定性から求めた臨界波長 λ = 2π/√{[σ(b−a)/D<sub>c</sub> − k<sub>p</sub>]/μH} に、0.65 + 0.335 b/(b−a) をかけたものです。この倍率は、大きさを変えた計算で、最大すべり速度が1 cm/sを超える境目に合わせて決めました。a−bが−0.010から−0.004の範囲では、境目と2割以内で合います。0に近いところでは、実際より大きめに出ます。隣とつながったアスペリティや、値のばらつきは考えていません。</p>
 <p>不均質な断層では、小さな違いが地震のたびに大きくなります。固着域が1つの場合でも、2回目の地震の時刻は、ブロックや刻みの細かさによって23年から29年のあいだで変わりました。個々の地震の時刻や順番ではなく、規模や繰り返し方の傾向を見てください。</p></section>
 <section><h2>結果を見るときの注意</h2>
 <ul><li>力は、隣のブロックにだけ直接伝わります。まわりの弾性体を通して遠くまで届く応力変化は、入っていません。</li>

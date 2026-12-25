@@ -6,9 +6,13 @@ const REFS = `<ul class="ref"><li>Burridge, R., Knopoff, L. (1967) Model and the
 <li>Erickson, B. A., Birnir, B., Lavallée, D. (2011) Periodicity, chaos and localization in a Burridge–Knopoff model of an earthquake with rate-and-state friction. Geophysical Journal International, 187, 178–198. <a href="https://doi.org/10.1111/j.1365-246X.2011.05123.x">doi:10.1111/j.1365-246X.2011.05123.x</a></li></ul>`;
 const WORDS = {
 plain: {
-  '#head': '<h1><span>ばねでつないだブロックで、</span><span>くり返す地震をつくる</span></h1><p>断層の面を32,768個のブロックに分け、ばねでつないで、ゆっくり引っぱっています。ブロックはふだん摩擦で止まっていて、耐えきれなくなると一気にすべります。これが地震です。2つ目の図を指でなぞると、くっつきやすい場所を自分で作れます。</p>',
+  '#head': '<h1><span>ばねでつないだブロックで、</span><span>くり返す地震をつくる</span></h1><p>断層の面を32,768個のブロックに分け、ばねでつないで、ゆっくり引っぱっています。ブロックはふだん摩擦で止まっていて、耐えきれなくなると一気にすべります。これが地震です。2つ目の図では、くっつきやすい場所の大きさや位置を変えたり、指で塗って作ったりできます。</p>',
   '#vT': 'すべる速さ', '#vN': '図を押すと、その場所に力が加わります', '#vA': '断層の面がすべる速さの図', '#pause': '一時停止', '#reset': 'はじめから', '#view': '力を見る',
-  '#fN': 'なぞると変わります。計算は続きます', '#fA': '摩擦の性質の図。なぞって変えられる', '#pre': '配置の見本', '#q': '何を変えるか', '#val': '塗る値', '#size': '筆の大きさ', '#fill': '全体をこの値にする', '#undo': '1つ戻す',
+  'なぞると書きかわります。計算は続きます': 'なぞると変わります。計算は続きます', '押して選び、丸を引くと大きさが変わります': '場所を押して選び、丸を引くと大きさが変わります', '#fA': '摩擦の性質の図。くっつきやすい場所の大きさを変えたり、なぞって塗ったりできる',
+  '#all': '全部の大きさ', '塗る': '指で塗る', '#la': '横の長さ', '#lb': '縦の長さ', '#lv': 'くっつきやすさ', '#add': '場所をふやす', '#del': 'この場所を消す', '#wipe': '塗った分を消す', '端まで': '端まで',
+  '図のアスペリティを押すと選べます。': '図の赤紫の場所を押すと選べます。', 'アスペリティはありません。「追加」で置けます。': 'くっつきやすい場所はありません。「場所をふやす」で置けます。',
+  '地震になる目安(円形で直径{0} km以上)を超えています。': '地震を起こせる大きさです(丸い形なら、目安は直径{0} km以上)。', '地震になる目安(円形で直径{0} km以上)より小さく、ゆっくりすべりか安定すべりになりやすい大きさです。': '小さいので、地震になりにくく、ゆっくりすべります(丸い形なら、地震になる目安は直径{0} km以上)。',
+  'この条件では、広くしても地震になりにくく、ゆっくりすべりか安定すべりになります。': 'この設定では、広くしても地震になりにくく、ゆっくりすべります。', '#pre': '配置の見本', '#q': '何を変えるか', '#val': '塗る値', '#size': '筆の大きさ', '#fill': '全体をこの値にする', '#undo': '1つ戻す',
   '#amp': 'むらの強さ', '#len': 'むらの大きさ', '#dice': '別のむらにする', '#more': '引っぱる速さとばねの設定', '#vpl': '引っぱる速さ', '#H': 'まわりの岩の厚さ', '#eta': '揺れの弱まり方', '#moreN': '岩の厚さを変えると、はじめから計算し直します。',
   '#wT': 'すべる速さの移り変わり', '#wN': '横は上の図と同じ場所。下ほど昔で、丸は地震が始まった場所', '#wA': '横が場所、縦が時間の、すべる速さの図', '#cT': '起きた地震', '#cA': '横が年、縦が地震の大きさの図', '#gT': '大きさごとの回数', '#gN': 'その大きさ以上の回数', '#gA': '横が地震の大きさ、縦が回数の図',
   'a−b': 'くっつきやすさ', '法線応力 σ': '押しつける力', '臨界すべり量 Dc': '摩擦が弱まるまでの長さ', '法線応力': '押しつける力', 'Dc': '弱まる長さ', '{0}の分布': '{0}',
@@ -22,6 +26,7 @@ plain: {
 <ul><li>地震がないあいだは何年も続きますが、地震でずれるのは数十秒だけです。画面では、地震のときだけ時間をゆっくり進めています。</li>
 <li><b>大小いろいろ</b>: 最初の地震では、大きい2つの場所がまとめてずれます。そのあとは、右がずれてから2〜5年で左もずれる、という組が15〜18年おきに続きます。</li>
 <li><b>2つ並べる</b>: 最初の地震のあとは、2つの場所が2〜11年の間をあけて、別々にずれます。あいだを「くっつきやすさ」−0.010で塗ってつなぐと、毎回まとめてずれて、地震が大きくなります(Mw7.4程度)。</li>
+<li><b>場所の大きさ</b>: 「1つ」を選んで「全部の大きさ」を変えると、40%では小さめの地震(Mw6.1)が7年おき、100%ではMw7.3が約23年おき、130%ではMw7.5が約25年おきに起きます。小さくしすぎると、地震は起きず、ゆっくりすべるようになります(35%以下)。「2つ並べる」を140%にすると、2つの場所がつながって、毎回まとめてずれます。</li>
 <li><b>くり返す小さな地震</b>: 右側の小さな2か所で、同じくらいの地震(Mw6.0程度)が5〜6年おきに起きます。大きい地震のあとは、間隔が少し短くなります。</li>
 <li><b>帯</b>: 帯の全体がずれる回と、途中で止まる回があります。</li>
 <li><b>ランダム</b>: くっつきやすさを、でたらめに散らしたものです。</li></ul></section>
@@ -31,6 +36,7 @@ plain: {
 <p>ブロックを細かくしてあるので、すべりは1個ずつではなく、波のように滑らかに広がります。</p></section>
 <section><h2>計算はどれくらい確かか</h2>
 <p>断層の全体が同じ性質の場合、地震がくり返す間隔は118.1年になりました。別の方法でくわしく解いた答えは118.5年で、ほぼ同じです。</p>
+<p>画面に出る「地震になる目安」は、大きさを変えて何度も計算し、地震が起きるかどうかの境目に合わせたものです。「くっつきやすさ」が−0.010から−0.004のときは、境目と2割以内で合います。0に近いときは、本当の境目より大きめに出ます。</p>
 <p>性質にむらがある場合、最初の地震は、計算を細かくしても同じでした。ただし2回目からは、小さな違いが大きくなります。ある例では、2回目の時刻が、計算の細かさによって23年から29年のあいだで変わりました。1つ1つの地震の時刻ではなく、大きさやくり返し方の傾向を見てください。</p></section>
 <section><h2>気をつけること</h2>
 <ul><li>力は、となりのブロックにだけ直接伝わります。本当の断層では、まわりの岩を通して遠くまで伝わります。</li>
@@ -41,10 +47,14 @@ plain: {
 <section><h2>文献</h2>${REFS}</section>`,
 },
 en: {
-  '#head': '<h1>Earthquake Cycles in a <span>2-D</span> Burridge–Knopoff Model</h1><p>The fault plane is divided into 256×128 blocks, connected by springs and governed by rate-and-state friction. Drag your finger across the second map to redraw the frictional heterogeneity.</p>',
+  '#head': '<h1>Earthquake Cycles in a <span>2-D</span> Burridge–Knopoff Model</h1><p>The fault plane is divided into 256×128 blocks, connected by springs and governed by rate-and-state friction. On the second map, you can resize and move the asperities or paint the frictional heterogeneity with your finger.</p>',
   '#vT': 'Slip rate', '#vN': 'Tap to add 5 MPa of stress there', '#vA': 'Map of slip rate on the fault plane', '#pause': 'Pause', '#reset': 'Restart', '#view': 'Show shear stress',
-  '#fN': 'Drag to repaint. The run continues', '#fA': 'Map of frictional heterogeneity. Drag to repaint it', '#pre': 'Sample layouts', '#q': 'Quantity to paint', '#val': 'Value', '#size': 'Brush radius', '#fill': 'Fill the whole fault', '#undo': 'Undo',
-  '#amp': 'Random variation', '#len': 'Patch size', '#dice': 'New random pattern', '#more': 'Springs and loading', '#vpl': 'Plate rate', '#H': 'Layer thickness H', '#eta': 'Radiation damping', '#moreN': 'Changing H restarts the run. Radiation damping is given relative to μ/2Vs.',
+  'なぞると書きかわります。計算は続きます': 'Drag to repaint. The run continues', '押して選び、丸を引くと大きさが変わります': 'Tap to select, then drag a circle to resize', '#fA': 'Map of frictional heterogeneity. Resize the asperities or drag to repaint',
+  '#all': 'Size of all', '大きさと位置': 'Size and position', '塗る': 'Paint', '#la': 'Length (strike)', '#lb': 'Width (dip)', '#lv': 'a−b', '#add': 'Add', '#del': 'Delete', '#wipe': 'Clear paint', '端まで': 'full length',
+  '図のアスペリティを押すと選べます。': 'Tap an asperity on the map to select it.', 'アスペリティはありません。「追加」で置けます。': 'There are no asperities. Use “Add” to place one.',
+  '地震になる目安(円形で直径{0} km以上)を超えています。': 'Large enough to produce earthquakes (a circular asperity needs a diameter of about {0} km).', '地震になる目安(円形で直径{0} km以上)より小さく、ゆっくりすべりか安定すべりになりやすい大きさです。': 'Probably too small for earthquakes; expect slow slip or creep (a circular asperity needs a diameter of about {0} km).',
+  'この条件では、広くしても地震になりにくく、ゆっくりすべりか安定すべりになります。': 'With these values, even a wide asperity is unlikely to produce earthquakes. It slips slowly or creeps.', '#pre': 'Sample layouts', '#q': 'Quantity to change', '#val': 'Value', '#size': 'Brush radius', '#fill': 'Fill the whole fault', '#undo': 'Undo',
+  '#amp': 'Random variation', '#len': 'Pattern scale', '#dice': 'New random pattern', '#more': 'Springs and loading', '#vpl': 'Plate rate', '#H': 'Layer thickness H', '#eta': 'Radiation damping', '#moreN': 'Changing H restarts the run. Radiation damping is given relative to μ/2Vs.',
   '#wT': 'Slip rate through time', '#wN': 'Same horizontal position as above. Older toward the bottom; circles mark hypocenters', '#wA': 'Slip rate with position along strike on the horizontal axis and computation progress on the vertical axis', '#cT': 'Earthquakes', '#cA': 'Mw against time in years', '#gT': 'Frequency–magnitude', '#gN': 'Number at or above Mw', '#gA': 'Cumulative number against Mw',
   '法線応力 σ': 'Normal stress σ', '臨界すべり量 Dc': 'Characteristic slip distance Dc', '法線応力': 'σ', '{0}の分布': '{0}',
   '負(赤紫)は速度弱化で、固着して地震を起こします。正(青緑)は速度強化で、安定してすべります。すべり速度の図の白い線は、その境目です。': 'Negative values (magenta) are velocity-weakening: the fault locks and produces earthquakes. Positive values (teal) are velocity-strengthening: it creeps stably. The white line on the slip-rate map marks the boundary.',
@@ -58,6 +68,7 @@ en: {
   '#art': `<section><h2>What to look for</h2>
 <ul><li><b>Mixed sizes</b>: the two large locked patches rupture together in the first earthquake. After that, the right one ruptures every 15–18 years, and the left one follows 2–5 years later.</li>
 <li><b>Two</b>: after the first earthquake, the patches rupture separately, 2–11 years apart. If you paint a bridge between them with a−b = −0.010, they rupture together every time, at about Mw 7.4.</li>
+<li><b>Asperity size</b>: choose “One” and change “Size of all”. At 40%, Mw 6.1 earthquakes repeat every 7 years; at 100%, Mw 7.3 about every 23 years; at 130%, Mw 7.5 about every 25 years. At 35% the patch slips slowly and at 30% it creeps, with no earthquakes. With “Two” at 140%, the patches merge and rupture together every time.</li>
 <li><b>Repeaters</b>: the two small patches on the right, surrounded by creep, produce earthquakes of about Mw 6.0 every 5–6 years. The interval becomes slightly shorter after a large earthquake.</li>
 <li><b>Band</b>: because normal stress varies, some ruptures break the whole band and others stop partway.</li>
 <li><b>Random</b>: a−b is distributed randomly. Use “New random pattern” to try another one.</li></ul></section>
@@ -76,6 +87,7 @@ en: {
 <tr><td>Slip per event and peak slip rate, same case</td><td>9.38 m, 1.55 m/s</td><td>9.40 m, 1.55 m/s (as above)</td></tr>
 <tr><td>First earthquake with one locked patch</td><td>2.64 yr, Mw 7.47</td><td>2.64 yr, Mw 7.48 (250 m blocks)<br>2.64 yr, Mw 7.46 (time step roughly halved)</td></tr>
 </tbody></table></div>
+<p>The minimum size shown for earthquakes is the critical wavelength from linear stability, λ = 2π/√{[σ(b−a)/D<sub>c</sub> − k<sub>p</sub>]/μH}, multiplied by 0.65 + 0.335 b/(b−a). The factor was chosen to match runs with different asperity sizes, taking a peak slip rate of 1 cm/s as the threshold for an earthquake. It agrees with the runs to within 20% for a−b between −0.010 and −0.004, and is too large closer to 0. It does not account for merged asperities or random variation.</p>
 <p>On a heterogeneous fault, small differences grow with every earthquake. Even with one locked patch, the time of the second earthquake ranged from 23 to 29 years depending on block size and time step. Look at the tendencies in magnitude and recurrence, not at the timing or order of individual events.</p></section>
 <section><h2>Limits</h2>
 <ul><li>Force is passed directly only to neighboring blocks. Stress changes carried over long distances through the surrounding elastic medium are not included.</li>

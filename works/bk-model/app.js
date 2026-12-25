@@ -31,7 +31,7 @@ const Q = {
 const qName = { ab: tx('a−b'), sig: tx('法線応力 σ'), dc: tx('臨界すべり量 Dc') };
 const qNote = { ab: tx('負(赤紫)は速度弱化で、固着して地震を起こします。正(青緑)は速度強化で、安定してすべります。すべり速度の図の白い線は、その境目です。'),
   sig: tx('大きいところほど強く固着し、応力降下量も大きくなります。'), dc: tx('小さいところほど、小さな核から地震が始まります。大きいところは、破壊の広がりを妨げます。') };
-for (const k in Q) Object.assign(Q[k], { base: new Float32Array(NX * NY), now: new Float32Array(NX * NY), amp: 0, len: 16, seed: 1, rnd: null });
+for (const k in Q) Object.assign(Q[k], { base: new Float32Array(NX * NY), over: new Float32Array(NX * NY), cover: new Float32Array(NX * NY), bg: 0, now: new Float32Array(NX * NY), amp: 0, len: 16, seed: 1, rnd: null });
 let cur = 'ab', line = null, stale = true, undo = [];
 
 const random = s => () => (s = s * 48271 % 2147483647) / 2147483647;
@@ -56,7 +56,7 @@ function apply() {                         // 塗った値とばらつきから�
     if (ab.now[n] < 0) { const r = kc * d / b; if (r < low) low = r; } }
   low = low < 1e8 ? Math.sqrt(low) : 0; const e = $('res'); e.className = low && low < 2.5 ? 'warn' : '';
   e.textContent = !low ? tx('速度弱化の領域がないので、地震は起きません。') : tx(low < 2.5 ? '破壊の先端に並ぶブロックは、最少で{0}個です。3個を大きく下回ると、破壊が滑らかに広がらず、結果が正しくなくなります。Dcを大きくするか、σを小さくしてください。' : '破壊の先端に並ぶブロックは、最少で{0}個です(目安は3個以上)。', low.toFixed(1));
-  line = border(ab.now); stale = true;
+  line = border(ab.now); stale = true; spotUi();
 }
 function border(z) {                       // a−b = 0 の線
   const p = new Path2D(), t = (a, b) => a / (a - b);
@@ -66,22 +66,31 @@ function border(z) {                       // a−b = 0 の線
     for (let k = 0; k + 1 < q.length; k += 2) { p.moveTo(q[k][0] + .5, q[k][1] + .5); p.lineTo(q[k + 1][0] + .5, q[k + 1][1] + .5); } }
   return p;
 }
-const patches = (list, vw = -.01) => (x, y) => { let w = 0; for (const [cx, cy, rx, ry] of list) w = Math.max(w, 1 / (1 + Math.exp((Math.hypot((x - cx) / rx, (y - cy) / ry) - 1) * Math.min(rx, ry) / 1.5))); return .01 + (vw - .01) * w; };
-const PRE = [
-  [tx('大小いろいろ'), { ab: patches([[30, 34, 20, 18], [80, 36, 24, 20], [112, 20, 10, 9], [60, 12, 7, 6], [56, 54, 6, 5], [116, 48, 7, 7], [10, 10, 5, 5]]), dc: 8 }],
-  [tx('1つ'), { ab: patches([[58, 32, 36, 20]]), dc: 10 }],
-  [tx('2つ並べる'), { ab: patches([[35, 32, 23, 18], [92, 32, 23, 18]]), dc: 10 }],
-  [tx('繰り返し地震'), { ab: patches([[42, 32, 32, 21], [90, 22, 8, 8], [108, 44, 8, 8]]), dc: 6 }],
-  [tx('帯'), { ab: patches([[64, 32, 1e4, 23]]), dc: 14, sigAmp: .5, sigLen: 20 }],
-  [tx('ランダム'), { ab: () => -.003, dc: 8, abAmp: .6, abLen: 24 }],
-];
-let preset = 0;
-function load(n) {
-  preset = n; const d = PRE[n][1];
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i; Q.ab.base[k] = d.ab((i + .5) * KM, (j + .5) * KM); Q.sig.base[k] = 50; Q.dc.base[k] = d.dc; }
-  for (const k in Q) Object.assign(Q[k], { amp: d[k + 'Amp'] || 0, len: d[k + 'Len'] || 16, seed: 1, rnd: null });
-  undo = []; [...$('pre').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); pick(cur); reset();
+// アスペリティは楕円 {x, y: 中心, a, b: 半径(km), v: a−b の値}。その上に、指で塗った分(over と、どれだけ覆うかの cover)を重ねる
+let spots = [], pickd = -1, mode = 'spot', preset = 0;
+function compose(k) {
+  const q = Q[k];
+  for (let j = 0, n = 0; j < NY; j++) for (let i = 0; i < NX; i++, n++) { let v = q.bg;
+    if (k === 'ab') { const x = (i + .5) * KM, y = (j + .5) * KM; let m = 0, p = 0, r = 0; for (const s of spots) { const e = (Math.hypot((x - s.x) / s.a, (y - s.y) / s.b) - 1) * Math.min(s.a, s.b) / 1.5, w = e > 12 ? 0 : 1 / (1 + Math.exp(e)); const h = w ** 6; p += h; r += h * s.v; if (w > m) m = w; } if (p) v += (r / p - v) * m; }
+    const c = q.cover[n]; q.base[n] = c ? v + (q.over[n] - v) * c : v; }
 }
+const at3 = l => l.map(([x, y, a, b]) => ({ x, y, a, b, v: -.01 }));
+const PRE = [
+  [tx('大小いろいろ'), { spots: at3([[80, 36, 24, 20], [30, 34, 20, 18], [112, 20, 10, 9], [60, 12, 7, 6], [56, 54, 6, 5], [116, 48, 7, 7], [10, 10, 5, 5]]), dc: 8 }],
+  [tx('1つ'), { spots: at3([[58, 32, 36, 20]]), dc: 10 }],
+  [tx('2つ並べる'), { spots: at3([[35, 32, 23, 18], [92, 32, 23, 18]]), dc: 10 }],
+  [tx('繰り返し地震'), { spots: at3([[108, 44, 8, 8], [90, 22, 8, 8], [42, 32, 32, 21]]), dc: 6 }],
+  [tx('帯'), { spots: at3([[64, 32, 1e4, 23]]), dc: 14, sigAmp: .5, sigLen: 20 }],
+  [tx('ランダム'), { spots: [], ab: -.003, dc: 8, abAmp: .6, abLen: 24 }],
+];
+function load(n) {
+  preset = n; const d = PRE[n][1]; spots = d.spots.map(s => ({ ...s })); pickd = spots.length ? 0 : -1; Q.ab.bg = d.ab ?? .01; Q.sig.bg = 50; Q.dc.bg = d.dc;
+  for (const k in Q) { Object.assign(Q[k], { amp: d[k + 'Amp'] || 0, len: d[k + 'Len'] || 16, seed: 1, rnd: null }); Q[k].cover.fill(0); compose(k); }
+  undo = []; $('undo').disabled = $('undo2').disabled = true; $('all').value = 100; [...$('pre').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); pick(cur); reset();
+}
+// 地震になる大きさの目安(円形のときの直径)。理論上の不安定になる波長 λ に、このモデルの計算で調べた倍率をかける(a−b = −0.012 で約1.1倍、−0.004 で約2倍)
+function limit(s) { const i = clamp(s.x / KM | 0, 0, NX - 1), j = clamp(s.y / KM | 0, 0, NY - 1), n = j * NX + i, H = +$('H').value * 1000, k = (Q.sig.now[n] * -s.v / (Q.dc.now[n] / 1000) - MU / H) / (MU * H); return k > 0 ? (.65 + .335 * B / -s.v) * 2 * Math.PI / Math.sqrt(k) / 1000 : Infinity; }
+const round = s => Math.SQRT2 / Math.hypot(1 / (2 * s.a), 1 / (2 * s.b));      // 楕円を、同じ条件になる円の直径に直す
 
 // ---------- 計算のはじまりと、地震の記録 ----------
 let quakes = [], hot = null, rows = 0, marks = [], lastTen = 0, last = 0;
@@ -141,6 +150,16 @@ function field() {
   for (let n = 0; n < q.now.length; n++) fs.px[n] = lut[clamp((q.now[n] - q.min) * g, 0, 1023) | 0];
   fs.x.putImageData(fs.im, 0, 0); const [x, w, h] = fit($('f')); stale = false; x.drawImage(fs.c, 0, 0, w, h);
   x.scale(w / NX, h / NY); x.lineWidth = NX / w; x.strokeStyle = dark.matches ? 'rgba(255,255,255,.55)' : 'rgba(20,26,34,.55)'; if (line) x.stroke(line);
+  const s = cur === 'ab' && mode === 'spot' && spots[pickd]; if (!s) return;      // 選んだアスペリティの輪郭と取っ手
+  x.setTransform(1, 0, 0, 1, 0, 0); fit($('f')); stale = false; const u = w / (NX * KM), ink = dark.matches ? '#fff' : '#14191f', back = dark.matches ? '#14191f' : '#fff';
+  x.lineWidth = 2; x.strokeStyle = ink; x.beginPath(); x.ellipse(s.x * u, s.y * u, s.a * u, s.b * u, 0, 0, 7); x.stroke();
+  for (const [p, q] of Object.values(grips(s))) { x.beginPath(); x.moveTo(s.x * u + (q === s.y ? Math.sign(p - s.x) * Math.min(s.a * u, Math.abs(p - s.x) * u) : 0), s.y * u + (p === s.x ? Math.sign(q - s.y) * Math.min(s.b * u, Math.abs(q - s.y) * u) : 0)); x.lineTo(p * u, q * u); x.stroke(); x.beginPath(); x.arc(p * u, q * u, 8, 0, 7); x.fillStyle = back; x.fill(); x.stroke(); }
+  x.font = `600 13px ${FONT}`; x.textAlign = 'center'; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = back; const t = wide(s) + '×' + Math.round(2 * s.b) + ' km', tx0 = clamp(s.x * u, 40, w - 40), ty = clamp(s.y * u + 4 + (s.a * u < 52 ? (s.y + Math.max(s.b, 30 / u)) * u + 28 > h ? -Math.max(s.b * u, 30) - 18 : Math.max(s.b * u, 30) + 24 : 0), 14, h - 6);
+  x.globalAlpha = .8; x.strokeText(t, tx0, ty); x.globalAlpha = 1; x.fillStyle = ink; x.fillText(t, tx0, ty);
+}
+const wide = s => 2 * s.a > NX * KM ? tx('端まで') : Math.round(2 * s.a);
+function grips(s) {                        // 取っ手の位置(km)。小さいときは外に離し、図の外に出るときは、反対側か端に置く
+  const X = NX * KM - 2.5, Z = NY * KM - 2.5, far = 30 / $('f').clientWidth * NX * KM, o = (c, r, hi) => (r = Math.max(r, far), c + r <= hi ? c + r : c - r >= 2.5 ? c - r : c > hi / 2 && r < hi ? 2.5 : hi); return { a: [o(s.x, s.a, X), s.y], b: [s.x, o(s.y, s.b, Z)] };
 }
 function graphs() {
   const ink = getComputedStyle(document.body).color, sub = getComputedStyle($('cn')).color, top = quakes.at(-1), end = Math.max(50, P[T] / YR), t0 = Math.max(0, end - 200);
@@ -181,10 +200,24 @@ function pick(k) {
   cur = k; const q = Q[k]; $('fT').textContent = tx('{0}の分布', qName[k]); $('qn').textContent = qNote[k];
   Object.assign($('val'), { min: q.min, max: q.max, step: q.step }); $('val').value = q.val; $('valo').textContent = q.show(q.val);
   $('amp').value = q.amp; $('ampo').textContent = Math.round(q.amp * 100) + '%'; $('len').value = q.len; $('leno').textContent = q.len + ' km';
-  $('fbar').style.background = css(q.col()); ticks($('ftick'), [0, .5, 1].map(u => [u, q.show(+(q.min + (q.max - q.min) * u).toFixed(3)) + (k !== 'ab' ? '' : u === 0 ? tx(' 固着') : u === 1 ? tx(' 安定すべり') : '')])); stale = true; if (!playing) draw();
+  $('fbar').style.background = css(q.col()); spotUi(); ticks($('ftick'), [0, .5, 1].map(u => [u, q.show(+(q.min + (q.max - q.min) * u).toFixed(3)) + (k !== 'ab' ? '' : u === 0 ? tx(' 固着') : u === 1 ? tx(' 安定すべり') : '')])); stale = true; if (!playing) draw();
 }
-function keep() { undo.push([cur, Q[cur].base.slice(), Q[cur].amp]); if (undo.length > 12) undo.shift(); $('undo').disabled = false; }
+function keep() { const q = Q[cur]; undo.push([cur, q.over.slice(), q.cover.slice(), q.bg, q.amp, spots.map(s => ({ ...s })), pickd, $('all').value]); if (undo.length > 12) undo.shift(); $('undo').disabled = $('undo2').disabled = false; }
+function back() {
+  const [k, o, c, bg, amp, l, p, all] = undo.pop(); Object.assign(Q[k], { over: o, cover: c, bg, amp }); spots = l; pickd = p; $('all').value = all; $('undo').disabled = $('undo2').disabled = !undo.length;
+  if (k !== cur) [...$('qs').children][Object.keys(Q).indexOf(k)].click(); else pick(k); compose(k); apply();
+}
+function spotUi() {                        // アスペリティのつまみを、いまの値に合わせる
+  const on = cur === 'ab', s = on && mode === 'spot' && spots[pickd]; $('kind').hidden = !on; $('spot').hidden = !(on && mode === 'spot'); $('brush').hidden = on && mode === 'spot';
+  $('fN').textContent = $('spot').hidden ? tx('なぞると書きかわります。計算は続きます') : tx('押して選び、丸を引くと大きさが変わります');
+  $('all').disabled = !spots.length; $('allo').textContent = spots.length ? $('all').value + '%' : '–'; for (const e of ['la', 'lb', 'lv', 'del']) $(e).disabled = !s;
+  if (!s) { for (const e of ['lao', 'lbo', 'lvo']) $(e).textContent = '–'; $('tip').textContent = spots.length ? tx('図のアスペリティを押すと選べます。') : tx('アスペリティはありません。「追加」で置けます。'); $('tip').className = ''; return; }
+  $('la').value = 2 * s.a; $('lao').textContent = wide(s) + (2 * s.a > NX * KM ? '' : ' km'); $('lb').value = 2 * s.b; $('lbo').textContent = Math.round(2 * s.b) + ' km'; $('lv').value = s.v; $('lvo').textContent = Q.ab.show(+s.v.toFixed(3));
+  const m = limit(s), small = round(s) < m; $('tip').className = small ? 'warn' : '';
+  $('tip').textContent = m > 80 ? tx('この条件では、広くしても地震になりにくく、ゆっくりすべりか安定すべりになります。') : tx(small ? '地震になる目安(円形で直径{0} km以上)より小さく、ゆっくりすべりか安定すべりになりやすい大きさです。' : '地震になる目安(円形で直径{0} km以上)を超えています。', Math.round(m));
+}
 function setup() {
+  let wait = 0; const later = () => { if (!wait) wait = requestAnimationFrame(() => { wait = 0; apply(); if (!playing) draw(); }); };
   $('bar').style.background = css(VC); vTicks();
   seg($('spd'), SPEED.map(s => s[0]), spd, i => spd = i); const ks = Object.keys(Q); seg($('qs'), [tx('a−b'), tx('法線応力'), tx('Dc')], 0, i => pick(ks[i]));
   $('pre').replaceChildren(...PRE.map(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => load(i); return b; }));
@@ -193,8 +226,18 @@ function setup() {
   $('view').onclick = () => { stress = !stress; $('view').setAttribute('aria-pressed', stress); $('vT').textContent = stress ? tx('せん断応力(定常すべりとの差)') : tx('すべり速度'); $('bar').style.background = css(stress ? TC : VC); vTicks(); draw(); };
   $('val').oninput = e => { Q[cur].val = +e.target.value; $('valo').textContent = Q[cur].show(Q[cur].val); };
   const so = () => $('sizeo').textContent = $('size').value + ' km'; $('size').oninput = so; so();
-  $('fill').onclick = () => { keep(); Q[cur].base.fill(Q[cur].val); apply(); };
-  $('undo').onclick = () => { const [k, b, a] = undo.pop(); Q[k].base = b; Q[k].amp = a; $('undo').disabled = !undo.length; [...$('qs').children][ks.indexOf(k)].click(); apply(); };
+  $('fill').onclick = () => { keep(); const q = Q[cur]; q.bg = q.val; q.cover.fill(0); if (cur === 'ab') { spots = []; pickd = -1; } compose(cur); apply(); };
+  $('wipe').onclick = () => { keep(); Q[cur].cover.fill(0); compose(cur); apply(); };
+  $('undo').onclick = $('undo2').onclick = back;
+  // アスペリティ: まとめて拡大縮小、1つずつの大きさ、追加、消す
+  seg($('kind'), [tx('大きさと位置'), tx('塗る')], 0, i => { mode = i ? 'paint' : 'spot'; stale = true; spotUi(); if (!playing) draw(); });
+  const slide = (id, f) => { let on = false; $(id).addEventListener('input', e => { if (!on) { keep(); on = true; } f(+e.target.value); compose('ab'); later(); }); $(id).addEventListener('change', () => on = false); };
+  let whole = 100; $('all').addEventListener('pointerdown', () => whole = +$('all').value); $('all').addEventListener('keydown', () => whole = +$('all').value);
+  slide('all', v => { const r = v / whole; whole = v; for (const s of spots) { s.a *= r; s.b *= r; } });
+  slide('la', v => spots[pickd].a = v / 2); slide('lb', v => spots[pickd].b = v / 2); slide('lv', v => spots[pickd].v = v);
+  $('add').onclick = () => { keep(); let best = -1, p = [64, 32]; for (let y = 10; y <= 54; y += 4) for (let x = 12; x <= 116; x += 4) { let d = Math.min(x, 128 - x, y, 64 - y) + 4; for (const s of spots) { const r = Math.hypot((x - s.x) / s.a, (y - s.y) / s.b); d = Math.min(d, (r - 1) * Math.min(s.a, s.b)); } if (d > best) { best = d; p = [x, y]; } }
+    const r = clamp(best - 1, 5, 12); spots.push({ x: p[0], y: p[1], a: r, b: r, v: -.01 }); pickd = spots.length - 1; compose('ab'); apply(); if (!playing) draw(); };
+  $('del').onclick = () => { keep(); spots.splice(pickd, 1); pickd = Math.min(pickd, spots.length - 1); compose('ab'); apply(); if (!playing) draw(); };
   $('amp').oninput = e => { const q = Q[cur]; q.amp = +e.target.value; $('ampo').textContent = Math.round(q.amp * 100) + '%'; apply(); };
   $('len').oninput = e => { const q = Q[cur]; q.len = +e.target.value; q.rnd = null; $('leno').textContent = q.len + ' km'; apply(); };
   $('dice').onclick = () => { const q = Q[cur]; q.seed = q.seed * 31 % 9973 + 1; q.rnd = null; if (!q.amp) { q.amp = .4; pick(cur); } apply(); };
@@ -204,14 +247,27 @@ function setup() {
   $('v').onclick = e => { const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; pokes.push({ x, y, a: 0 });
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const d = ((i + .5 - x * NX) ** 2 + (j + .5 - y * NY) ** 2) * KM * KM; if (d < 400) F[6][j * W + i] += 5 * Math.exp(-d / 50); } };
   // 塗る
-  const f = $('f'); let brush = null, wait = 0;
+  const f = $('f'); let brush = null;
   const dab = (x, y) => { const { from, mask, q } = brush, R = +$('size').value / KM, a = Math.max(0, x - R | 0), b = Math.min(NX, x + R + 1 | 0), c = Math.max(0, y - R | 0), d = Math.min(NY, y + R + 1 | 0);
-    for (let j = c; j < d; j++) for (let i = a; i < b; i++) { const r = Math.hypot(i + .5 - x, j + .5 - y) / R; if (r >= 1) continue; const k = j * NX + i, w = r < .55 ? 1 : 1 - ((r - .55) / .45) ** 2 * (3 - 2 * (r - .55) / .45); if (w > mask[k]) { mask[k] = w; q.base[k] = from[k] + (q.val - from[k]) * w; } } };
+    for (let j = c; j < d; j++) for (let i = a; i < b; i++) { const r = Math.hypot(i + .5 - x, j + .5 - y) / R; if (r >= 1) continue; const k = j * NX + i, w = r < .55 ? 1 : 1 - ((r - .55) / .45) ** 2 * (3 - 2 * (r - .55) / .45); if (w > mask[k]) { mask[k] = w; const c0 = from.cover[k], c1 = c0 + w - c0 * w; q.cover[k] = c1; q.over[k] = (from.over[k] * c0 * (1 - w) + q.val * w) / c1; q.base[k] = from.base[k] + (q.val - from.base[k]) * w; } } };
   const pos = e => { const r = f.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * NX, (e.clientY - r.top) / r.height * NY]; };
-  const later = () => { if (!wait) wait = requestAnimationFrame(() => { wait = 0; apply(); if (!playing) draw(); }); };
-  f.onpointerdown = e => { f.setPointerCapture(e.pointerId); keep(); const p = pos(e); brush = { from: Q[cur].base.slice(), mask: new Float32Array(NX * NY), q: Q[cur], p }; dab(...p); later(); };
-  f.onpointermove = e => { if (!brush) return; const [x, y] = pos(e), [a, b] = brush.p, n = Math.max(1, Math.ceil(Math.hypot(x - a, y - b) / 3)); for (let i = 1; i <= n; i++) dab(a + (x - a) * i / n, b + (y - b) * i / n); brush.p = [x, y]; later(); };
-  f.onpointerup = f.onpointercancel = () => brush = null;
+  let drag = null;                           // アスペリティを動かしているとき: 何を(a, b, move)、どこから
+  f.onpointerdown = e => {
+    f.setPointerCapture(e.pointerId); const p = pos(e), q = Q[cur];
+    if (cur === 'ab' && mode === 'spot') {
+      const x = p[0] * KM, y = p[1] * KM, near = 22 / f.clientWidth * NX * KM, s = spots[pickd], g = s && grips(s), hit = g && Object.entries(g).map(([k, [u, v]]) => [k, Math.hypot(u - x, v - y)]).sort((m, n) => m[1] - n[1])[0];
+      if (hit && hit[1] < near) drag = { what: hit[0], x, y, r: Math.min(s[hit[0]], hit[0] === 'a' ? 64 : 32), way: hit[0] === 'a' ? Math.sign(g.a[0] - s.x) : Math.sign(g.b[1] - s.y) };
+      else { const r = spots.map((s, i) => [i, Math.hypot((x - s.x) / Math.max(s.a, near), (y - s.y) / Math.max(s.b, near)), s.a * s.b]).filter(v => v[1] < 1.05).sort((m, n) => m[2] - n[2])[0]; pickd = r ? r[0] : -1; drag = r ? { what: 'move', x, y } : null; }
+      stale = true; spotUi(); if (!playing) draw(); return;
+    }
+    keep(); brush = { from: { base: q.base.slice(), over: q.over.slice(), cover: q.cover.slice() }, mask: new Float32Array(NX * NY), q, p }; dab(...p); later();
+  };
+  f.onpointermove = e => {
+    if (drag) { const [u, v] = pos(e), x = u * KM, y = v * KM, s = spots[drag.what && pickd]; if (!drag.moved) { if (Math.hypot(x - drag.x, y - drag.y) < .8) return; keep(); drag.moved = true; }
+      if (drag.what === 'a') s.a = clamp(drag.r + (x - drag.x) * drag.way, 2, 64); else if (drag.what === 'b') s.b = clamp(drag.r + (y - drag.y) * drag.way, 2, 32); else { s.x = clamp(s.x + x - drag.x, 0, NX * KM); s.y = clamp(s.y + y - drag.y, 0, NY * KM); drag.x = x; drag.y = y; }
+      compose('ab'); later(); return; }
+    if (!brush) return; const [x, y] = pos(e), [a, b] = brush.p, n = Math.max(1, Math.ceil(Math.hypot(x - a, y - b) / 3)); for (let i = 1; i <= n; i++) dab(a + (x - a) * i / n, b + (y - b) * i / n); brush.p = [x, y]; later(); };
+  f.onpointerup = f.onpointercancel = () => brush = drag = null;
   new IntersectionObserver(s => seen = s.at(-1).isIntersecting).observe($('lab'));
   addEventListener('resize', () => { stale = true; draw(); graphs(); }); dark.addEventListener('change', () => { pick(cur); graphs(); });
 }

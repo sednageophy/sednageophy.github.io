@@ -209,7 +209,7 @@ function markdown(text, src) {
       return !u ? `<p class="bad">${esc(m[2])} が見つかりません</p>` : `<figure>${VIDEO.test(m[2]) ? `<video src="${esc(u)}" controls playsinline></video>` : `<img src="${esc(u)}" alt="">`}${cap}</figure>`;
     }
     if ((m = lines[0].match(/^(#{1,4})\s+(.+)/))) { const n = Math.max(2, m[1].length); return `<h${n}>${inline(m[2])}</h${n}>` + (lines.length > 1 ? markdown(lines.slice(1).join('\n'), src) : ''); }
-    if (lines.every(x => /^\s*[-*]\s/.test(x))) return '<ul>' + lines.map(x => `<li>${inline(x.replace(/^\s*[-*]\s+/, ''))}</li>`).join('') + '</ul>';
-    return b.trim() ? `<p>${inline(b)}</p>` : '';
+    if (/^\s*[-*]\s/.test(lines[0])) return '<ul>' + b.split(/\n(?=\s*[-*]\s)/).map(i => `<li>${i.replace(/^\s*[-*]\s+/, '').split('\n').map(x => inline(x.trim())).join('<br>')}</li>`).join('') + '</ul>';
+    return b.trim() ? b.split(/\n(?=\u3000)/).map(x => `<p>${inline(x)}</p>`).join('\n') : '';
   }).join('\n');
 }

@@ -18,6 +18,9 @@ body {
   font: 400 16px/1.85 "IBM Plex Sans JP", "Hiragino Sans", "Noto Sans JP", sans-serif;
   overflow-wrap: anywhere; line-break: strict;
 }
+/* 日本語フォントの「°」は全角の幅なので、英語のページでは端末にある欧文フォントのものを使う */
+@font-face { font-family: Degree; src: local("Helvetica Neue"), local("Arial"), local("Roboto"), local("Liberation Sans"); unicode-range: U+B0; }
+html[lang=en] body { font-family: Degree, "IBM Plex Sans JP", "Hiragino Sans", "Noto Sans JP", sans-serif; }
 h1, h2, h3, h4 { font-family: var(--display); font-weight: 800; line-height: 1.35; margin: 0; text-wrap: balance; word-break: auto-phrase; }
 p { margin: 0; }
 a { color: var(--link); text-underline-offset: .2em; }

@@ -183,11 +183,11 @@ def markdown(text, where, base="", name="text.md"):
             out.append(f"<h{level}>{inline(m[2])}</h{level}>")
             if len(lines) > 1:
                 out.append(markdown("\n".join(lines[1:]), where, base, name))
-        elif all(re.match(r"\s*[-*]\s", x) for x in lines):
-            items = [inline(re.sub(r"^\s*[-*]\s+", "", x)) for x in lines]
-            out.append("<ul>" + "".join(f"<li>{x}</li>" for x in items) + "</ul>")
-        else:
-            out.append("<p>" + inline("\n".join(lines)) + "</p>")
+        elif re.match(r"\s*[-*]\s", lines[0]):                        # 「- 」のない行は、前の項目の続き(改行して出す)
+            items = re.split(r"\n(?=\s*[-*]\s)", block)
+            out.append("<ul>" + "".join("<li>" + "<br>".join(inline(x.strip()) for x in re.sub(r"^\s*[-*]\s+", "", i).split("\n")) + "</li>" for i in items) + "</ul>")
+        else:                                                         # 全角の空白で始まる行は、字下げした新しい段落
+            out += ["<p>" + inline(x) + "</p>" for x in re.split(r"\n(?=\u3000)", block)]
     return "\n".join(out)
 
 

@@ -29,6 +29,7 @@ plain: {
       <li>もとの地震の場所と、波が届いた時刻は、気象庁の記録（暫定の値）です。気象庁が文部科学省と協力して、防災科学技術研究所や大学などの観測データも使ってまとめています。時刻の記録は、防災科学技術研究所の Hi-net から入手しました。</li>
       <li>正しく比べられるのは、地震どうしの位置関係です。全体が同じ向きに少しずれている可能性は、残っています。</li>
       <li>地震の大きさは、気象庁の値です。</li>
+      <li>11 月 19 日の M5.7 は、<a href="../../plain/works/amakusa-m57-2026/">天草・芦北地方の地震（M5.7）</a>にまとめています。</li>
       <li>計算に使った方法: Waldhauser &amp; Ellsworth (2000) <a href="https://doi.org/10.1785/0120000006">doi:10.1785/0120000006</a></li>
     </ul>`,
   "深さ誤差 < 0.6 km": "深さの誤差 0.6 km より小さい",
@@ -64,6 +65,7 @@ en: {
       <li>Initial hypocenters and picks are from the JMA unified catalog (preliminary), processed by JMA in cooperation with MEXT using data from NIED, universities, and other institutions. The picks were obtained through NIED Hi-net.</li>
       <li>Only the relative positions of the earthquakes are meaningful. The absolute position of the whole set comes from the original JMA hypocenters.</li>
       <li>Magnitudes are JMA values.</li>
+      <li>The M5.7 of November 19 is covered in <a href="../../en/works/amakusa-m57-2026/">The M5.7 earthquake in Amakusa-Ashikita, Kumamoto</a>.</li>
       <li>HypoDD: Waldhauser &amp; Ellsworth (2000), Bulletin of the Seismological Society of America, 90, 1353–1368. <a href="https://doi.org/10.1785/0120000006">doi:10.1785/0120000006</a></li>
     </ul>`,
   "深さ誤差 < 0.6 km": "Depth error < 0.6 km", "断面 s {0}（±{1} km） ": "Section s {0} (±{1} km) ",

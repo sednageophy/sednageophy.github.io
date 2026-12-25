@@ -4,13 +4,13 @@ On the night of December 18, 2026 (Japan time), an Mw 7.1 earthquake struck off 
 
 From records around the world, I extracted how slip on the fault evolved with time, as apparent moment rate functions (AMRFs).
 
-![AMRFs from P waves (blue, left) and SH waves (orange, right). Each trace is one station, ordered by azimuth. The top panels show the median over all stations](amrf.jpg)
+![AMRFs from P waves (blue, left) and SH waves (orange, right). Each trace is one station, ordered by azimuth. The top panels show the median over all stations](amrf.jpg "大")
 
 Both the 42 P-wave stations and the 38 SH-wave stations show a single main pulse. In the median, it ends after about 15 seconds.
 
-![Observed waveforms (black) and waveforms made from the median P-wave AMRF (blue). Dashed lines use the AMRF of that station alone. VR measures the fit: the first value uses the median AMRF, the second the station's own](fit.jpg)
+![Top: fit (VR), amplitude ratio, and best time shift for waveforms made from the median P-wave AMRF, plotted against station azimuth. Bottom: observed waveforms (black) and waveforms made from the median P-wave AMRF (blue). Dashed lines use the AMRF of that station alone. The first VR value uses the median AMRF, the second the station's own](fit.jpg "大")
 
-A single average AMRF roughly explains the waveforms at many stations. Some, such as COR at the upper left, do not fit well.
+A single average AMRF roughly explains the waveforms at many stations. Some, such as COR in the upper row, do not fit well.
 
 ## How deep was it?
 

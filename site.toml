@@ -1,5 +1,6 @@
 # サイト全体の設定。ここを直して push すると、数分でサイトに反映されます。
 # 名前の後ろに _plain をつけた項目はやさしい日本語版、_en は英語版で使います。なければ日本語のものが出ます。
+# 編集ページ(/edit/)から保存すると、このファイルは書き直されます。
 
 name     = "sdn"
 headline = "玉石混交置き場"
@@ -31,35 +32,33 @@ Everything on this site is my own personal view and is not connected with any in
 #   text  見出しの下の説明(なくても可)
 #   order "old" と書くと、作品が古い順に並びます(書かなければ新しい順)
 [[sections]]
-name = "研究"
-id   = "research"
+name  = "研究"
+id    = "research"
 name_plain = "研究"
 name_en = "Research"
 
 [[sections]]
-name = "最近の解析"
-id   = "analysis"
+name  = "最近の解析"
+id    = "analysis"
 order = "old"
 name_plain = "最近調べたこと"
 name_en = "Recent analyses"
 
 [[sections]]
-name = "ツール"
-id   = "tools"
+name  = "インタラクティブツール"
+id    = "tools"
 name_plain = "さわって動かすもの"
 name_en = "Tools"
 
 [[sections]]
-name = "その他"
-id   = "misc"
+name  = "その他"
+id    = "misc"
 name_plain = "そのほか"
 name_en = "Other"
 
-# 自己紹介の横に並ぶ項目。載せるなら、行頭の # を外してください
-# [[facts]]
-# label = "所属"
-# text  = "○○大学 理学部"
+# 自己紹介の横に並ぶ項目。[[facts]] に label と text を書きます(なくても可)
 
+# 自己紹介の下のリンク
 [[links]]
 label = "X @kmn_terr"
 url   = "https://x.com/kmn_terr"

@@ -28,6 +28,16 @@ jobs:
           ref: main
           fetch-depth: 0            # 前の日本語と比べるため
           persist-credentials: false
+      # やさしい日本語の推敲に使うスキル。中身が勝手に変わらないように、確かめた版(v3.6.1)に固定する。なくても翻訳は動く
+      - if: env.READY == 'true'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: nanaism/yomiyasu
+          ref: c39bffbcac7461f8d93c4f7c0c379d691ad947bc
+          path: yomiyasu
+          sparse-checkout: skills/yomiyasu
+          persist-credentials: false
       - if: env.READY == 'true'
         uses: actions/setup-python@v5
         with:
@@ -40,6 +50,7 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          YOMIYASU_DIR: ${{ github.workspace }}/yomiyasu/skills/yomiyasu
         run: python tools/translate.py
       - if: env.READY == 'true'
         env:

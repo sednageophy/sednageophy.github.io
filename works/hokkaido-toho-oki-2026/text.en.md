@@ -2,7 +2,7 @@ On the night of December 18, 2026 (Japan time), an Mw 7.1 earthquake struck off 
 
 ## How long did the rupture last?
 
-From records around the world, I extracted how slip on the fault evolved with time, as apparent moment rate functions (AMRFs).
+Using teleseismic broadband waveforms collected from NSF NGF, I estimated apparent moment rate functions (AMRFs) for P and SH waves.
 
 ![AMRFs from P waves (blue, left) and SH waves (orange, right). Each trace is one station, ordered by azimuth. The top panels show the median over all stations](amrf.jpg "大")
 
@@ -10,7 +10,7 @@ Both the 42 P-wave stations and the 38 SH-wave stations show a single main pulse
 
 ![Top: fit (VR), amplitude ratio, and best time shift for waveforms made from the median P-wave AMRF, plotted against station azimuth. Bottom: observed waveforms (black) and waveforms made from the median P-wave AMRF (blue). Dashed lines use the AMRF of that station alone. The first VR value uses the median AMRF, the second the station's own](fit.jpg "大")
 
-A single average AMRF roughly explains the waveforms at many stations. Some, such as COR in the upper row, do not fit well.
+A single average AMRF roughly explains the waveforms at many stations.
 
 ## How deep was it?
 
@@ -18,17 +18,17 @@ After the P wave come pP and sP, which are reflected at the ground or sea surfac
 
 ![Darker means a better fit. The red dot is the best combination and the red outline its 95% range. The left dotted line is the top of the slab below the epicenter (45 km), and the right one is the USGS depth](depth-grid.jpg)
 
-The best fit is at a depth of 80 km and a duration of 14 seconds (mean correlation 0.74). That is about 35 km below the top of the slab, so this was an earthquake inside the subducted slab and not on the plate interface.
+The best fit is at a depth of 80 km and a duration of 14 seconds (mean correlation 0.74).
 
 ![Observed (black) and computed waveforms. Red, left: 80 km depth. Blue, right: the best case at 40 km depth](depth-waves.jpg)
 
 At a depth of 40 km, the pP and sP times do not match and the correlation drops to 0.29.
 
-A depth of 80 km also raises the question of whether structures formed on the original seafloor still matter after subduction. A fracture zone might well extend quite deep into the lithospheric mantle.
-
 ## Effect on the plate interface
 
 I estimated whether this earthquake brought the overlying plate interface closer to slip, using the static Coulomb stress change (ΔCFF).
+
+Following this earthquake, an Off the Coast of Hokkaido and Sanriku Subsequent Earthquake Advisory was issued. The likelihood of great intraslab earthquakes is rated high in this region, but I did not consider them in this analysis because it is difficult to define the fault planes that receive the stress.
 
 $$\Delta\mathrm{CFF} = \Delta\tau + \mu'\,\Delta\sigma_n$$
 
@@ -42,7 +42,7 @@ Here $\Delta\tau$ is the change in shear stress in the slip direction, $\Delta\s
 
 ### If the other nodal plane slipped
 
-At the time of the calculation, it did not seem settled which of the two nodal planes had slipped. I therefore also computed the case of the low-angle plane, which is perpendicular to the trench.
+I also computed the case of the low-angle plane, which is perpendicular to the trench.
 
 ![ΔCFF if the low-angle nodal plane slipped (effective friction coefficient 0.4). The green outline is the source fault](dcff-plane-b.png)
 
@@ -52,7 +52,7 @@ With either plane, ΔCFF is positive directly above the source. It is slightly s
 
 ### How far can this be trusted?
 
-The calculation simplifies the slip distribution, the underground structure, the friction law, and more, so please treat it only as a rough guide. Stress changed clearly only in a fairly small area, and it is not certain that the plate interface there is locked in the first place.
+The calculation simplifies the slip distribution, the underground structure, the friction law, and more, so please treat it only as a rough guide. Stress changed clearly only in a fairly small area, but slip on the plate interface there may have been slightly encouraged.
 
 ## Conditions of the calculations
 

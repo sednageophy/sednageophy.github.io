@@ -1,12 +1,10 @@
-Moderate earthquakes have continued near Choshi, Japan, since the summer of 2026: an M5.8 on June 26, an M5.2 on October 1, and an M5.5 on October 29. I looked for new occurrences of known repeating earthquakes nearby.
-
-Repeating earthquakes are events with nearly identical waveforms, produced when the same small patch of the plate interface slips again and again. When the surrounding interface slips slowly, the next event comes sooner. Repeaters are therefore a clue to slow slip that cannot be seen directly.
+Moderate earthquakes have continued near Choshi, Japan, since the summer of 2026, including an M5.8 on June 26, an M5.2 on October 1, and an M5.5 on October 29. Uchida & Matsuzawa (2013) detected several repeating earthquake sequences in this area. I looked for recent occurrences of these repeating earthquakes by cross-correlating Hi-net waveforms with them.
 
 ## Method
 
-- I selected candidate events since 2011 from the JMA unified catalog, using magnitude and other criteria.
+- I selected candidate events since 2011 from the JMA unified catalog, using magnitude and hypocenter location.
 - I compared their waveforms with those of the repeating earthquakes of Uchida & Matsuzawa (2013), using cross-correlation at 1–8 Hz on NIED Hi-net records.
-- Events with a correlation above 0.95 were taken as repeats of the same sequence.
+- Events with a correlation above 0.95 were taken as repeating earthquakes.
 
 ## Results
 
@@ -24,15 +22,15 @@ The recurrence intervals shortened after the 2011 Tohoku-oki earthquake and then
 
 ## Interpretation
 
-In its evaluation of the October activity, the Earthquake Research Committee also mentioned that the October 29 event may be related to slow slip, while noting that it is not yet clear whether slow slip is actually occurring ([news report, in Japanese](https://news.livedoor.com/topics/detail/32794289/)). A burst of repeaters in a short time can be explained by slow slip. Even so, three points remain a concern.
+In its evaluation of the October activity, the Earthquake Research Committee also mentioned that the October 29 event may be related to slow slip, while noting that it is not yet clear whether slow slip is actually occurring ([news report, in Japanese](https://news.livedoor.com/topics/detail/32794289/)). A burst of repeaters in a short time can be explained by slow slip. Even so, this analysis has some points of concern.
 
-- Several moderate earthquakes have occurred nearby. Coseismic loading from those events may simply have advanced the repeats.
-- Waveform cross-correlation seems somewhat less robust than methods based on coherence.
-- The events of sequence 1536 are very small, so treating them as repeats may not be appropriate.
+- Several moderate earthquakes have occurred nearby. Coseismic loading from those events may have had a large effect.
+- Uchida & Matsuzawa (2013) detected repeating earthquakes using coherence in the frequency domain. Simple cross-correlation may mistake an earthquake on a different patch nearby for a repeat, so it is somewhat less robust.
+- The events of sequence 1536 are small, so treating them as repeats may not be appropriate.
 
 ## Data and references
 
-- Hypocenters: JMA unified catalog, processed by JMA in cooperation with MEXT using data from NIED, universities, and other institutions.
+- Hypocenters: JMA unified catalog
 - Waveforms: NIED Hi-net. [doi:10.17598/NIED.0003](https://doi.org/10.17598/NIED.0003)
 - Focal mechanisms: NIED F-net. [doi:10.17598/NIED.0005](https://doi.org/10.17598/NIED.0005)
 - Uchida, N., Matsuzawa, T. (2013) Pre- and postseismic slow slip surrounding the 2011 Tohoku-oki earthquake rupture. Earth and Planetary Science Letters, 374, 81–91. [doi:10.1016/j.epsl.2013.05.021](https://doi.org/10.1016/j.epsl.2013.05.021)

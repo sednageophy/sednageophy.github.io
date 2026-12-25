@@ -1,5 +1,5 @@
 {
- "on": false,
+ "on": true,
  "items": {
   "works/amakusa-m57-2026": {
    "plain": {
@@ -16,25 +16,25 @@
   "works/choshi-repeaters": {
    "plain": {
     "title": "銚子付近の繰り返し地震",
-    "summary": "2026年の夏以降続いている銚子付近の地震活動について、1990〜2000年代の繰り返し地震と相関の高いイベントがないかを、Hi-net波形の相互相関から調べました。",
-    "text": "115831940a2c6e9f2bd14ae7da52ea7bd252025b"
+    "summary": "2026年の夏以降続いている銚子付近の地震活動について、Hi-net波形を解析し1990〜2000年代の繰り返し地震と相関の高いイベントを検出しました。",
+    "text": "c7c83bcbd8205fb76c8386baa87b70338ac25fbf"
    },
    "en": {
     "title": "銚子付近の繰り返し地震",
-    "summary": "2026年の夏以降続いている銚子付近の地震活動について、1990〜2000年代の繰り返し地震と相関の高いイベントがないかを、Hi-net波形の相互相関から調べました。",
-    "text": "115831940a2c6e9f2bd14ae7da52ea7bd252025b"
+    "summary": "2026年の夏以降続いている銚子付近の地震活動について、Hi-net波形を解析し1990〜2000年代の繰り返し地震と相関の高いイベントを検出しました。",
+    "text": "c7c83bcbd8205fb76c8386baa87b70338ac25fbf"
    }
   },
   "works/hokkaido-toho-oki-2026": {
    "plain": {
     "title": "2026/12/18 北海道東方沖の地震(Mw7.1)",
     "summary": "2026/12/18 北海道東方沖の地震(Mw7.1)",
-    "text": "ad299d8863e8205ec3f109ac1a581cf268d9893b"
+    "text": "7a46f211eb678a2809e82838515d23b4f760c8bc"
    },
    "en": {
     "title": "2026/12/18 北海道東方沖の地震(Mw7.1)",
     "summary": "2026/12/18 北海道東方沖の地震(Mw7.1)",
-    "text": "ad299d8863e8205ec3f109ac1a581cf268d9893b"
+    "text": "7a46f211eb678a2809e82838515d23b4f760c8bc"
    }
   },
   "works/ibaraki-oki-2026": {
@@ -77,7 +77,7 @@
     "about": "大学で地球物理学を学んでいます。\n当サイトの内容はすべて個人の見解であり、所属機関等とは一切関係がありません。",
     "sections.research.name": "研究",
     "sections.analysis.name": "最近の解析",
-    "sections.tools.name": "ツール",
+    "sections.tools.name": "インタラクティブツール",
     "sections.misc.name": "その他",
     "links.https://x.com/kmn_terr.label": "X @kmn_terr"
    },
@@ -86,7 +86,7 @@
     "about": "大学で地球物理学を学んでいます。\n当サイトの内容はすべて個人の見解であり、所属機関等とは一切関係がありません。",
     "sections.research.name": "研究",
     "sections.analysis.name": "最近の解析",
-    "sections.tools.name": "ツール",
+    "sections.tools.name": "インタラクティブツール",
     "sections.misc.name": "その他",
     "links.https://x.com/kmn_terr.label": "X @kmn_terr"
    }

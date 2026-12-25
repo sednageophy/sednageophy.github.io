@@ -48,7 +48,7 @@ name_en = "Recent analyses"
 name  = "インタラクティブツール"
 id    = "tools"
 name_plain = "さわって動かすもの"
-name_en = "Tools"
+name_en = "Interactive tools"
 
 [[sections]]
 name  = "その他"

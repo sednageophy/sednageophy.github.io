@@ -10,13 +10,17 @@ Repeating earthquakes are events with nearly identical waveforms, produced when 
 
 ## Results
 
-![Waveforms by sequence. Black: events from the 1990s and 2000s. Color: events in 2026. Labels give the date, magnitude, and correlation coefficient (CC)](waveforms.jpg)
+![Waveforms by sequence. Black: events from the 1990s and 2000s. Color: events in 2026. Labels give the date, magnitude, and correlation coefficient (CC)](waveforms.jpg "大")
 
 Five sequences (1532, 1534, 1536, 1537, and 1542) had events after June 2026. Three of them (1534, 1536, and 1542) had two or more within about five months.
 
-![Left: epicenters (open through 2010, filled in 2026). Center: cumulative number through 2010. Right: number since 2025, with the M5.8, M5.2, and M5.5 as red dashed lines. Dotted lines in both graphs show the mean rate for 1992–2010](map-count.jpg)
+![Left: epicenters (open through 2010, filled in 2026). Center: cumulative number through 2010. Right: number since 2025, with the M5.8, M5.2, and M5.5 as red dashed lines. Dotted lines in both graphs show the mean rate for 1992–2010](map-count.jpg "大")
 
 The dotted lines in the right-hand graph extend the mean rate for 1992–2010. In 2026, every sequence is above that rate.
+
+![Top: cumulative number of events. Open circles are from Uchida & Matsuzawa (2013) and filled circles were detected from Hi-net waveforms. Red lines are M≥4.5 earthquakes within 6 km. Bottom: interval from the previous event. Stars mark events within 30 days after an M≥4.5 earthquake](history.png "大")
+
+The recurrence intervals shortened after the 2011 Tohoku-oki earthquake and then returned to roughly 1–5 years. In 2026 they shortened again, to about 0.1–0.4 years in the three sequences with two or more events (1534, 1536, and 1542). Most events with intervals shorter than one year occurred within 30 days after an M≥4.5 earthquake.
 
 ## Interpretation
 

@@ -59,7 +59,6 @@ The calculation simplifies the slip distribution, the underground structure, the
 - AMRF: displacement records from EarthScope broadband stations at epicentral distances of 30–90°, 0.01–0.2 Hz. Green's functions are Syngine PREM (point source, 80 km depth) and the mechanism is the USGS W-phase solution. I used a non-negative deconvolution and kept stations with VR ≥ 0.5 and S/N ≥ 5.
 - Depth: vertical P-wave displacement, 0.02–0.5 Hz, from 5 s before to 50 s after P. The source side includes the water layer and crust of CRUST1.0. The slab top is from Iwasaki et al. (2015).
 - ΔCFF: the slip distribution is the USGS finite fault model v2 (us7000u727). The medium is a horizontally layered elastic half-space based on PREM, computed with PSGRN/PSCMP. The plate interface is the top of Slab2, and the slip direction is the convergence between the Pacific and North American plates.
-- Real subduction zones have three-dimensional heterogeneity, such as the slab and the mantle wedge. Stress near the interface can change by some tens of percent because of this.
 
 ## Data and references
 

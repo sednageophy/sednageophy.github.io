@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>2次元BKモデルの地震サイクル</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12151a);--ink:light-dark(#1a1f26,#e3e7eb);--sub:light-dark(#59626c,#9aa5b0);--line:light-dark(#d6dbe0,#303740);--soft:light-dark(#f1f3f5,#1c2128);--hot:light-dark(#b3401f,#f08a4b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.8 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow-x:clip}
+html[lang=en] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.65}
+h1,h2,h3{line-height:1.35;margin:0;text-wrap:balance}h1{font-size:clamp(26px,5vw,42px);letter-spacing:.01em}h2{font-size:clamp(20px,2.6vw,26px)}h3{font-size:15px}
+h1 span{display:inline-block}sub{line-height:0}p{margin:0}a{color:inherit;text-underline-offset:3px}canvas{display:block;width:100%}
+.w{max-width:1120px;margin:auto;padding-inline:16px}
+header{padding-block:22px 18px}header p{max-width:42em;margin-top:8px}
+/* 3つの図は横の位置をそろえて縦に並べる。広い画面では、操作を右に置く */
+.lab{display:flex;flex-direction:column;gap:16px;max-width:1120px;margin:auto}#E{order:1}
+.side,.map .cap{padding-inline:16px}
+@media(min-width:900px){.lab{display:flow-root;padding-inline:16px}.lab>.map{float:left;clear:left;width:62%;margin-bottom:16px}.lab>.side{display:flow-root;padding:0 0 0 32px;margin-bottom:22px}.map .cap{padding-inline:0}.stack>*+*{margin-top:14px}}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 16px;font-size:13px;line-height:1.6;color:var(--sub);padding-block:0 6px}.cap b{font-size:15px;color:var(--ink)}
+#v,#f{aspect-ratio:2/1}#v{cursor:crosshair}#f{cursor:crosshair;touch-action:none}#w{height:clamp(230px,30vw,340px)}
+.bar{height:8px;margin:8px 16px 0}.tick{position:relative;height:20px;margin-inline:16px;font-size:12px;line-height:20px;color:var(--sub)}.tick span{position:absolute;white-space:nowrap;transform:translateX(-50%)}.tick span:first-child{transform:none}.tick span:last-child{transform:translateX(-100%)}
+@media(min-width:900px){.bar,.tick{margin-inline:0}}
+.now{display:grid;grid-template-columns:auto 1fr;gap:0 18px;align-items:end;margin-bottom:12px}
+.now b{font-size:clamp(34px,9vw,46px);line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.now b small{font-size:.45em;font-weight:500;margin-left:.2em}
+.now p{font-size:13px;line-height:1.55;color:var(--sub);min-height:3.1em;font-variant-numeric:tabular-nums}.now strong{display:block;font-size:16px;color:var(--ink)}.now strong.on{color:var(--hot)}
+button{font:inherit;font-size:14px;line-height:1.4;color:var(--ink);background:none;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:6px 13px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:7em}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.seg{display:flex}.seg button{flex:1;border-radius:0;margin-left:-1px;padding-inline:8px}.seg button:first-child{border-radius:4px 0 0 4px;margin:0}.seg button:last-child{border-radius:0 4px 4px 0}
+.stack{display:grid;gap:12px}.stack p{font-size:13px;line-height:1.7;color:var(--sub)}
+.sl{display:grid;grid-template-columns:8.2em 1fr 4.6em;align-items:center;gap:10px;font-size:14px;line-height:1.4}.sl output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{appearance:none;background:none;width:100%;height:40px;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line)}input[type=range]::-moz-range-track{height:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;border:0;background:var(--ink)}input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:0;background:var(--ink)}
+details{border-top:1px solid var(--line)}summary{cursor:pointer;font-size:14px;min-height:44px;display:flex;align-items:center}summary::before{content:"＋";width:1.4em;color:var(--sub)}details[open] summary::before{content:"－"}
+.warn{color:var(--hot)!important}
+.two{display:grid;gap:24px 40px;padding-block:28px 0}@media(min-width:760px){.two{grid-template-columns:1.7fr 1fr}}.two canvas{height:190px}.two .cap{padding:0 0 6px}
+article{padding-block:20px 64px}article section{border-top:1px solid var(--line);padding-block:32px 18px}article section>*{margin-bottom:14px}article p,article li{max-width:44em}article ul{margin-top:0;padding-left:1.3em;display:grid;gap:8px}
+@media(min-width:900px){article section{display:grid;grid-template-columns:15em minmax(0,1fr);column-gap:40px}article section>h2{grid-row:1/span 6}article section>:not(h2){grid-column:2}}
+.eq{font:italic 17px/2.1 "Times New Roman","Hiragino Mincho ProN",serif;overflow-x:auto;white-space:nowrap}.eq i{font-style:normal}.eq sub{font-size:.7em}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}th,td{text-align:left;font-weight:400;padding:8px 18px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}thead th{color:var(--sub);font-size:13px;white-space:nowrap}
+.ref{font-size:14px}
+</style></head><body>
+<header class="w" data-t="head"><h1><span>2次元BKモデルの</span><span>地震サイクル</span></h1><p>断層面を256×128個のブロックに分け、ばねでつなぎ、速度・状態依存摩擦則(RSF則)のもとで動かしています。2つ目の図を指でなぞると、摩擦の不均質を書きかえられます。</p></header>
+<div class="lab" id="lab">
+ <div class="map" id="A">
+  <div class="cap"><b id="vT" data-t="vT">すべり速度</b><span data-t="vN">タップすると、その場所に5 MPaの力が加わります</span></div>
+  <canvas id="v" role="img" data-ta="vA" aria-label="断層面のすべり速度の分布"></canvas>
+  <div class="bar" id="bar"></div><div class="tick" id="tick"></div>
+ </div>
+ <div class="side" id="B">
+  <div class="now"><b id="yr">0.0</b><p id="st"></p></div>
+  <div class="row"><button class="main" id="play" data-t="pause">一時停止</button><button id="reset" data-t="reset">はじめから</button><button id="view" data-t="view" aria-pressed="false">せん断応力で見る</button></div>
+  <div class="seg" id="spd" style="margin-top:8px"></div>
+ </div>
+ <div class="map" id="C">
+  <div class="cap"><b id="fT"></b><span data-t="fN">なぞると書きかわります。計算は続きます</span></div>
+  <canvas id="f" role="img" data-ta="fA" aria-label="摩擦の不均質の分布。なぞって書きかえられる"></canvas>
+  <div class="bar" id="fbar"></div><div class="tick" id="ftick"></div>
+ </div>
+ <div class="map" id="E">
+  <div class="cap"><b data-t="wT">すべり速度の時間変化</b><span data-t="wN">横は上の図と同じ位置。下ほど過去で、丸は震源</span></div>
+  <canvas id="w" role="img" data-ta="wA" aria-label="横軸が走向方向の位置、縦軸が計算の進みのすべり速度"></canvas>
+ </div>
+ <div class="side stack" id="D">
+  <h3 data-t="pre">配置の見本</h3><div class="row" id="pre"></div>
+  <h3 data-t="q">書きかえる量</h3><div class="seg" id="qs"></div><p id="qn"></p>
+  <div>
+   <label class="sl"><span data-t="val">塗る値</span><input type="range" id="val"><output id="valo"></output></label>
+   <label class="sl"><span data-t="size">筆の半径</span><input type="range" id="size" min="2" max="24" step="1" value="8"><output id="sizeo"></output></label>
+   <div class="row"><button id="fill" data-t="fill">全体をこの値にする</button><button id="undo" data-t="undo" disabled>1つ戻す</button></div>
+  </div>
+  <div>
+   <label class="sl"><span data-t="amp">ばらつきの強さ</span><input type="range" id="amp" min="0" max="1" step="0.05" value="0"><output id="ampo"></output></label>
+   <label class="sl"><span data-t="len">ばらつきの大きさ</span><input type="range" id="len" min="4" max="40" step="2" value="16"><output id="leno"></output></label>
+   <button id="dice" data-t="dice">ばらつきを振り直す</button>
+  </div>
+  <p id="res"></p>
+  <details><summary data-t="more">ばねと載荷の設定</summary>
+   <label class="sl"><span data-t="vpl">プレート速度</span><input type="range" id="vpl" min="2" max="16" step="1" value="8"><output id="vplo"></output></label>
+   <label class="sl"><span data-t="H">弾性層の厚さ H</span><input type="range" id="H" min="5" max="20" step="1" value="10"><output id="Ho"></output></label>
+   <label class="sl"><span data-t="eta">放射減衰</span><input type="range" id="eta" min="0" max="1" step="0.1" value="0"><output id="etao"></output></label>
+   <p data-t="moreN">Hを変えると、はじめから計算し直します。放射減衰は、μ/2Vsを1とした値です。</p>
+  </details>
+ </div>
+</div>
+<div class="w two">
+ <div><div class="cap"><b data-t="cT">発生した地震</b><span id="cn"></span></div><canvas id="cat" role="img" data-ta="cA" aria-label="横軸が年、縦軸がMwの図"></canvas></div>
+ <div><div class="cap"><b data-t="gT">規模別頻度</b><span data-t="gN">Mw以上の回数</span></div><canvas id="gr" role="img" data-ta="gA" aria-label="横軸がMw、縦軸が累積回数の図"></canvas></div>
+</div>
+<article class="w" data-t="art">
+<section><h2>見どころ</h2>
+<ul><li><b>大小いろいろ</b>: 最初の地震では、大きい2つの固着域が連動します。その後は、右の固着域が破壊してから2〜5年で左も破壊する、という組が15〜18年おきに続きます。</li>
+<li><b>2つ並べる</b>: 最初の地震のあとは、2つの固着域が2〜11年の間をあけて、別々に破壊します。あいだの安定すべり域をa−b = −0.010で塗ってつなぐと、毎回まとめて破壊し、Mw7.4程度になります。</li>
+<li><b>繰り返し地震</b>: 安定すべり域に囲まれた右側の小さな2か所で、Mw6.0程度の地震が5〜6年おきに繰り返します。大きい地震のあとは、間隔がわずかに短くなります。</li>
+<li><b>帯</b>: 法線応力のばらつきによって、帯の全体が破壊する回と、途中で止まる回があります。</li>
+<li><b>ランダム</b>: a−bをランダムに分布させたものです。「ばらつきを振り直す」で、別の分布を試せます。</li></ul></section>
+<section><h2>解いている式</h2>
+<div class="eq">m ∂V/∂t = k<sub>c</sub> Σ(u<sub><i>隣</i></sub> − u) + k<sub>p</sub>(V<sub>pl</sub>t − u) − τ<sub>f</sub> − ηV<br>τ<sub>f</sub> = σ [ f<sub>0</sub> + a <i>ln</i>(V/V<sub>0</sub>) + b <i>ln</i>(V<sub>0</sub>θ/D<sub>c</sub>) ]<br>∂θ/∂t = 1 − Vθ/D<sub>c</sub></div>
+<p>Burridge and Knopoff (1967) のばねブロックモデルを断層面の2方向に並べ、摩擦にRSF則(aging則)を用いています。各ブロックは上下左右の4個とばねk<sub>c</sub>でつながり、別のばねk<sub>p</sub>を通してプレート運動に引かれます。慣性の項を含むため、破壊は波として伝わります。</p>
+<p>ブロックは1辺500 mです。厚さHの弾性層が断層に載っているとみなし、単位面積あたりで m = ρH、k<sub>c</sub> = μH/Δx²、k<sub>p</sub> = μ/H としました(μ = 30 GPa、ρ = 2700 kg/m³、b = 0.016)。</p>
+<p>粗いブロックでは、1個ずつばらばらにすべることがあります。ここでは、破壊の先端で摩擦が弱まる領域に3個以上のブロックが並ぶようにして、破壊が滑らかに広がるようにしています。ブロック1〜2個分の細かい揺れを消すために、隣との速度差にごく弱い減衰も入れています。</p></section>
+<section><h2>計算を軽くする工夫</h2>
+<ul><li>摩擦と慣性を陰的に、隣とのばねを陽的に解いています。1ブロックの式はWrightのω関数で閉じた形に解けるので、1ステップは全ブロックを1回なめるだけで済みます。</li>
+<li>時間刻みは、地震のあいだの約0.06秒から、静かな期間の数時間〜数日まで自動で変わります。静かな期間は、動きに効かない程度に見かけの質量を増やして刻みを広げています。</li>
+<li>計算部はWebAssemblyで5 KBです。外部のライブラリは使っていません。画面から外れると計算も止まります。(<a href="bk.c">計算部のソース</a>)</li></ul></section>
+<section><h2>計算の確認</h2>
+<div class="scroll"><table><thead><tr><th>比べたもの</th><th>この計算</th><th>比較の相手</th></tr></thead><tbody>
+<tr><td>全体が一様な場合の繰り返し周期</td><td>118.1年</td><td>118.5年(1ブロックの方程式を、別の解法で高精度に解いた値)</td></tr>
+<tr><td>同じ場合の1回のすべり量、最大すべり速度</td><td>9.38 m、1.55 m/s</td><td>9.40 m、1.55 m/s(同上)</td></tr>
+<tr><td>固着域が1つの場合の最初の地震</td><td>2.64年、Mw7.47</td><td>2.64年、Mw7.48(ブロック1辺250 m)<br>2.64年、Mw7.46(時間刻みを約半分)</td></tr>
+</tbody></table></div>
+<p>不均質な断層では、小さな違いが地震のたびに大きくなります。固着域が1つの場合でも、2回目の地震の時刻は、ブロックや刻みの細かさによって23年から29年のあいだで変わりました。個々の地震の時刻や順番ではなく、規模や繰り返し方の傾向を見てください。</p></section>
+<section><h2>結果を見るときの注意</h2>
+<ul><li>力は、隣のブロックにだけ直接伝わります。まわりの弾性体を通して遠くまで届く応力変化は、入っていません。</li>
+<li>すべりの向きは1方向に限り、断層面の端は自由端です。</li>
+<li>最初の地震は、一様な初期条件の影響を受けています。</li>
+<li>値は説明のために選んだもので、特定の地域を再現したものではありません。</li></ul></section>
+<section><h2>文献</h2>
+<ul class="ref"><li>Burridge, R., Knopoff, L. (1967) Model and theoretical seismicity. Bulletin of the Seismological Society of America, 57, 341–371. <a href="https://doi.org/10.1785/BSSA0570030341">doi:10.1785/BSSA0570030341</a></li>
+<li>Dieterich, J. H. (1979) Modeling of rock friction 1. Experimental results and constitutive equations. Journal of Geophysical Research, 84, 2161–2168. <a href="https://doi.org/10.1029/JB084iB05p02161">doi:10.1029/JB084iB05p02161</a></li>
+<li>Ruina, A. (1983) Slip instability and state variable friction laws. Journal of Geophysical Research, 88, 10359–10370. <a href="https://doi.org/10.1029/JB088iB12p10359">doi:10.1029/JB088iB12p10359</a></li>
+<li>Erickson, B. A., Birnir, B., Lavallée, D. (2011) Periodicity, chaos and localization in a Burridge–Knopoff model of an earthquake with rate-and-state friction. Geophysical Journal International, 187, 178–198. <a href="https://doi.org/10.1111/j.1365-246X.2011.05123.x">doi:10.1111/j.1365-246X.2011.05123.x</a></li></ul></section>
+</article>
+<script src="lang.js"></script>
+<script src="app.js"></script>
+</body></html>

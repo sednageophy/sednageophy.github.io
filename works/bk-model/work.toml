@@ -1,0 +1,11 @@
+title   = "2次元BKモデルの地震サイクル"
+summary = "速度・状態依存摩擦則を入れた2次元のばねブロックモデルを、その場で計算します。摩擦の不均質を指で書きかえながら、固着、地震、余効すべりの繰り返しをみることができます。"
+date    = "2026-12-25"
+section = "ツール"
+kind    = "シミュレーション"
+langs   = ["plain", "en"]
+title_plain = "ばねでつないだブロックで、くり返す地震をつくる"
+summary_plain = "断層をたくさんのブロックに分け、ばねで引っぱり続けると、地震がくり返し起きます。くっつきやすい場所を指で描いて、地震の大きさや間隔がどう変わるかを試せます。"
+title_en = "Earthquake Cycles in a 2-D Burridge–Knopoff Model"
+summary_en = "A 2-D spring-block model with rate-and-state friction, computed live on your device. Repaint the frictional heterogeneity with your finger and watch locking, earthquakes, and afterslip repeat."
+kind_en = "Simulation"

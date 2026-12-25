@@ -1,0 +1,226 @@
+/* 画面と入力。計算は bk.c(bk.wasm)。言葉は lang.js の tx() */
+'use strict';
+const NX = 256, NY = 128, W = 264, KM = .5, YR = 3.15576e7, MU = 3e4, RHO = 2700, B = .016, VS = 3333;
+const $ = s => document.getElementById(s), clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const [KC, KP, M, ETA, VPL, DT, T, VMAX, , RATIO, ZMAX, ACC, XI, EPS, VLIM, CFL, DTMAX, STEPS, MOM, BETA] = Array(20).keys();
+let X, F, P, playing = !matchMedia('(prefers-reduced-motion:reduce)').matches, seen = true;
+
+// ---------- 色 ----------
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function ramp(stops, n = 1024) {           // [位置, 色]… → ImageData 用の色表
+  const out = new Uint32Array(n); let k = 0;
+  for (let i = 0; i < n; i++) { const x = i / (n - 1); while (k < stops.length - 2 && x > stops[k + 1][0]) k++;
+    const [a, c] = stops[k], [b, d] = stops[k + 1], u = clamp((x - a) / (b - a), 0, 1), p = hex(c), q = hex(d), m = j => Math.round(Math.sqrt(p[j] * p[j] * (1 - u) + q[j] * q[j] * u));
+    out[i] = 255 << 24 | m(2) << 16 | m(1) << 8 | m(0); }
+  return out;
+}
+const css = s => `linear-gradient(90deg,${s.map(([x, c]) => `${c} ${x * 100}%`).join()})`;
+const LO = -12, HI = 0, at = v => (v - LO) / (HI - LO), VPOS = at(Math.log10(.08 / YR));
+const VC = [[0, '#0a1230'], [.17, '#1c3163'], [VPOS, '#59626e'], [.42, '#7d4a45'], [.58, '#b8432b'], [.78, '#ee8a35'], [.92, '#ffdf85'], [1, '#fffbe6']];
+const TC = [[0, '#0b4a52'], [.25, '#1c6a6c'], [.5, '#33383f'], [.7, '#8f6f1f'], [1, '#ffe27a']], TMAX = 10;     // せん断応力(MPa)
+const dark = matchMedia('(prefers-color-scheme:dark)');
+const mid = () => dark.matches ? '#30363d' : '#eceef0';
+const vLut = ramp(VC), tLut = ramp(TC);
+
+// ---------- 摩擦の不均質: もとの値(塗ったもの) × ばらつき ----------
+const Q = {
+  ab: { min: -.012, max: .012, step: .001, val: -.01, col: () => [[0, '#9c2f5f'], [.5, mid()], [1, '#1f7d84']], show: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(3), mix: (b, r, a) => b + .012 * a * r },
+  sig: { min: 10, max: 100, step: 5, val: 90, col: () => [[0, mid()], [1, dark.matches ? '#b9a2f2' : '#4a2f8f']], show: v => v + ' MPa', mix: (b, r, a) => b * Math.exp(.8 * a * r) },
+  dc: { min: 4, max: 40, step: 1, val: 30, col: () => [[0, mid()], [1, dark.matches ? '#e6b86a' : '#8a5a00']], show: v => v + ' mm', mix: (b, r, a) => b * Math.exp(.8 * a * r) },
+};
+const qName = { ab: tx('a−b'), sig: tx('法線応力 σ'), dc: tx('臨界すべり量 Dc') };
+const qNote = { ab: tx('負(赤紫)は速度弱化で、固着して地震を起こします。正(青緑)は速度強化で、安定してすべります。すべり速度の図の白い線は、その境目です。'),
+  sig: tx('大きいところほど強く固着し、応力降下量も大きくなります。'), dc: tx('小さいところほど、小さな核から地震が始まります。大きいところは、破壊の広がりを妨げます。') };
+for (const k in Q) Object.assign(Q[k], { base: new Float32Array(NX * NY), now: new Float32Array(NX * NY), amp: 0, len: 16, seed: 1, rnd: null });
+let cur = 'ab', line = null, stale = true, undo = [];
+
+const random = s => () => (s = s * 48271 % 2147483647) / 2147483647;
+function noise(seed, len) {                // 相関長 len km の、大小の入りまじったばらつき(平均0、標準偏差1)
+  const r = random(seed * 7919 + 13), out = new Float32Array(NX * NY), n = 512; let w = 1, turn = .4;
+  for (let l = len / KM / 1.5; l >= 2; l /= 2, w *= .55, turn += 1.1) {      // 格子のくせが出ないように、段ごとに向きを変えて重ねる
+    const g = Float32Array.from({ length: n * 64 }, () => r() + r() + r() - 1.5), c = Math.cos(turn) / l, s = Math.sin(turn) / l, ox = r() * 50 + 150, oy = r() * 50 + 150;
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const x = i * c - j * s + ox, y = i * s + j * c + oy, a = Math.round(x), b = Math.round(y), u = x - a, v = y - b;
+      const p = (.5 - u) ** 2 / 2, q = .75 - u * u, t = (.5 + u) ** 2 / 2, at = k => { const o = ((b + k) & 63) * n; return p * g[o + (a - 1 & 511)] + q * g[o + (a & 511)] + t * g[o + (a + 1 & 511)]; };
+      out[j * NX + i] += w * ((.5 - v) ** 2 / 2 * at(-1) + (.75 - v * v) * at(0) + (.5 + v) ** 2 / 2 * at(1)); }
+  }
+  let a = 0, v = 0; for (const x of out) a += x; a /= out.length; for (const x of out) v += (x - a) ** 2; v = Math.sqrt(v / out.length);
+  return out.map(x => (x - a) / v);
+}
+function apply() {                         // 塗った値とばらつきから、計算に渡す係数を作る
+  for (const k in Q) { const q = Q[k]; if (q.amp && !q.rnd) q.rnd = noise(q.seed, q.len);
+    const lo = k === 'ab' ? -.013 : q.min * .6, hi = k === 'ab' ? .03 : q.max;
+    for (let i = 0; i < q.now.length; i++) q.now[i] = clamp(q.amp ? q.mix(q.base[i], q.rnd[i], q.amp) : q.base[i], lo, hi); }
+  let low = 1e9; const kc = P[KC], { ab, sig, dc } = Q;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const n = j * NX + i, k = j * W + i, s = sig.now[n], d = dc.now[n] / 1000, a = (B + ab.now[n]) * s, b = B * s;
+    F[3][k] = a; F[4][k] = b; F[5][k] = 1 / d; F[7][k] = Math.log(a); F[8][k] = 1 / a;
+    if (ab.now[n] < 0) { const r = kc * d / b; if (r < low) low = r; } }
+  low = low < 1e8 ? Math.sqrt(low) : 0; const e = $('res'); e.className = low && low < 2.5 ? 'warn' : '';
+  e.textContent = !low ? tx('速度弱化の領域がないので、地震は起きません。') : tx(low < 2.5 ? '破壊の先端に並ぶブロックは、最少で{0}個です。3個を大きく下回ると、破壊が滑らかに広がらず、結果が正しくなくなります。Dcを大きくするか、σを小さくしてください。' : '破壊の先端に並ぶブロックは、最少で{0}個です(目安は3個以上)。', low.toFixed(1));
+  line = border(ab.now); stale = true;
+}
+function border(z) {                       // a−b = 0 の線
+  const p = new Path2D(), t = (a, b) => a / (a - b);
+  for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const n = j * NX + i, a = z[n], b = z[n + 1], c = z[n + NX + 1], d = z[n + NX], q = [];
+    if (a < 0 === b < 0 && b < 0 === c < 0 && c < 0 === d < 0) continue;
+    if (a < 0 !== b < 0) q.push([i + t(a, b), j]); if (b < 0 !== c < 0) q.push([i + 1, j + t(b, c)]); if (d < 0 !== c < 0) q.push([i + t(d, c), j + 1]); if (a < 0 !== d < 0) q.push([i, j + t(a, d)]);
+    for (let k = 0; k + 1 < q.length; k += 2) { p.moveTo(q[k][0] + .5, q[k][1] + .5); p.lineTo(q[k + 1][0] + .5, q[k + 1][1] + .5); } }
+  return p;
+}
+const patches = (list, vw = -.01) => (x, y) => { let w = 0; for (const [cx, cy, rx, ry] of list) w = Math.max(w, 1 / (1 + Math.exp((Math.hypot((x - cx) / rx, (y - cy) / ry) - 1) * Math.min(rx, ry) / 1.5))); return .01 + (vw - .01) * w; };
+const PRE = [
+  [tx('大小いろいろ'), { ab: patches([[30, 34, 20, 18], [80, 36, 24, 20], [112, 20, 10, 9], [60, 12, 7, 6], [56, 54, 6, 5], [116, 48, 7, 7], [10, 10, 5, 5]]), dc: 8 }],
+  [tx('1つ'), { ab: patches([[58, 32, 36, 20]]), dc: 10 }],
+  [tx('2つ並べる'), { ab: patches([[35, 32, 23, 18], [92, 32, 23, 18]]), dc: 10 }],
+  [tx('繰り返し地震'), { ab: patches([[42, 32, 32, 21], [90, 22, 8, 8], [108, 44, 8, 8]]), dc: 6 }],
+  [tx('帯'), { ab: patches([[64, 32, 1e4, 23]]), dc: 14, sigAmp: .5, sigLen: 20 }],
+  [tx('ランダム'), { ab: () => -.003, dc: 8, abAmp: .6, abLen: 24 }],
+];
+let preset = 0;
+function load(n) {
+  preset = n; const d = PRE[n][1];
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i; Q.ab.base[k] = d.ab((i + .5) * KM, (j + .5) * KM); Q.sig.base[k] = 50; Q.dc.base[k] = d.dc; }
+  for (const k in Q) Object.assign(Q[k], { amp: d[k + 'Amp'] || 0, len: d[k + 'Len'] || 16, seed: 1, rnd: null });
+  undo = []; [...$('pre').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); pick(cur); reset();
+}
+
+// ---------- 計算のはじまりと、地震の記録 ----------
+let quakes = [], hot = null, rows = 0, marks = [], lastTen = 0, last = 0;
+const phys = () => { const H = +$('H').value * 1000, dx = KM * 1000, v = +$('vpl').value / 100 / YR; P[KC] = MU * H / dx / dx; P[KP] = MU / H; P[M] = RHO * H * 1e-6; P[ETA] = +$('eta').value * MU / 2 / VS; P[BETA] = .1 * dx / VS; P[VPL] = v; };
+function reset() {
+  phys(); P[XI] = .2; P[EPS] = .02; P[CFL] = .6; P[DTMAX] = 3e7; P[DT] = 1; P[T] = P[STEPS] = P[MOM] = 0; P[ACC] = 1e-30; P[VLIM] = 1e-2; apply();
+  const v = P[VPL], r = random(5); F[0].fill(0); F[6].fill(0); F[9].fill(0); let a = 0, z = 0;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * W + i; F[1][k] = v; F[2][k] = Math.exp(.1 * r()) / F[5][k] / v; a = Math.max(a, F[8][k]); z = Math.max(z, F[5][k]); }
+  P[VMAX] = v; P[RATIO] = v * a; P[ZMAX] = v * z;
+  quakes = []; marks = []; hot = null; rows = lastTen = last = 0; fall.x.fillStyle = '#59626e'; fall.x.fillRect(0, 0, NX, ROWS); graphs(); draw();
+}
+function crossed() {                       // Vmax が 1 cm/s を超えたら地震の始まり、1 mm/s を下回ったら終わり
+  if (!hot) { let m = 0, at = 0; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const v = F[1][j * W + i]; if (v > m) { m = v; at = j * NX + i; } }
+    hot = { t: P[T], x: at % NX, y: at / NX | 0, row: rows }; P[MOM] = 0; P[VLIM] = 1e-3; marks.push(hot); }
+  else { hot.m = size(); hot.dur = P[T] - hot.t; quakes.push(hot); hot = null; P[VLIM] = 1e-2; graphs(); }
+}
+const size = () => (Math.log10(Math.max(P[MOM], 1e-9) * MU * 1e6 * (KM * 1000) ** 2) - 9.1) / 1.5;
+
+// ---------- 図 ----------
+const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h); return { c, x, im, px: new Uint32Array(im.data.buffer) }; };
+const ROWS = 340, vs = sheet(NX, NY), fs = sheet(NX, NY), fall = sheet(NX, ROWS), strip = sheet(NX, 1);
+function fit(c) { const r = Math.min(devicePixelRatio || 1, 2), w = Math.round(c.clientWidth * r), h = Math.round(c.clientHeight * r); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; stale = true; } const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.imageSmoothingQuality = 'high'; return [x, c.clientWidth, c.clientHeight]; }
+const FONT = getComputedStyle(document.body).fontFamily;
+let bits, state, stress = false, pokes = [];
+const LN2 = Math.LN2 / 8388608, L2 = Math.log10(2) / 8388608, S0 = 1023 / (HI - LO);
+const crest = new Int32Array(NX);
+function record() {                        // 時間変化の図に1行足す。傾き方向で最大のすべり速度
+  crest.fill(0); for (let j = 0; j < NY; j++) for (let i = 0, k = j * W; i < NX; i++, k++) if (bits[k] > crest[i]) crest[i] = bits[k];
+  for (let i = 0; i < NX; i++) strip.px[i] = vLut[clamp(((crest[i] - 1065353216) * L2 - LO) * S0, 0, 1023) | 0];
+  fall.x.drawImage(fall.c, 0, 0, NX, ROWS - 1, 0, 1, NX, ROWS - 1); fall.x.putImageData(strip.im, 0, 0); rows++; last = P[STEPS];
+  const ten = Math.floor(P[T] / YR / 10); if (ten > lastTen) { lastTen = ten; marks.push({ row: rows, year: ten * 10 }); }
+  while (marks.length && rows - marks[0].row > ROWS) marks.shift();
+}
+function draw() {
+  const px = vs.px, lv = Math.log(P[VPL]);
+  for (let j = 0; j < NY; j++) for (let i = 0, k = j * W, n = j * NX; i < NX; i++, k++, n++) {
+    const b = bits[k];                       // 単精度の指数部をそのまま対数とみなす(色を決めるには十分)
+    if (!stress) { const c = ((b - 1065353216) * L2 - LO) * S0; px[n] = vLut[c < 0 ? 0 : c > 1023 ? 1023 : c | 0]; }
+    else { const c = (F[3][k] * ((b - 1065353216) * LN2 - lv) + F[4][k] * ((state[k] - 1065353216) * LN2 + lv + Math.log(F[5][k]))) / TMAX * 512 + 512; px[n] = tLut[c < 0 ? 0 : c > 1023 ? 1023 : c | 0]; }
+  }
+  vs.x.putImageData(vs.im, 0, 0);
+
+  let [x, w, h] = fit($('v')); x.drawImage(vs.c, 0, 0, w, h);
+  x.save(); x.scale(w / NX, h / NY); x.lineWidth = NX / w; x.strokeStyle = 'rgba(255,255,255,.42)'; if (line) x.stroke(line); x.restore();
+  x.font = `500 12px ${FONT}`; x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = 2; const k20 = 20 / KM / NX * w; x.beginPath(); x.moveTo(12, h - 12); x.lineTo(12 + k20, h - 12); x.stroke(); x.textAlign = 'left'; label(x, '20 km', 12, h - 19);
+  pokes = pokes.filter(p => p.a < 1); for (const p of pokes) { p.a += .03; x.globalAlpha = 1 - p.a; x.beginPath(); x.arc(p.x * w, p.y * h, 6 + p.a * w * .06, 0, 7); x.stroke(); } x.globalAlpha = 1;
+
+  [x, w, h] = fit($('w')); const show = Math.min(ROWS, h), dy = h / show; x.drawImage(fall.c, 0, 0, NX, show, 0, 0, w, h); x.font = `500 12px ${FONT}`;
+  for (const m of marks) { const y = (rows - m.row) * dy; if (y > h) continue;
+    if (m.year) { x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, y); x.lineTo(10, y); x.stroke(); x.textAlign = 'left'; label(x, tx('{0}年', m.year), 13, y + 4); }
+    else { const u = (m.x + .5) / NX * w; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.arc(u, y, 4, 0, 7); x.stroke(); if (m.m) { const r = u > w - 70; x.textAlign = r ? 'right' : 'left'; label(x, 'Mw' + m.m.toFixed(1), u + (r ? -8 : 8), Math.max(y + 4, 12)); } } }
+  if (stale) field();
+}
+const label = (x, s, u, v) => { x.lineJoin = 'round'; const l = x.lineWidth, c = x.strokeStyle; x.lineWidth = 3; x.strokeStyle = 'rgba(8,14,34,.75)'; x.strokeText(s, u, v); x.fillStyle = '#fff'; x.fillText(s, u, v); x.lineWidth = l; x.strokeStyle = c; };
+function field() {
+  stale = false; const q = Q[cur], lut = ramp(q.col()), g = 1023 / (q.max - q.min);
+  for (let n = 0; n < q.now.length; n++) fs.px[n] = lut[clamp((q.now[n] - q.min) * g, 0, 1023) | 0];
+  fs.x.putImageData(fs.im, 0, 0); const [x, w, h] = fit($('f')); stale = false; x.drawImage(fs.c, 0, 0, w, h);
+  x.scale(w / NX, h / NY); x.lineWidth = NX / w; x.strokeStyle = dark.matches ? 'rgba(255,255,255,.55)' : 'rgba(20,26,34,.55)'; if (line) x.stroke(line);
+}
+function graphs() {
+  const ink = getComputedStyle(document.body).color, sub = getComputedStyle($('cn')).color, top = quakes.at(-1), end = Math.max(50, P[T] / YR), t0 = Math.max(0, end - 200);
+  $('cn').textContent = quakes.length ? tx('{0}回、最新は{1}年のMw{2}', quakes.length, (top.t / YR).toFixed(1), top.m.toFixed(1)) : tx('まだありません');
+  let [x, w, h] = fit($('cat')), l = 26, b = h - 22, X0 = t => l + (t - t0) / (end - t0) * (w - l - 6), lo = 5, hi = 8, Y0 = m => b - (clamp(m, lo, hi + .2) - lo) / (hi + .2 - lo) * (b - 8);
+  const axis = () => { x.clearRect(0, 0, w, h); x.font = `12px ${FONT}`; x.fillStyle = sub; x.strokeStyle = sub; x.lineWidth = 1; x.globalAlpha = .3; };
+  axis(); for (let m = lo; m <= hi; m++) { x.beginPath(); x.moveTo(l, Y0(m) + .5); x.lineTo(w, Y0(m) + .5); x.stroke(); } x.globalAlpha = 1; x.textAlign = 'right'; for (let m = lo; m <= hi; m++) x.fillText(m, l - 8, Y0(m) + 4);
+  x.textAlign = 'center'; const st = end - t0 > 120 ? 50 : 10; for (let t = Math.ceil(t0 / st) * st; t <= end - st * .2; t += st) if (X0(t) > l + 8) x.fillText(tx('{0}年', t), X0(t), h - 5);
+  for (const q of quakes) { const t = q.t / YR; if (t < t0) continue; x.strokeStyle = x.fillStyle = q === top ? getComputedStyle($('lab')).getPropertyValue('--hot') && hotColor() : ink; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X0(t), b); x.lineTo(X0(t), Y0(q.m)); x.stroke(); x.beginPath(); x.arc(X0(t), Y0(q.m), 3.5, 0, 7); x.fill(); }
+  [x, w, h] = fit($('gr')); b = h - 22; l = 30; const nmax = Math.max(10, quakes.length), dec = Math.ceil(Math.log10(nmax)), Xm = m => l + 6 + (clamp(m, lo, hi) - lo) / (hi - lo) * (w - l - 20), Yn = n => b - Math.log10(n) / dec * (b - 10);
+  axis(); for (let d = 0; d <= dec; d++) { x.beginPath(); x.moveTo(l, Yn(10 ** d) + .5); x.lineTo(w, Yn(10 ** d) + .5); x.stroke(); } x.globalAlpha = 1; x.textAlign = 'right'; for (let d = 0; d <= dec; d++) x.fillText(10 ** d, l - 6, Yn(10 ** d) + 4); x.textAlign = 'center'; for (let m = lo; m <= hi; m++) x.fillText(m, Xm(m), h - 5);
+  x.fillStyle = ink; quakes.map(q => q.m).sort((p, q) => q - p).forEach((m, i) => { x.beginPath(); x.arc(Xm(m), Yn(i + 1), 3, 0, 7); x.fill(); });
+}
+const hotColor = () => dark.matches ? '#f08a4b' : '#b3401f';
+
+// ---------- 進める ----------
+const SPEED = [[tx('ゆっくり'), 12, 1], [tx('ふつう'), 45, 3], [tx('速い'), 150, 12]]; let spd = 1, prev = 0, debt = 0, pace = 0, frame = 0;
+function tick(now) {
+  requestAnimationFrame(tick); const real = Math.min(now - prev, 60); prev = now; if (!playing || !seen) { if (stale || pokes.length) draw(); return; }
+  // 静かなときは多く、地震のときは少なく進めて、破壊が広がる様子を見えるようにする
+  const [, slow, fast] = SPEED[spd], u = clamp((Math.log10(P[VMAX]) + 4.5) / 2.5, 0, 1); debt = Math.min(debt + slow ** (1 - u) * fast ** u * real / 16.7, 400);
+  const t0 = P[T], until = performance.now() + 9;
+  while (debt >= 1) { const n = Math.min(debt | 0, 6), was = hot; debt -= X.run(n); if (P[VMAX] > P[VLIM] !== !!was) crossed(); if (P[STEPS] - last >= (P[VMAX] > 1e-7 ? 25 : 80)) record(); if (performance.now() > until) { debt = 0; break; } }
+  if (!(P[VMAX] >= 0)) { reset(); return; }                              // 極端な設定で計算が壊れたら、はじめから
+  const r = (P[T] - t0) / Math.max(real, 1) * 1000; pace = pace ? Math.exp(Math.log(pace) * .85 + Math.log(Math.max(r, .01)) * .15) : r;
+  draw(); if (frame++ % 4 === 0) status(); if (frame % 60 === 0) graphs();
+}
+function status() {
+  $('yr').innerHTML = `${(P[T] / YR).toFixed(1)}<small>${tx('年')}</small>`; const v = P[VMAX];
+  const n = pace < 2e5 ? tx('実際の{0}倍の速さで表示中', pace < 20 ? pace.toFixed(0) : (+pace.toPrecision(2)).toLocaleString()) : pace < YR ? tx('1秒で約{0}日ぶん進行中', (pace / 86400).toFixed(0)) : tx('1秒で約{0}年ぶん進行中', (pace / YR).toFixed(1));
+  $('st').innerHTML = `<strong class="${hot ? 'on' : ''}">${hot ? tx('地震 Mw{0}', Math.max(size(), 0).toFixed(1)) : v > 20 * P[VPL] ? tx('ゆっくりすべり') : tx('静かな期間')}</strong>${tx('最大すべり速度 {0} m/s', v > .01 ? v.toFixed(2) : v.toExponential(0).replace('e-', '×10⁻').replace(/\d+$/, d => [...d].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('')))}<br>${playing ? n : tx('停止中')}`;
+}
+
+// ---------- 操作 ----------
+const seg = (box, names, now, go) => { box.replaceChildren(...names.map((n, i) => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', i === now); b.onclick = () => { [...box.children].forEach((c, k) => c.setAttribute('aria-pressed', k === i)); go(i); }; return b; })); };
+function ticks(box, list) { box.replaceChildren(...list.map(([x, s]) => { const e = document.createElement('span'); e.textContent = s; e.style.left = x * 100 + '%'; return e; })); }
+function pick(k) {
+  cur = k; const q = Q[k]; $('fT').textContent = tx('{0}の分布', qName[k]); $('qn').textContent = qNote[k];
+  Object.assign($('val'), { min: q.min, max: q.max, step: q.step }); $('val').value = q.val; $('valo').textContent = q.show(q.val);
+  $('amp').value = q.amp; $('ampo').textContent = Math.round(q.amp * 100) + '%'; $('len').value = q.len; $('leno').textContent = q.len + ' km';
+  $('fbar').style.background = css(q.col()); ticks($('ftick'), [0, .5, 1].map(u => [u, q.show(+(q.min + (q.max - q.min) * u).toFixed(3)) + (k !== 'ab' ? '' : u === 0 ? tx(' 固着') : u === 1 ? tx(' 安定すべり') : '')])); stale = true; if (!playing) draw();
+}
+function keep() { undo.push([cur, Q[cur].base.slice(), Q[cur].amp]); if (undo.length > 12) undo.shift(); $('undo').disabled = false; }
+function setup() {
+  $('bar').style.background = css(VC); vTicks();
+  seg($('spd'), SPEED.map(s => s[0]), spd, i => spd = i); const ks = Object.keys(Q); seg($('qs'), [tx('a−b'), tx('法線応力'), tx('Dc')], 0, i => pick(ks[i]));
+  $('pre').replaceChildren(...PRE.map(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => load(i); return b; }));
+  $('play').onclick = () => { playing = !playing; $('play').textContent = playing ? tx('一時停止') : tx('再生'); status(); }; $('play').textContent = playing ? tx('一時停止') : tx('再生');
+  $('reset').onclick = () => { reset(); status(); };
+  $('view').onclick = () => { stress = !stress; $('view').setAttribute('aria-pressed', stress); $('vT').textContent = stress ? tx('せん断応力(定常すべりとの差)') : tx('すべり速度'); $('bar').style.background = css(stress ? TC : VC); vTicks(); draw(); };
+  $('val').oninput = e => { Q[cur].val = +e.target.value; $('valo').textContent = Q[cur].show(Q[cur].val); };
+  const so = () => $('sizeo').textContent = $('size').value + ' km'; $('size').oninput = so; so();
+  $('fill').onclick = () => { keep(); Q[cur].base.fill(Q[cur].val); apply(); };
+  $('undo').onclick = () => { const [k, b, a] = undo.pop(); Q[k].base = b; Q[k].amp = a; $('undo').disabled = !undo.length; [...$('qs').children][ks.indexOf(k)].click(); apply(); };
+  $('amp').oninput = e => { const q = Q[cur]; q.amp = +e.target.value; $('ampo').textContent = Math.round(q.amp * 100) + '%'; apply(); };
+  $('len').oninput = e => { const q = Q[cur]; q.len = +e.target.value; q.rnd = null; $('leno').textContent = q.len + ' km'; apply(); };
+  $('dice').onclick = () => { const q = Q[cur]; q.seed = q.seed * 31 % 9973 + 1; q.rnd = null; if (!q.amp) { q.amp = .4; pick(cur); } apply(); };
+  const o = () => { $('vplo').textContent = tx('{0} cm/年', $('vpl').value); $('Ho').textContent = $('H').value + ' km'; $('etao').textContent = (+$('eta').value).toFixed(1); };
+  $('vpl').oninput = $('eta').oninput = () => { o(); phys(); }; $('H').oninput = o; $('H').onchange = () => reset(); o();
+  // つつく
+  $('v').onclick = e => { const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; pokes.push({ x, y, a: 0 });
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const d = ((i + .5 - x * NX) ** 2 + (j + .5 - y * NY) ** 2) * KM * KM; if (d < 400) F[6][j * W + i] += 5 * Math.exp(-d / 50); } };
+  // 塗る
+  const f = $('f'); let brush = null, wait = 0;
+  const dab = (x, y) => { const { from, mask, q } = brush, R = +$('size').value / KM, a = Math.max(0, x - R | 0), b = Math.min(NX, x + R + 1 | 0), c = Math.max(0, y - R | 0), d = Math.min(NY, y + R + 1 | 0);
+    for (let j = c; j < d; j++) for (let i = a; i < b; i++) { const r = Math.hypot(i + .5 - x, j + .5 - y) / R; if (r >= 1) continue; const k = j * NX + i, w = r < .55 ? 1 : 1 - ((r - .55) / .45) ** 2 * (3 - 2 * (r - .55) / .45); if (w > mask[k]) { mask[k] = w; q.base[k] = from[k] + (q.val - from[k]) * w; } } };
+  const pos = e => { const r = f.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * NX, (e.clientY - r.top) / r.height * NY]; };
+  const later = () => { if (!wait) wait = requestAnimationFrame(() => { wait = 0; apply(); if (!playing) draw(); }); };
+  f.onpointerdown = e => { f.setPointerCapture(e.pointerId); keep(); const p = pos(e); brush = { from: Q[cur].base.slice(), mask: new Float32Array(NX * NY), q: Q[cur], p }; dab(...p); later(); };
+  f.onpointermove = e => { if (!brush) return; const [x, y] = pos(e), [a, b] = brush.p, n = Math.max(1, Math.ceil(Math.hypot(x - a, y - b) / 3)); for (let i = 1; i <= n; i++) dab(a + (x - a) * i / n, b + (y - b) * i / n); brush.p = [x, y]; later(); };
+  f.onpointerup = f.onpointercancel = () => brush = null;
+  new IntersectionObserver(s => seen = s.at(-1).isIntersecting).observe($('lab'));
+  addEventListener('resize', () => { stale = true; draw(); graphs(); }); dark.addEventListener('change', () => { pick(cur); graphs(); });
+}
+const vTicks = () => ticks($('tick'), stress ? [[0, '−10 MPa'], [.5, '0'], [1, '+10 MPa']] : [[0, tx('固着')], [VPOS, tx('プレート速度')], [at(-5), '10⁻⁵'], [at(-2.6), '10⁻³'], [1, tx('1 m/s')]]);
+
+(async () => {
+  const get = async n => new Uint8Array(await (await fetch(n)).arrayBuffer());
+  let code = await get('bk.wasm'); if (!WebAssembly.validate(code)) code = await get('bk-nosimd.wasm');      // SIMD のない端末
+  X = (await WebAssembly.instantiate(code, {})).instance.exports; const m = X.memory.buffer;
+  F = [...Array(10).keys()].map(k => new Float32Array(m, X.field(k), W * NY - 8)); P = new Float64Array(m, X.par(), 24); bits = new Int32Array(m, X.field(1), W * NY - 8); state = new Int32Array(m, X.field(2), W * NY - 8);
+  setup(); load(0); status(); requestAnimationFrame(t => { prev = t; tick(t); });
+})().catch(e => { $('st').textContent = tx('計算を始められませんでした。ページを読み込み直してください。'); console.error(e); });

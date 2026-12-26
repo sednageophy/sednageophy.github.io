@@ -1,5 +1,18 @@
 On the night of December 18, 2026 (Japan time), an Mw 7.1 earthquake struck off eastern Hokkaido. This page collects the analyses I posted on X that day and the next, together with the conditions of each calculation.
 
+## Overview of the earthquake
+
+The earthquake occurred at 21:54 on December 18, 2026 (Japan time), within the Pacific plate. The maximum intensity was 5 upper on the JMA scale, in Betsukai, Hokkaido, and intensities from 5 lower to 1 were observed from Hokkaido to the Chubu region ([Earthquake Research Committee, in Japanese](https://www.static.jishin.go.jp/resource/monthly/2026/20261218_off_hokkaido_1.pdf)).
+
+- Magnitude: JMA magnitude 7.4 (preliminary), Mw 7.1
+- Depth: 52 km from JMA (preliminary) and 80 km from the USGS. The centroid depth of the JMA CMT solution is about 65 km
+- Focal mechanism: tension axis in the north–south direction (JMA CMT solution)
+- Tsunami: slight sea-level changes were expected, with no risk of damage
+- Off the Coast of Hokkaido and Sanriku Subsequent Earthquake Advisory: issued by JMA at 00:15 on December 19. The call for special caution ended at 22:00 on December 25
+- Later activity: no earthquake with an intensity of 1 or more was observed around the source up to 16:00 on December 25
+
+The 1994 Hokkaido Toho-oki earthquake (M8.2) struck this area on October 4, 1994. Like this earthquake, it occurred within the subducted plate.
+
 ## How long did the rupture last?
 
 Using teleseismic broadband waveforms collected from NSF NGF, I estimated apparent moment rate functions (AMRFs) for P and SH waves.
@@ -62,6 +75,7 @@ The calculation simplifies the slip distribution, the underground structure, the
 
 ## Data and references
 
+- Overview of the earthquake (in Japanese): JMA press releases ([00:00, December 19](https://www.jma.go.jp/jma/press/2612/19a/202612190000.html), [00:45](https://www.jma.go.jp/jma/press/2612/19b/nceq01.pdf)), the [Earthquake Research Committee evaluation](https://www.static.jishin.go.jp/resource/monthly/2026/20261218_off_hokkaido_1.pdf), and [Nikkei](https://www.nikkei.com/article/DGXZQOUD233C00T21C26A2000000/) (end of the call for caution and later activity)
 - Waveforms and Green's functions: EarthScope Consortium. Krischer et al. (2017) [doi:10.1785/0220160210](https://doi.org/10.1785/0220160210)
 - Source and slip distribution: U.S. Geological Survey (USGS), [us7000u727](https://earthquake.usgs.gov/earthquakes/eventpage/us7000u727)
 - PREM: Dziewonski & Anderson (1981) [doi:10.1016/0031-9201(81)90046-7](https://doi.org/10.1016/0031-9201%2881%2990046-7)

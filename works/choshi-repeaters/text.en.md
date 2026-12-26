@@ -24,7 +24,7 @@ The recurrence intervals shortened after the 2011 Tohoku-oki earthquake and then
 
 In its evaluation of the October activity, the Earthquake Research Committee also mentioned that the October 29 event may be related to slow slip, while noting that it is not yet clear whether slow slip is actually occurring ([news report, in Japanese](https://news.livedoor.com/topics/detail/32794289/)). A burst of repeaters in a short time can be explained by slow slip. Even so, this analysis has some points of concern.
 
-- Several moderate earthquakes have occurred nearby. Coseismic loading from those events may have had a large effect.
+- The series of larger earthquakes nearby may itself have had a large effect.
 - Uchida & Matsuzawa (2013) detected repeating earthquakes using coherence in the frequency domain. Simple cross-correlation may mistake an earthquake on a different patch nearby for a repeat, so it is somewhat less robust.
 - The events of sequence 1536 are small, so treating them as repeats may not be appropriate.
 

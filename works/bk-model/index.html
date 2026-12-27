@@ -35,7 +35,7 @@ input[type=range]{appearance:none;background:none;width:100%;height:40px;margin:
 input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line)}input[type=range]::-moz-range-track{height:3px;background:var(--line)}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;border:0;background:var(--ink)}input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:0;background:var(--ink)}
 details{border-top:1px solid var(--line)}summary{cursor:pointer;font-size:14px;min-height:44px;display:flex;align-items:center}summary::before{content:"＋";width:1.4em;color:var(--sub)}details[open] summary::before{content:"－"}
-[hidden]{display:none!important}.sp{margin:16px 0 8px}#even{margin-top:6px}#even p{font-size:13px;line-height:1.7;color:var(--sub);margin-top:8px}#tip{margin-block:4px 10px}input:disabled{opacity:.35}
+[hidden]{display:none!important}.sp{margin:16px 0 8px}#even{margin-top:6px}#even p,#pn{font-size:13px;line-height:1.7;color:var(--sub);margin-top:8px}#tip{margin-block:4px 10px}input:disabled{opacity:.35}
 .warn{color:var(--hot)!important}
 .two{display:grid;gap:24px 40px;padding-block:28px 0}@media(min-width:760px){.two{grid-template-columns:1.7fr 1fr}}.two canvas{height:190px}.two .cap{padding:0 0 6px}
 article{padding-block:20px 64px}article section{border-top:1px solid var(--line);padding-block:32px 18px}article section>*{margin-bottom:14px}article p,article li{max-width:44em}article ul{margin-top:0;padding-left:1.3em;display:grid;gap:8px}
@@ -68,7 +68,7 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
   <canvas id="w" role="img" data-ta="wA" aria-label="横軸が走向方向の位置、縦軸が時間のすべり速度"></canvas>
  </div>
  <div class="side stack" id="D">
-  <h3 data-t="pre">配置の見本</h3><div class="row" id="pre"></div>
+  <h3 data-t="pre">配置の見本</h3><div class="row" id="pre"></div><p id="pn" hidden></p>
   <label class="sl"><span data-t="all">全部の大きさ</span><input type="range" id="all" min="30" max="180" step="5" value="100"><output id="allo"></output></label>
   <h3 data-t="q">変える量</h3><div class="seg" id="qs"></div><p id="qn"></p>
   <div class="seg" id="kind"></div>
@@ -110,7 +110,9 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 <li><b>アスペリティの大きさ</b>: 「1つ」で「全部の大きさ」を変えると、40%ではMw6.1の地震が7年おき、100%ではMw7.3が約23年おき、130%ではMw7.5が約25年おきに繰り返します。35%ではゆっくりすべり、30%では安定すべりになり、地震は起きません。「2つ並べる」を140%にすると、2つがつながって毎回まとめて破壊します。</li>
 <li><b>繰り返し地震</b>: 安定すべり域に囲まれた右側の小さな2か所で、Mw6.0程度の地震が5〜6年おきに繰り返します。大きい地震のあとは、間隔がわずかに短くなります。</li>
 <li><b>帯</b>: 法線応力のばらつきによって、帯の全体が破壊する回と、途中で止まる回があります。</li>
-<li><b>ランダム</b>: a−bをランダムに分布させたものです。「ばらつきを振り直す」で、別の分布を試せます。</li></ul></section>
+<li><b>ランダム</b>: a−bをランダムに分布させたものです。「ばらつきを振り直す」で、別の分布を試せます。</li>
+<li><b>日本海溝(模式)</b>: D<sub>c</sub>の大きい広い固着域の中に、D<sub>c</sub>の小さい固着域を置いた、階層的な配置です(Hori and Miyazaki, 2011を参考にしました)。宮城県沖でMw6程度の地震が3回ほど起きたあと、東北沖が約30年おきにまとめて破壊し、Mw7.3〜7.4になります。釜石沖では、Mw5.9程度の地震が約5年おきに繰り返します。</li>
+<li><b>南海トラフ(模式)</b>: 南海と東南海が、約20年おきに、連動して、または数日の間をあけて破壊します。深い側の豊後水道と東海では、ゆっくりすべりが約2年おきに繰り返します(Hirose et al., 2022を参考にしました)。</li></ul></section>
 <section><h2>解いている式</h2>
 <div class="eq">m ∂V/∂t = k<sub>c</sub> Σ(u<sub><i>隣</i></sub> − u) + k<sub>p</sub>(V<sub>pl</sub>t − u) − τ<sub>f</sub> − ηV<br>τ<sub>f</sub> = σ [ f<sub>0</sub> + a <i>ln</i>(V/V<sub>0</sub>) + b <i>ln</i>(V<sub>0</sub>θ/D<sub>c</sub>) ]<br>∂θ/∂t = 1 − Vθ/D<sub>c</sub></div>
 <p>Burridge and Knopoff (1967) のばねブロックモデルを断層面の2方向に並べ、摩擦にRSF則(aging則)を用いています。各ブロックは上下左右の4個とばねk<sub>c</sub>でつながり、別のばねk<sub>p</sub>を通してプレート運動に引かれます。慣性の項を含むため、破壊は波として伝わります。</p>
@@ -132,12 +134,14 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 <ul><li>力は、隣のブロックにだけ直接伝わります。まわりの弾性体を通して遠くまで届く応力変化は、入っていません。</li>
 <li>すべりの向きは1方向に限り、断層面の端は自由端です。</li>
 <li>最初の地震は、一様な初期条件の影響を受けています。</li>
-<li>値は説明のために選んだもので、特定の地域を再現したものではありません。</li></ul></section>
+<li>値は説明のために選んだもので、特定の地域を再現したものではありません。「日本海溝(模式)」と「南海トラフ(模式)」も、固着域の並び方をまねたものです。</li></ul></section>
 <section><h2>文献</h2>
 <ul class="ref"><li>Burridge, R., Knopoff, L. (1967) Model and theoretical seismicity. Bulletin of the Seismological Society of America, 57, 341–371. <a href="https://doi.org/10.1785/BSSA0570030341">doi:10.1785/BSSA0570030341</a></li>
 <li>Dieterich, J. H. (1979) Modeling of rock friction 1. Experimental results and constitutive equations. Journal of Geophysical Research, 84, 2161–2168. <a href="https://doi.org/10.1029/JB084iB05p02161">doi:10.1029/JB084iB05p02161</a></li>
 <li>Ruina, A. (1983) Slip instability and state variable friction laws. Journal of Geophysical Research, 88, 10359–10370. <a href="https://doi.org/10.1029/JB088iB12p10359">doi:10.1029/JB088iB12p10359</a></li>
-<li>Erickson, B. A., Birnir, B., Lavallée, D. (2011) Periodicity, chaos and localization in a Burridge–Knopoff model of an earthquake with rate-and-state friction. Geophysical Journal International, 187, 178–198. <a href="https://doi.org/10.1111/j.1365-246X.2011.05123.x">doi:10.1111/j.1365-246X.2011.05123.x</a></li></ul></section>
+<li>Erickson, B. A., Birnir, B., Lavallée, D. (2011) Periodicity, chaos and localization in a Burridge–Knopoff model of an earthquake with rate-and-state friction. Geophysical Journal International, 187, 178–198. <a href="https://doi.org/10.1111/j.1365-246X.2011.05123.x">doi:10.1111/j.1365-246X.2011.05123.x</a></li>
+<li>Hori, T., Miyazaki, S. (2011) A possible mechanism of M 9 earthquake generation cycles in the area of repeating M 7~8 earthquakes surrounded by aseismic sliding. Earth, Planets and Space, 63, 773–777. <a href="https://doi.org/10.5047/eps.2011.06.022">doi:10.5047/eps.2011.06.022</a></li>
+<li>Hirose, F., Maeda, K., Fujita, K., Kobayashi, A. (2022) Simulation of great earthquakes along the Nankai Trough: reproduction of event history, slip areas of the Showa Tonankai and Nankai earthquakes, heterogeneous slip-deficit rates, and long-term slow slip events. Earth, Planets and Space, 74. <a href="https://doi.org/10.1186/s40623-022-01689-0">doi:10.1186/s40623-022-01689-0</a></li></ul></section>
 </article>
 <script src="lang.js"></script>
 <script src="app.js"></script>

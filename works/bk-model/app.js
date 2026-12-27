@@ -66,15 +66,17 @@ function border(z) {                       // a−b = 0 の線
     for (let k = 0; k + 1 < q.length; k += 2) { p.moveTo(q[k][0] + .5, q[k][1] + .5); p.lineTo(q[k + 1][0] + .5, q[k + 1][1] + .5); } }
   return p;
 }
-// アスペリティは楕円 {x, y: 中心, a, b: 半径(km), v: a−b の値}。その上に、指で塗った分(over と、どれだけ覆うかの cover)を重ねる
+// アスペリティは楕円 {x, y: 中心, a, b: 半径(km), v: a−b の値, dc: その場所の Dc(mm、なければ背景と同じ), name}。その上に、指で塗った分(over と、どれだけ覆うかの cover)を重ねる
 let spots = [], pickd = -1, mode = 'spot', preset = 0;
 function compose(k) {
-  const q = Q[k];
+  const q = Q[k], own = k === 'dc' ? spots.filter(s => s.dc).sort((p, r) => r.a * r.b - p.a * p.b) : [];      // Dc は、小さいアスペリティの値を優先する
   for (let j = 0, n = 0; j < NY; j++) for (let i = 0; i < NX; i++, n++) { let v = q.bg;
+    for (const s of own) { const e = (Math.hypot(((i + .5) * KM - s.x) / s.a, ((j + .5) * KM - s.y) / s.b) - 1) * Math.min(s.a, s.b) / 1.5; if (e < 12) v += (s.dc - v) / (1 + Math.exp(e)); }
     if (k === 'ab') { const x = (i + .5) * KM, y = (j + .5) * KM; let m = 0, p = 0, r = 0; for (const s of spots) { const e = (Math.hypot((x - s.x) / s.a, (y - s.y) / s.b) - 1) * Math.min(s.a, s.b) / 1.5, w = e > 12 ? 0 : 1 / (1 + Math.exp(e)); const h = w ** 6; p += h; r += h * s.v; if (w > m) m = w; } if (p) v += (r / p - v) * m; }
     const c = q.cover[n]; q.base[n] = c ? v + (q.over[n] - v) * c : v; }
 }
-const at3 = l => l.map(([x, y, a, b]) => ({ x, y, a, b, v: -.01 }));
+const shape = () => { compose('ab'); compose('dc'); };
+const at3 = l => l.map(([x, y, a, b, name, v = -.01, dc]) => ({ x, y, a, b, v, ...(name && { name }), ...(dc && { dc }) }));
 const PRE = [
   [tx('大小いろいろ'), { spots: at3([[80, 36, 24, 20], [30, 34, 20, 18], [112, 20, 10, 9], [60, 12, 7, 6], [56, 54, 6, 5], [116, 48, 7, 7], [10, 10, 5, 5]]), dc: 8 }],
   [tx('1つ'), { spots: at3([[58, 32, 36, 20]]), dc: 10 }],
@@ -82,9 +84,12 @@ const PRE = [
   [tx('繰り返し地震'), { spots: at3([[108, 44, 8, 8], [90, 22, 8, 8], [42, 32, 32, 21]]), dc: 6 }],
   [tx('帯'), { spots: at3([[64, 32, 1e4, 23]]), dc: 14, sigAmp: .5, sigLen: 20 }],
   [tx('ランダム'), { spots: [], ab: -.003, dc: 8, abAmp: .6, abLen: 24 }],
+  [tx('日本海溝(模式)'), { spots: at3([[74, 19, 33, 20, tx('東北沖'), -.01, 32], [66, 42, 9, 8, tx('宮城県沖'), -.011, 8], [92, 43, 8, 7, tx('福島県沖'), -.011, 7], [115, 34, 9, 8, tx('茨城県沖'), -.01, 8], [20, 34, 13, 12, tx('三陸沖北部'), -.01, 9], [45, 54, 8, 7, tx('釜石沖'), -.012, 6]]), dc: 12, sigAmp: .15, note: 'JT' }],
+  [tx('南海トラフ(模式)'), { spots: at3([[43, 41, 22, 17, tx('南海'), -.01, 12], [83, 41, 17, 16, tx('東南海'), -.01, 12], [112, 40, 9, 13, tx('東海'), -.01, 14], [9, 41, 8, 9, tx('日向灘'), -.01, 9], [20, 11, 11, 8.5, tx('豊後水道'), -.008, 7], [104, 11, 11, 8.5, tx('東海(SSE)'), -.008, 7]]), dc: 12, vpl: 5, sigAmp: .15, note: 'NT' }],
 ];
+const NOTE = { JT: tx('上が海溝側、左が北です。固着域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。'), NT: tx('上が陸側(深いほう)、左が西です。固着域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。') };
 function load(n) {
-  preset = n; const d = PRE[n][1]; spots = d.spots.map(s => ({ ...s })); pickd = spots.length ? 0 : -1; Q.ab.bg = d.ab ?? .01; Q.sig.bg = 50; Q.dc.bg = d.dc;
+  preset = n; const d = PRE[n][1]; spots = d.spots.map(s => ({ ...s })); pickd = spots.length && !d.note ? 0 : -1; $('vpl').value = d.vpl || 8; $('vplo').textContent = tx('{0} cm/年', $('vpl').value); $('pn').textContent = d.note ? NOTE[d.note] : ''; $('pn').hidden = !d.note; Q.ab.bg = d.ab ?? .01; Q.sig.bg = 50; Q.dc.bg = d.dc;
   for (const k in Q) { Object.assign(Q[k], { amp: d[k + 'Amp'] || 0, len: d[k + 'Len'] || 16, seed: 1, rnd: null }); Q[k].cover.fill(0); compose(k); }
   undo = []; $('undo').disabled = $('undo2').disabled = true; $('all').value = 100; [...$('pre').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); pick(cur); reset();
 }
@@ -152,12 +157,15 @@ function field() {
   for (let n = 0; n < q.now.length; n++) fs.px[n] = lut[clamp((q.now[n] - q.min) * g, 0, 1023) | 0];
   fs.x.putImageData(fs.im, 0, 0); const [x, w, h] = fit($('f')); stale = false; x.drawImage(fs.c, 0, 0, w, h);
   x.scale(w / NX, h / NY); x.lineWidth = NX / w; x.strokeStyle = dark.matches ? 'rgba(255,255,255,.55)' : 'rgba(20,26,34,.55)'; if (line) x.stroke(line);
-  const s = cur === 'ab' && mode === 'spot' && spots[pickd]; if (!s) return;      // 選んだアスペリティの輪郭と取っ手
-  x.setTransform(1, 0, 0, 1, 0, 0); fit($('f')); stale = false; const u = w / (NX * KM), ink = dark.matches ? '#fff' : '#14191f', back = dark.matches ? '#14191f' : '#fff';
+  const s = cur === 'ab' && mode === 'spot' && spots[pickd], u = w / (NX * KM), ink = dark.matches ? '#fff' : '#14191f', back = dark.matches ? '#14191f' : '#fff';
+  x.setTransform(1, 0, 0, 1, 0, 0); fit($('f')); stale = false; x.textAlign = 'center'; x.lineJoin = 'round';
+  const word = (t, a, b, size) => { x.font = `600 ${size}px ${FONT}`; x.lineWidth = 4; x.strokeStyle = back; const l = x.measureText(t).width / 2 + 4; a = clamp(a, l, w - l); x.globalAlpha = .8; x.strokeText(t, a, b); x.globalAlpha = 1; x.fillStyle = ink; x.fillText(t, a, b); };
+  for (const p of spots) if (p.name && p !== s) word(p.name, p.x * u, p.y * u + 4, 11);
+  if (!s) return;                          // 選んだアスペリティの輪郭と取っ手
   x.lineWidth = 2; x.strokeStyle = ink; x.beginPath(); x.ellipse(s.x * u, s.y * u, s.a * u, s.b * u, 0, 0, 7); x.stroke();
   for (const [p, q] of Object.values(grips(s))) { x.beginPath(); x.moveTo(s.x * u + (q === s.y ? Math.sign(p - s.x) * Math.min(s.a * u, Math.abs(p - s.x) * u) : 0), s.y * u + (p === s.x ? Math.sign(q - s.y) * Math.min(s.b * u, Math.abs(q - s.y) * u) : 0)); x.lineTo(p * u, q * u); x.stroke(); x.beginPath(); x.arc(p * u, q * u, 8, 0, 7); x.fillStyle = back; x.fill(); x.stroke(); }
-  x.font = `600 13px ${FONT}`; x.textAlign = 'center'; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = back; const t = wide(s) + '×' + Math.round(2 * s.b) + ' km', tx0 = clamp(s.x * u, 40, w - 40), ty = clamp(s.y * u + 4 + (s.a * u < 52 ? (s.y + Math.max(s.b, 30 / u)) * u + 28 > h ? -Math.max(s.b * u, 30) - 18 : Math.max(s.b * u, 30) + 24 : 0), 14, h - 6);
-  x.globalAlpha = .8; x.strokeText(t, tx0, ty); x.globalAlpha = 1; x.fillStyle = ink; x.fillText(t, tx0, ty);
+  const ty = clamp(s.y * u + 4 + (s.a * u < 52 ? (s.y + Math.max(s.b, 30 / u)) * u + 28 > h ? -Math.max(s.b * u, 30) - 18 : Math.max(s.b * u, 30) + 24 : 0), 14, h - 6);
+  word((s.name ? s.name + ' ' : '') + wide(s) + '×' + Math.round(2 * s.b) + ' km', s.x * u, ty, 13);
 }
 const wide = s => 2 * s.a > NX * KM ? tx('端まで') : Math.round(2 * s.a);
 function grips(s) {                        // 取っ手の位置(km)。小さいときは外に離し、図の外に出るときは、反対側か端に置く
@@ -249,7 +257,7 @@ function pick(k) {
 function keep() { const q = Q[cur]; undo.push([cur, q.over.slice(), q.cover.slice(), q.bg, q.amp, spots.map(s => ({ ...s })), pickd, $('all').value]); if (undo.length > 12) undo.shift(); $('undo').disabled = $('undo2').disabled = false; }
 function back() {
   const [k, o, c, bg, amp, l, p, all] = undo.pop(); Object.assign(Q[k], { over: o, cover: c, bg, amp }); spots = l; pickd = p; $('all').value = all; $('undo').disabled = $('undo2').disabled = !undo.length;
-  if (k !== cur) [...$('qs').children][Object.keys(Q).indexOf(k)].click(); else pick(k); compose(k); apply();
+  if (k !== cur) [...$('qs').children][Object.keys(Q).indexOf(k)].click(); else pick(k); compose('sig'); shape(); apply();
 }
 function spotUi() {                        // アスペリティのつまみを、いまの値に合わせる
   const on = cur === 'ab', s = on && mode === 'spot' && spots[pickd]; $('kind').hidden = !on; $('spot').hidden = !(on && mode === 'spot'); $('brush').hidden = on && mode === 'spot';
@@ -272,18 +280,18 @@ function setup() {
   $('view').onclick = () => { stress = !stress; $('view').setAttribute('aria-pressed', stress); $('vT').textContent = stress ? tx('せん断応力(定常すべりとの差)') : tx('すべり速度'); $('bar').style.background = css(stress ? TC : VC); vTicks(); draw(); };
   $('val').oninput = e => { Q[cur].val = +e.target.value; $('valo').textContent = Q[cur].show(Q[cur].val); };
   const so = () => $('sizeo').textContent = $('size').value + ' km'; $('size').oninput = so; so();
-  $('fill').onclick = () => { keep(); const q = Q[cur]; q.bg = q.val; q.cover.fill(0); if (cur === 'ab') { spots = []; pickd = -1; } compose(cur); apply(); };
+  $('fill').onclick = () => { keep(); const q = Q[cur]; q.bg = q.val; q.cover.fill(0); if (cur === 'ab') { spots = []; pickd = -1; } if (cur === 'dc') for (const s of spots) delete s.dc; compose('sig'); shape(); apply(); };
   $('wipe').onclick = () => { keep(); Q[cur].cover.fill(0); compose(cur); apply(); };
   $('undo').onclick = $('undo2').onclick = back;
   // アスペリティ: まとめて拡大縮小、1つずつの大きさ、追加、消す
   seg($('kind'), [tx('大きさと位置'), tx('塗る')], 0, i => { mode = i ? 'paint' : 'spot'; stale = true; spotUi(); if (!playing) draw(); });
-  const slide = (id, f) => { let on = false; $(id).addEventListener('input', e => { if (!on) { keep(); on = true; } f(+e.target.value); compose('ab'); later(); }); $(id).addEventListener('change', () => on = false); };
+  const slide = (id, f) => { let on = false; $(id).addEventListener('input', e => { if (!on) { keep(); on = true; } f(+e.target.value); shape(); later(); }); $(id).addEventListener('change', () => on = false); };
   let whole = 100; $('all').addEventListener('pointerdown', () => whole = +$('all').value); $('all').addEventListener('keydown', () => whole = +$('all').value);
   slide('all', v => { const r = v / whole; whole = v; for (const s of spots) { s.a *= r; s.b *= r; } });
   slide('la', v => spots[pickd].a = v / 2); slide('lb', v => spots[pickd].b = v / 2); slide('lv', v => spots[pickd].v = v);
   $('add').onclick = () => { keep(); let best = -1, p = [64, 32]; for (let y = 10; y <= 54; y += 4) for (let x = 12; x <= 116; x += 4) { let d = Math.min(x, 128 - x, y, 64 - y) + 4; for (const s of spots) { const r = Math.hypot((x - s.x) / s.a, (y - s.y) / s.b); d = Math.min(d, (r - 1) * Math.min(s.a, s.b)); } if (d > best) { best = d; p = [x, y]; } }
-    const r = clamp(best - 1, 5, 12); spots.push({ x: p[0], y: p[1], a: r, b: r, v: -.01 }); pickd = spots.length - 1; compose('ab'); apply(); if (!playing) draw(); };
-  $('del').onclick = () => { keep(); spots.splice(pickd, 1); pickd = Math.min(pickd, spots.length - 1); compose('ab'); apply(); if (!playing) draw(); };
+    const r = clamp(best - 1, 5, 12); spots.push({ x: p[0], y: p[1], a: r, b: r, v: -.01 }); pickd = spots.length - 1; shape(); apply(); if (!playing) draw(); };
+  $('del').onclick = () => { keep(); spots.splice(pickd, 1); pickd = Math.min(pickd, spots.length - 1); shape(); apply(); if (!playing) draw(); };
   $('amp').oninput = e => { const q = Q[cur]; q.amp = +e.target.value; $('ampo').textContent = Math.round(q.amp * 100) + '%'; apply(); };
   $('len').oninput = e => { const q = Q[cur]; q.len = +e.target.value; q.rnd = null; $('leno').textContent = q.len + ' km'; apply(); };
   $('dice').onclick = () => { const q = Q[cur]; q.seed = q.seed * 31 % 9973 + 1; q.rnd = null; if (!q.amp) { q.amp = .4; pick(cur); } apply(); };
@@ -311,7 +319,7 @@ function setup() {
   f.onpointermove = e => {
     if (drag) { const [u, v] = pos(e), x = u * KM, y = v * KM, s = spots[drag.what && pickd]; if (!drag.moved) { if (Math.hypot(x - drag.x, y - drag.y) < .8) return; keep(); drag.moved = true; }
       if (drag.what === 'a') s.a = clamp(drag.r + (x - drag.x) * drag.way, 2, 64); else if (drag.what === 'b') s.b = clamp(drag.r + (y - drag.y) * drag.way, 2, 32); else { s.x = clamp(s.x + x - drag.x, 0, NX * KM); s.y = clamp(s.y + y - drag.y, 0, NY * KM); drag.x = x; drag.y = y; }
-      compose('ab'); later(); return; }
+      shape(); later(); return; }
     if (!brush) return; const [x, y] = pos(e), [a, b] = brush.p, n = Math.max(1, Math.ceil(Math.hypot(x - a, y - b) / 3)); for (let i = 1; i <= n; i++) dab(a + (x - a) * i / n, b + (y - b) * i / n); brush.p = [x, y]; later(); };
   f.onpointerup = f.onpointercancel = () => brush = drag = null;
   new IntersectionObserver(s => seen = s.at(-1).isIntersecting).observe($('lab'));

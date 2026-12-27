@@ -4,18 +4,18 @@ const REFS = `<ul class="ref"><li>Burridge, R., Knopoff, L. (1967) Model and the
 <li>Dieterich, J. H. (1979) Modeling of rock friction 1. Experimental results and constitutive equations. Journal of Geophysical Research, 84, 2161–2168. <a href="https://doi.org/10.1029/JB084iB05p02161">doi:10.1029/JB084iB05p02161</a></li>
 <li>Ruina, A. (1983) Slip instability and state variable friction laws. Journal of Geophysical Research, 88, 10359–10370. <a href="https://doi.org/10.1029/JB088iB12p10359">doi:10.1029/JB088iB12p10359</a></li>
 <li>Erickson, B. A., Birnir, B., Lavallée, D. (2011) Periodicity, chaos and localization in a Burridge–Knopoff model of an earthquake with rate-and-state friction. Geophysical Journal International, 187, 178–198. <a href="https://doi.org/10.1111/j.1365-246X.2011.05123.x">doi:10.1111/j.1365-246X.2011.05123.x</a></li>
-<li>Hori, T., Miyazaki, S. (2011) A possible mechanism of M 9 earthquake generation cycles in the area of repeating M 7~8 earthquakes surrounded by aseismic sliding. Earth, Planets and Space, 63, 773–777. <a href="https://doi.org/10.5047/eps.2011.06.022">doi:10.5047/eps.2011.06.022</a></li>
-<li>Hirose, F., Maeda, K., Fujita, K., Kobayashi, A. (2022) Simulation of great earthquakes along the Nankai Trough: reproduction of event history, slip areas of the Showa Tonankai and Nankai earthquakes, heterogeneous slip-deficit rates, and long-term slow slip events. Earth, Planets and Space, 74. <a href="https://doi.org/10.1186/s40623-022-01689-0">doi:10.1186/s40623-022-01689-0</a></li></ul>`;
+<li>Nishikawa, T., Matsuzawa, T., Ohta, K., Uchida, N., Nishimura, T., Ide, S. (2019) The slow earthquake spectrum in the Japan Trench illuminated by the S-net seafloor observatories. Science, 365, 808–813. <a href="https://doi.org/10.1126/science.aax5618">doi:10.1126/science.aax5618</a></li>
+<li>Obara, K. (2020) Characteristic activities of slow earthquakes in Japan. Proceedings of the Japan Academy, Series B, 96, 297–315. <a href="https://doi.org/10.2183/pjab.96.022">doi:10.2183/pjab.96.022</a></li></ul>`;
 const WORDS = {
 plain: {
   '#head': '<h1><span>ばねでつないだブロックで、</span><span>くり返す地震をつくる</span></h1><p>断層の面を32,768個のブロックに分け、ばねでつないで、ゆっくり引っぱっています。ブロックはふだん摩擦で止まっていて、耐えきれなくなると一気にすべります。これが地震です。2つ目の図では、くっつきやすい場所の大きさや位置を変えたり、指で塗って作ったりできます。</p>',
-  '#vT': 'すべる速さ', '#vN': '図を押すと、その場所に力が加わります', '#vA': '断層の面がすべる速さの図', '#pause': '一時停止', '#reset': 'はじめから', '#view': '力を見る',
+  '#vT': 'すべる速さ', '#vN': '図を押すと、その場所に力が加わります', '#vA': '断層の面がすべる速さの図', '#pause': '一時停止', '#reset': 'はじめから', '#view': '上の図に出すもの',
   'なぞると書きかわります。計算は続きます': 'なぞると変わります。計算は続きます', '押して選び、丸を引くと大きさが変わります': '場所を押して選び、丸を引くと大きさが変わります', '#fA': '摩擦の性質の図。くっつきやすい場所の大きさを変えたり、なぞって塗ったりできる',
   '#how': '再生の速さ', '自動(地震は遅く)': '自動(地震は遅く)', '一定': 'いつも同じ', '#rate': '1秒で進む時間', '#next': '次の地震まで進める', '#evenN': '地震が一瞬で終わる速さのときは、いちばん速くすべったときの色で描き、跡を1秒ほど残します。',
   '地震 Mw{0}(開始から{1}秒)': '地震(大きさ Mw{0}、{1}秒目)', '1秒で{0}ぶん、一定の速さで進行中': '1秒で{0}ぶん進行中', '先に計算しています({0}%)': '先に計算しています({0}%)',
-  '日本海溝(模式)': '日本海溝に似せた形', '南海トラフ(模式)': '南海トラフに似せた形', '東海(SSE)': '東海(ゆっくり)',
-  '上が海溝側、左が北です。固着域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。': '上が海溝の側、左が北です。くっつきやすい場所の並び方をまねて、約5分の1に縮めました。地震の大きさや間隔は、本物とは違います。',
-  '上が陸側(深いほう)、左が西です。固着域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。': '上が陸の側(深いほう)、左が西です。くっつきやすい場所の並び方をまねて、約5分の1に縮めました。地震の大きさや間隔は、本物とは違います。',
+  '日本海溝(模式)': '日本海溝に似せた形', '南海トラフ(模式)': '南海トラフに似せた形', '深部スロー': '深いゆっくり', '浅部スロー': '浅いゆっくり', 'スロー': 'ゆっくり', 'クリープ': 'すべり続ける', 'せん断応力': '力', '固着したまま': 'くっついたまま', 'すべり方': 'すべり方',
+  '上が海溝側、左が北です。地震、スロー地震、クリープの領域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。「すべり方」を選ぶと、計算でどう分かれたかが見られます。': '上が海溝の側、左が北です。地震の起きる場所、ゆっくりすべる場所、すべり続ける場所の並び方をまねて、約5分の1に縮めました。地震の大きさや間隔は、本物とは違います。「すべり方」を選ぶと、計算でどう分かれたかがわかります。',
+  '上が陸側(深いほう)、左が西です。地震、スロー地震、クリープの領域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。「すべり方」を選ぶと、計算でどう分かれたかが見られます。': '上が陸の側(深いほう)、左が西です。地震の起きる場所、ゆっくりすべる場所、すべり続ける場所の並び方をまねて、約5分の1に縮めました。地震の大きさや間隔は、本物とは違います。「すべり方」を選ぶと、計算でどう分かれたかがわかります。',
   '#all': '全部の大きさ', '塗る': '指で塗る', '#la': '横の長さ', '#lb': '縦の長さ', '#lv': 'くっつきやすさ', '#add': '場所をふやす', '#del': 'この場所を消す', '#wipe': '塗った分を消す', '端まで': '端まで',
   '図のアスペリティを押すと選べます。': '図の赤紫の場所を押すと選べます。', 'アスペリティはありません。「追加」で置けます。': 'くっつきやすい場所はありません。「場所をふやす」で置けます。',
   '地震になる目安(円形で直径{0} km以上)を超えています。': '地震を起こせる大きさです(丸い形なら、目安は直径{0} km以上)。', '地震になる目安(円形で直径{0} km以上)より小さく、ゆっくりすべりか安定すべりになりやすい大きさです。': '小さいので、地震になりにくく、ゆっくりすべります(丸い形なら、地震になる目安は直径{0} km以上)。',
@@ -38,8 +38,10 @@ plain: {
 <li><b>くり返す小さな地震</b>: 右側の小さな2か所で、同じくらいの地震(Mw6.0程度)が5〜6年おきに起きます。大きい地震のあとは、間隔が少し短くなります。</li>
 <li><b>帯</b>: 帯の全体がずれる回と、途中で止まる回があります。</li>
 <li><b>ランダム</b>: くっつきやすさを、でたらめに散らしたものです。</li>
-<li><b>日本海溝に似せた形</b>: 大きな場所の中に、小さな場所があります。宮城県沖で小さめの地震(Mw6程度)が3回ほど起きたあと、東北沖が約30年おきにまとめてずれて、Mw7.3〜7.4の大きな地震になります。釜石沖では、Mw5.9程度の地震が約5年おきにくり返します。</li>
-<li><b>南海トラフに似せた形</b>: 南海と東南海が、約20年おきに、同時に、または数日の間をあけてずれます。深いほうの豊後水道と東海では、地震にならないゆっくりしたすべりが、約2年おきにくり返します。</li></ul></section>
+<li><b>すべり方</b>: 「上の図に出すもの」で「すべり方」を選ぶと、それぞれの場所が、地震でずれたのか、ゆっくりすべったのか、いつも少しずつすべっているのかを、色で見られます。おもに最近15年の分です。</li>
+<li><b>日本海溝に似せた形</b>: 浅いほうの北と南に、ゆっくりすべる場所があります。まん中には、強くくっつく東北沖があります。残りは、いつも少しずつすべり続ける場所です。2011年の大地震でずれた場所と、ゆっくりした地震が起きる場所は、重ならずに並んでいることが観測でわかっていて、それをまねました。ゆっくりすべる場所は2〜3年おきにすべり、東北沖は約30年おきに大きな地震を起こします。釜石沖では、Mw5.8〜5.9の地震が約5年おきにくり返します。</li>
+<li><b>南海トラフに似せた形</b>: 浅いほうから、ゆっくりすべる場所、強くくっつく南海と東南海、ゆっくりすべる豊後水道と東海、帯のように続く深いゆっくりすべりの場所、という順に並んでいます。南海と東南海は、16〜21年おきに地震を起こします。東南海の地震の3年あまり後に、南海の地震が続くことがあります。浅いゆっくりの場所の一部は、大きな地震のときに一緒に速くすべります。</li>
+<li><b>ゆっくりすべる場所の作り方</b>: 地震を起こすには少し足りない大きさにすると、ゆっくりすべります。大きくすると地震を起こすようになり、小さくすると、いつも少しずつすべるようになります。</li></ul></section>
 <section><h2>何を計算しているか</h2>
 <p>断層の面を、1辺500 mのブロックに分けています。ブロックは上下左右の4個とばねでつながり、別のばねで、動き続けるプレートに引っぱられています。1967年に、BurridgeとKnopoffという研究者が考えたモデルです。</p>
 <p>ブロックと断層のあいだには摩擦があります。岩の実験でわかった決まりを使っていて、止まっている時間が長いほど強くくっつき、すべり始めると弱くなります。</p>
@@ -52,21 +54,21 @@ plain: {
 <ul><li>力は、となりのブロックにだけ直接伝わります。本当の断層では、まわりの岩を通して遠くまで伝わります。</li>
 <li>すべる向きは1つだけです。</li>
 <li>最初の地震は、計算の始め方の影響を受けています。</li>
-<li>値は説明のために選んだもので、特定の地域を再現したものではありません。「日本海溝に似せた形」と「南海トラフに似せた形」も、くっつきやすい場所の並び方をまねただけです。</li></ul>
+<li>値は説明のために選んだもので、特定の地域を再現したものではありません。「日本海溝に似せた形」と「南海トラフに似せた形」も、場所の並び方をまねただけです。</li></ul>
 <p>式とくわしい確認は、<a href="./">ふつうの日本語のページ</a>にあります。</p></section>
 <section><h2>文献</h2>${REFS}</section>`,
 },
 en: {
   '#head': '<h1>Earthquake Cycles in a <span>2-D</span> Burridge–Knopoff Model</h1><p>The fault plane is divided into 256×128 blocks, connected by springs and governed by rate-and-state friction. On the second map, you can resize and move the asperities or paint the frictional heterogeneity with your finger.</p>',
-  '#vT': 'Slip rate', '#vN': 'Tap to add 5 MPa of stress there', '#vA': 'Map of slip rate on the fault plane', '#pause': 'Pause', '#reset': 'Restart', '#view': 'Show shear stress',
+  '#vT': 'Slip rate', '#vN': 'Tap to add 5 MPa of stress there', '#vA': 'Map of slip rate on the fault plane', '#pause': 'Pause', '#reset': 'Restart', '#view': 'Upper map shows',
   'なぞると書きかわります。計算は続きます': 'Drag to repaint. The run continues', '押して選び、丸を引くと大きさが変わります': 'Tap to select, then drag a circle to resize', '#fA': 'Map of frictional heterogeneity. Resize the asperities or drag to repaint',
   '#how': 'Playback speed', '自動(地震は遅く)': 'Auto (slow for quakes)', '一定': 'Constant', '#rate': 'Time per second', '#next': 'Skip to next earthquake', '#evenN': 'Earthquakes shorter than one frame are drawn at their peak slip rate and fade over about a second.',
   '1秒': '1 s', '5秒': '5 s', '20秒': '20 s', '1分': '1 min', '10分': '10 min', '1時間': '1 hour', '6時間': '6 hours', '1日': '1 day', '5日': '5 days', '15日': '15 days', '1か月': '1 month', '3か月': '3 months', '6か月': '6 months', '1年': '1 year',
   '地震 Mw{0}(開始から{1}秒)': 'Earthquake Mw {0} ({1} s)', '1秒で{0}ぶん、一定の速さで進行中': 'Constant: {0} per second', '実際と同じ速さで表示中': 'Shown at real speed', '次の地震まで計算しています': 'Computing up to the next earthquake', '計算が追いつくのを待っています': 'Waiting for the computation to catch up', '先に計算しています({0}%)': 'Computing ahead ({0}%)', '50年のあいだ、地震は起きませんでした': 'No earthquakes in 50 years',
   '日本海溝(模式)': 'Japan Trench (schematic)', '南海トラフ(模式)': 'Nankai Trough (schematic)',
-  '東北沖': 'Tohoku-oki', '宮城県沖': 'Miyagi', '福島県沖': 'Fukushima', '茨城県沖': 'Ibaraki', '三陸沖北部': 'N. Sanriku', '釜石沖': 'Kamaishi', '南海': 'Nankai', '東南海': 'Tonankai', '東海': 'Tokai', '日向灘': 'Hyuga', '豊後水道': 'Bungo Ch.', '東海(SSE)': 'Tokai SSE',
-  '上が海溝側、左が北です。固着域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。': 'The trench is at the top and north is on the left. The arrangement of locked areas is imitated at about one-fifth scale. Magnitudes and intervals do not correspond to real values.',
-  '上が陸側(深いほう)、左が西です。固着域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。': 'The landward (deeper) side is at the top and west is on the left. The arrangement of locked areas is imitated at about one-fifth scale. Magnitudes and intervals do not correspond to real values.',
+  '東北沖': 'Tohoku-oki', '宮城県沖': 'Miyagi', '茨城県沖': 'Ibaraki', '三陸沖北部': 'N. Sanriku', '釜石沖': 'Kamaishi', '南海': 'Nankai', '東南海': 'Tonankai', '東海': 'Tokai', '豊後水道': 'Bungo Ch.', '深部スロー': 'Deep slow', '浅部スロー': 'Shallow slow', 'スロー': 'Slow', 'クリープ': 'Creep', 'せん断応力': 'Shear stress', 'すべり方': 'Slip type', 'すべり方(おもに最近15年)': 'Slip type (mostly the last 15 years)', '地震': 'Earthquakes', '固着したまま': 'Still locked',
+  '上が海溝側、左が北です。地震、スロー地震、クリープの領域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。「すべり方」を選ぶと、計算でどう分かれたかが見られます。': 'The trench is at the top and north is on the left. The arrangement of earthquake, slow-earthquake, and creeping zones is imitated at about one-fifth scale. Magnitudes and intervals do not correspond to real values. Choose “Slip type” to see how the zones turned out in the computation.',
+  '上が陸側(深いほう)、左が西です。地震、スロー地震、クリープの領域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。「すべり方」を選ぶと、計算でどう分かれたかが見られます。': 'The landward (deeper) side is at the top and west is on the left. The arrangement of earthquake, slow-earthquake, and creeping zones is imitated at about one-fifth scale. Magnitudes and intervals do not correspond to real values. Choose “Slip type” to see how the zones turned out in the computation.',
   '#all': 'Size of all', '大きさと位置': 'Size and position', '塗る': 'Paint', '#la': 'Length (strike)', '#lb': 'Width (dip)', '#lv': 'a−b', '#add': 'Add', '#del': 'Delete', '#wipe': 'Clear paint', '端まで': 'full length',
   '図のアスペリティを押すと選べます。': 'Tap an asperity on the map to select it.', 'アスペリティはありません。「追加」で置けます。': 'There are no asperities. Use “Add” to place one.',
   '地震になる目安(円形で直径{0} km以上)を超えています。': 'Large enough to produce earthquakes (a circular asperity needs a diameter of about {0} km).', '地震になる目安(円形で直径{0} km以上)より小さく、ゆっくりすべりか安定すべりになりやすい大きさです。': 'Probably too small for earthquakes; expect slow slip or creep (a circular asperity needs a diameter of about {0} km).',
@@ -90,8 +92,10 @@ en: {
 <li><b>Repeaters</b>: the two small patches on the right, surrounded by creep, produce earthquakes of about Mw 6.0 every 5–6 years. The interval becomes slightly shorter after a large earthquake.</li>
 <li><b>Band</b>: because normal stress varies, some ruptures break the whole band and others stop partway.</li>
 <li><b>Random</b>: a−b is distributed randomly. Use “New random pattern” to try another one.</li>
-<li><b>Japan Trench (schematic)</b>: a hierarchical arrangement, with small locked areas of small D<sub>c</sub> inside a wide one of large D<sub>c</sub> (after Hori and Miyazaki, 2011). After about three earthquakes of around Mw 6 off Miyagi, the whole Tohoku-oki area ruptures at Mw 7.3–7.4, roughly every 30 years. Off Kamaishi, earthquakes of about Mw 5.9 repeat every 5 years or so.</li>
-<li><b>Nankai Trough (schematic)</b>: Nankai and Tonankai rupture about every 20 years, either together or a few days apart. On the deeper side, slow slip repeats about every 2 years at the Bungo Channel and Tokai (after Hirose et al., 2022).</li></ul></section>
+<li><b>Slip type</b>: choose “Slip type” under “Upper map shows” to see whether each place slips in earthquakes (1 mm/s or faster), slowly (at least 10 times the plate rate, afterslip included), or by creep. It mostly reflects the last 15 years.</li>
+<li><b>Japan Trench (schematic)</b>: slow-earthquake zones lie on the shallow side in the north and south, strongly locked Tohoku-oki is in the center, and the rest creeps. This follows the observation that slow earthquakes are complementary to the 2011 rupture area (Nishikawa et al., 2019). The slow zones slip every 2–3 years, and Tohoku-oki ruptures about every 30 years. Off Kamaishi, surrounded by creep, earthquakes of Mw 5.8–5.9 repeat about every 5 years.</li>
+<li><b>Nankai Trough (schematic)</b>: from shallow to deep, the zones are shallow slow earthquakes, locked Nankai and Tonankai, long-term slow slip at the Bungo Channel and Tokai, and a deep slow-earthquake belt, with creep in between (after Obara, 2020). Nankai and Tonankai rupture every 16–21 years, and Nankai can follow Tonankai by a little over 3 years. Some shallow slow zones slip fast together with the large earthquakes.</li>
+<li><b>How the slow zones work</b>: they are velocity-weakening areas about as large as the minimum size for earthquakes. Make one larger and it produces earthquakes; make it smaller and it approaches creep.</li></ul></section>
 <section><h2>Equations</h2>
 <div class="eq">m ∂V/∂t = k<sub>c</sub> Σ(u<sub>nb</sub> − u) + k<sub>p</sub>(V<sub>pl</sub>t − u) − τ<sub>f</sub> − ηV<br>τ<sub>f</sub> = σ [ f<sub>0</sub> + a <i>ln</i>(V/V<sub>0</sub>) + b <i>ln</i>(V<sub>0</sub>θ/D<sub>c</sub>) ]<br>∂θ/∂t = 1 − Vθ/D<sub>c</sub></div>
 <p>This is the spring-block model of Burridge and Knopoff (1967), extended in both directions of the fault plane and combined with rate-and-state friction (aging law). Each block is connected to its four neighbors by springs k<sub>c</sub> and pulled by plate motion through another spring k<sub>p</sub>. Inertia is included, so rupture propagates as a wave.</p>
@@ -99,7 +103,7 @@ en: {
 <p>Coarse blocks can slip one at a time. Here at least three blocks span the zone at the rupture front where friction weakens, so rupture spreads smoothly. A very weak damping on the velocity difference between neighbors removes oscillations one or two blocks wide.</p></section>
 <section><h2>Keeping it light</h2>
 <ul><li>Friction and inertia are solved implicitly, and the springs between neighbors explicitly. The equation for one block has a closed-form solution in terms of the Wright omega function, so each step needs only one pass over the blocks.</li>
-<li>The time step adapts from about 0.06 seconds during earthquakes to between hours and days in quiet periods. In quiet periods, apparent mass is added, by an amount that does not affect the motion, to allow longer steps.</li>
+<li>The time step adapts from about 0.06 seconds during earthquakes to between hours and days in quiet periods. In quiet periods, apparent mass is added, by an amount that does not affect the motion, to allow longer steps. The Japan Trench and Nankai Trough presets add more, which makes them about 1.5 times faster.</li>
 <li>The solver is a 5 KB WebAssembly module, with no external libraries. It stops when it is off screen. In “Constant” mode, frames are computed ahead in a separate thread and shown at the right time. (<a href="bk.c">Solver source</a>)</li></ul></section>
 <section><h2>Verification</h2>
 <div class="scroll"><table><thead><tr><th>Quantity</th><th>This solver</th><th>Compared with</th></tr></thead><tbody>
@@ -113,7 +117,7 @@ en: {
 <ul><li>Force is passed directly only to neighboring blocks. Stress changes carried over long distances through the surrounding elastic medium are not included.</li>
 <li>Slip has a single direction, and the edges of the fault are free.</li>
 <li>The first earthquake is affected by the uniform initial conditions.</li>
-<li>The values were chosen for illustration and do not represent a particular region. The Japan Trench and Nankai Trough presets only imitate the arrangement of locked areas.</li></ul></section>
+<li>The values were chosen for illustration and do not represent a particular region. The Japan Trench and Nankai Trough presets only imitate the arrangement of zones.</li></ul></section>
 <section><h2>References</h2>${REFS}</section>`,
 } }[document.documentElement.dataset.lang] || {};
 const tx = (ja, ...v) => (WORDS[ja] ?? ja).replace(/\{(\d)\}/g, (_, i) => v[i]);

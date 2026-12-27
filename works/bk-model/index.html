@@ -53,7 +53,8 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
  </div>
  <div class="side" id="B">
   <div class="now"><b id="yr">0.0</b><p id="st"></p></div>
-  <div class="row"><button class="main" id="play" data-t="pause">一時停止</button><button id="reset" data-t="reset">はじめから</button><button id="view" data-t="view" aria-pressed="false">せん断応力で見る</button></div>
+  <div class="row"><button class="main" id="play" data-t="pause">一時停止</button><button id="reset" data-t="reset">はじめから</button></div>
+  <h3 class="sp" data-t="view">上の図に出すもの</h3><div class="seg" id="view"></div>
   <h3 class="sp" data-t="how">再生の速さ</h3><div class="seg" id="how"></div>
   <div class="seg" id="spd" style="margin-top:8px"></div>
   <div id="even" hidden><label class="sl"><span data-t="rate">1秒で進む時間</span><input type="range" id="rate" min="0" max="13" step="1"><output id="rateo"></output></label><button id="next" data-t="next">次の地震まで進める</button><p data-t="evenN">1コマより短い地震は、そのあいだの最大すべり速度で描き、跡を1秒ほど残します。</p></div>
@@ -111,8 +112,10 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 <li><b>繰り返し地震</b>: 安定すべり域に囲まれた右側の小さな2か所で、Mw6.0程度の地震が5〜6年おきに繰り返します。大きい地震のあとは、間隔がわずかに短くなります。</li>
 <li><b>帯</b>: 法線応力のばらつきによって、帯の全体が破壊する回と、途中で止まる回があります。</li>
 <li><b>ランダム</b>: a−bをランダムに分布させたものです。「ばらつきを振り直す」で、別の分布を試せます。</li>
-<li><b>日本海溝(模式)</b>: D<sub>c</sub>の大きい広い固着域の中に、D<sub>c</sub>の小さい固着域を置いた、階層的な配置です(Hori and Miyazaki, 2011を参考にしました)。宮城県沖でMw6程度の地震が3回ほど起きたあと、東北沖が約30年おきにまとめて破壊し、Mw7.3〜7.4になります。釜石沖では、Mw5.9程度の地震が約5年おきに繰り返します。</li>
-<li><b>南海トラフ(模式)</b>: 南海と東南海が、約20年おきに、連動して、または数日の間をあけて破壊します。深い側の豊後水道と東海では、ゆっくりすべりが約2年おきに繰り返します(Hirose et al., 2022を参考にしました)。</li></ul></section>
+<li><b>すべり方</b>: 「上の図に出すもの」で「すべり方」を選ぶと、それぞれの場所のすべりが、地震(1 mm/s以上)、スロー(プレート速度の10倍以上。余効すべりを含む)、クリープのどれによるものかを色で示します。おもに最近15年の内訳です。</li>
+<li><b>日本海溝(模式)</b>: 浅い側の北と南にスロー地震の領域、中央に強く固着する東北沖を置き、残りをクリープ域としました。スロー地震の分布が2011年の破壊域と相補的だという観測(Nishikawa et al., 2019)を参考にしています。スロー域では2〜3年おきにゆっくりすべりが起き、東北沖は約30年おきに破壊します。クリープ域に囲まれた釜石沖では、Mw5.8〜5.9の地震が約5年おきに繰り返します。</li>
+<li><b>南海トラフ(模式)</b>: 浅い側から、浅部スロー、固着する南海と東南海、長期的スロースリップの豊後水道と東海、帯状の深部スローの順に並べ、あいだをクリープ域としました(Obara, 2020を参考にしました)。南海と東南海は16〜21年おきに破壊し、東南海の3年あまり後に南海が続くことがあります。浅部スローの一部は、大きい地震のときに一緒に速くすべります。</li>
+<li><b>スロー域の作り方</b>: スロー域は、「地震になる目安」とほぼ同じ大きさの速度弱化域です。大きくすると地震を起こすようになり、小さくするとクリープに近づきます。</li></ul></section>
 <section><h2>解いている式</h2>
 <div class="eq">m ∂V/∂t = k<sub>c</sub> Σ(u<sub><i>隣</i></sub> − u) + k<sub>p</sub>(V<sub>pl</sub>t − u) − τ<sub>f</sub> − ηV<br>τ<sub>f</sub> = σ [ f<sub>0</sub> + a <i>ln</i>(V/V<sub>0</sub>) + b <i>ln</i>(V<sub>0</sub>θ/D<sub>c</sub>) ]<br>∂θ/∂t = 1 − Vθ/D<sub>c</sub></div>
 <p>Burridge and Knopoff (1967) のばねブロックモデルを断層面の2方向に並べ、摩擦にRSF則(aging則)を用いています。各ブロックは上下左右の4個とばねk<sub>c</sub>でつながり、別のばねk<sub>p</sub>を通してプレート運動に引かれます。慣性の項を含むため、破壊は波として伝わります。</p>
@@ -120,7 +123,7 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 <p>粗いブロックでは、1個ずつばらばらにすべることがあります。ここでは、破壊の先端で摩擦が弱まる領域に3個以上のブロックが並ぶようにして、破壊が滑らかに広がるようにしています。ブロック1〜2個分の細かい揺れを消すために、隣との速度差にごく弱い減衰も入れています。</p></section>
 <section><h2>計算を軽くする工夫</h2>
 <ul><li>摩擦と慣性を陰的に、隣とのばねを陽的に解いています。1ブロックの式はWrightのω関数で閉じた形に解けるので、1ステップは全ブロックを1回なめるだけで済みます。</li>
-<li>時間刻みは、地震のあいだの約0.06秒から、静かな期間の数時間〜数日まで自動で変わります。静かな期間は、動きに効かない程度に見かけの質量を増やして刻みを広げています。</li>
+<li>時間刻みは、地震のあいだの約0.06秒から、静かな期間の数時間〜数日まで自動で変わります。静かな期間は、動きに効かない程度に見かけの質量を増やして刻みを広げています。「日本海溝(模式)」と「南海トラフ(模式)」では、さらに増やして約1.5倍速くしています。</li>
 <li>計算部はWebAssemblyで5 KBです。外部のライブラリは使っていません。画面から外れると計算も止まります。「一定」のときは、別のスレッドで先に計算したコマをためて、時刻どおりに表示しています。(<a href="bk.c">計算部のソース</a>)</li></ul></section>
 <section><h2>計算の確認</h2>
 <div class="scroll"><table><thead><tr><th>比べたもの</th><th>この計算</th><th>比較の相手</th></tr></thead><tbody>
@@ -134,14 +137,14 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 <ul><li>力は、隣のブロックにだけ直接伝わります。まわりの弾性体を通して遠くまで届く応力変化は、入っていません。</li>
 <li>すべりの向きは1方向に限り、断層面の端は自由端です。</li>
 <li>最初の地震は、一様な初期条件の影響を受けています。</li>
-<li>値は説明のために選んだもので、特定の地域を再現したものではありません。「日本海溝(模式)」と「南海トラフ(模式)」も、固着域の並び方をまねたものです。</li></ul></section>
+<li>値は説明のために選んだもので、特定の地域を再現したものではありません。「日本海溝(模式)」と「南海トラフ(模式)」も、領域の並び方をまねたものです。</li></ul></section>
 <section><h2>文献</h2>
 <ul class="ref"><li>Burridge, R., Knopoff, L. (1967) Model and theoretical seismicity. Bulletin of the Seismological Society of America, 57, 341–371. <a href="https://doi.org/10.1785/BSSA0570030341">doi:10.1785/BSSA0570030341</a></li>
 <li>Dieterich, J. H. (1979) Modeling of rock friction 1. Experimental results and constitutive equations. Journal of Geophysical Research, 84, 2161–2168. <a href="https://doi.org/10.1029/JB084iB05p02161">doi:10.1029/JB084iB05p02161</a></li>
 <li>Ruina, A. (1983) Slip instability and state variable friction laws. Journal of Geophysical Research, 88, 10359–10370. <a href="https://doi.org/10.1029/JB088iB12p10359">doi:10.1029/JB088iB12p10359</a></li>
 <li>Erickson, B. A., Birnir, B., Lavallée, D. (2011) Periodicity, chaos and localization in a Burridge–Knopoff model of an earthquake with rate-and-state friction. Geophysical Journal International, 187, 178–198. <a href="https://doi.org/10.1111/j.1365-246X.2011.05123.x">doi:10.1111/j.1365-246X.2011.05123.x</a></li>
-<li>Hori, T., Miyazaki, S. (2011) A possible mechanism of M 9 earthquake generation cycles in the area of repeating M 7~8 earthquakes surrounded by aseismic sliding. Earth, Planets and Space, 63, 773–777. <a href="https://doi.org/10.5047/eps.2011.06.022">doi:10.5047/eps.2011.06.022</a></li>
-<li>Hirose, F., Maeda, K., Fujita, K., Kobayashi, A. (2022) Simulation of great earthquakes along the Nankai Trough: reproduction of event history, slip areas of the Showa Tonankai and Nankai earthquakes, heterogeneous slip-deficit rates, and long-term slow slip events. Earth, Planets and Space, 74. <a href="https://doi.org/10.1186/s40623-022-01689-0">doi:10.1186/s40623-022-01689-0</a></li></ul></section>
+<li>Nishikawa, T., Matsuzawa, T., Ohta, K., Uchida, N., Nishimura, T., Ide, S. (2019) The slow earthquake spectrum in the Japan Trench illuminated by the S-net seafloor observatories. Science, 365, 808–813. <a href="https://doi.org/10.1126/science.aax5618">doi:10.1126/science.aax5618</a></li>
+<li>Obara, K. (2020) Characteristic activities of slow earthquakes in Japan. Proceedings of the Japan Academy, Series B, 96, 297–315. <a href="https://doi.org/10.2183/pjab.96.022">doi:10.2183/pjab.96.022</a></li></ul></section>
 </article>
 <script src="lang.js"></script>
 <script src="app.js"></script>

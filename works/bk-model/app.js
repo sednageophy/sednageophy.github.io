@@ -26,7 +26,7 @@ const vLut = ramp(VC), tLut = ramp(TC);
 const Q = {
   ab: { min: -.012, max: .012, step: .001, val: -.01, col: () => [[0, '#9c2f5f'], [.5, mid()], [1, '#1f7d84']], show: v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(3), mix: (b, r, a) => b + .012 * a * r },
   sig: { min: 10, max: 100, step: 5, val: 90, col: () => [[0, mid()], [1, dark.matches ? '#b9a2f2' : '#4a2f8f']], show: v => v + ' MPa', mix: (b, r, a) => b * Math.exp(.8 * a * r) },
-  dc: { min: 4, max: 40, step: 1, val: 30, col: () => [[0, mid()], [1, dark.matches ? '#e6b86a' : '#8a5a00']], show: v => v + ' mm', mix: (b, r, a) => b * Math.exp(.8 * a * r) },
+  dc: { min: 2, max: 40, step: 1, val: 30, col: () => [[0, mid()], [1, dark.matches ? '#e6b86a' : '#8a5a00']], show: v => v + ' mm', mix: (b, r, a) => b * Math.exp(.8 * a * r) },
 };
 const qName = { ab: tx('a−b'), sig: tx('法線応力 σ'), dc: tx('臨界すべり量 Dc') };
 const qNote = { ab: tx('負(赤紫)は速度弱化で、固着して地震を起こします。正(青緑)は速度強化で、安定してすべります。すべり速度の図の白い線は、その境目です。'),
@@ -66,17 +66,17 @@ function border(z) {                       // a−b = 0 の線
     for (let k = 0; k + 1 < q.length; k += 2) { p.moveTo(q[k][0] + .5, q[k][1] + .5); p.lineTo(q[k + 1][0] + .5, q[k + 1][1] + .5); } }
   return p;
 }
-// アスペリティは楕円 {x, y: 中心, a, b: 半径(km), v: a−b の値, dc: その場所の Dc(mm、なければ背景と同じ), name}。その上に、指で塗った分(over と、どれだけ覆うかの cover)を重ねる
+// アスペリティは楕円 {x, y: 中心, a, b: 半径(km), v: a−b の値, dc, sig: その場所の Dc(mm)と法線応力(MPa)(なければ背景と同じ), name}。その上に、指で塗った分(over と、どれだけ覆うかの cover)を重ねる
 let spots = [], pickd = -1, mode = 'spot', preset = 0;
 function compose(k) {
-  const q = Q[k], own = k === 'dc' ? spots.filter(s => s.dc).sort((p, r) => r.a * r.b - p.a * p.b) : [];      // Dc は、小さいアスペリティの値を優先する
+  const q = Q[k], own = k === 'ab' ? [] : spots.filter(s => s[k]).sort((p, r) => r.a * r.b - p.a * p.b);      // Dc とσは、小さいアスペリティの値を優先する
   for (let j = 0, n = 0; j < NY; j++) for (let i = 0; i < NX; i++, n++) { let v = q.bg;
-    for (const s of own) { const e = (Math.hypot(((i + .5) * KM - s.x) / s.a, ((j + .5) * KM - s.y) / s.b) - 1) * Math.min(s.a, s.b) / 1.5; if (e < 12) v += (s.dc - v) / (1 + Math.exp(e)); }
+    for (const s of own) { const e = (Math.hypot(((i + .5) * KM - s.x) / s.a, ((j + .5) * KM - s.y) / s.b) - 1) * Math.min(s.a, s.b) / 1.5; if (e < 12) v += (s[k] - v) / (1 + Math.exp(e)); }
     if (k === 'ab') { const x = (i + .5) * KM, y = (j + .5) * KM; let m = 0, p = 0, r = 0; for (const s of spots) { const e = (Math.hypot((x - s.x) / s.a, (y - s.y) / s.b) - 1) * Math.min(s.a, s.b) / 1.5, w = e > 12 ? 0 : 1 / (1 + Math.exp(e)); const h = w ** 6; p += h; r += h * s.v; if (w > m) m = w; } if (p) v += (r / p - v) * m; }
     const c = q.cover[n]; q.base[n] = c ? v + (q.over[n] - v) * c : v; }
 }
-const shape = () => { compose('ab'); compose('dc'); };
-const at3 = l => l.map(([x, y, a, b, name, v = -.01, dc]) => ({ x, y, a, b, v, ...(name && { name }), ...(dc && { dc }) }));
+const shape = () => { for (const k in Q) compose(k); };
+const at3 = l => l.map(([x, y, a, b, name, v = -.01, dc, sig]) => ({ x, y, a, b, v, ...(name && { name }), ...(dc && { dc }), ...(sig && { sig }) }));
 const PRE = [
   [tx('大小いろいろ'), { spots: at3([[80, 36, 24, 20], [30, 34, 20, 18], [112, 20, 10, 9], [60, 12, 7, 6], [56, 54, 6, 5], [116, 48, 7, 7], [10, 10, 5, 5]]), dc: 8 }],
   [tx('1つ'), { spots: at3([[58, 32, 36, 20]]), dc: 10 }],
@@ -84,10 +84,10 @@ const PRE = [
   [tx('繰り返し地震'), { spots: at3([[108, 44, 8, 8], [90, 22, 8, 8], [42, 32, 32, 21]]), dc: 6 }],
   [tx('帯'), { spots: at3([[64, 32, 1e4, 23]]), dc: 14, sigAmp: .5, sigLen: 20 }],
   [tx('ランダム'), { spots: [], ab: -.003, dc: 8, abAmp: .6, abLen: 24 }],
-  [tx('日本海溝(模式)'), { spots: at3([[74, 19, 33, 20, tx('東北沖'), -.01, 32], [66, 42, 9, 8, tx('宮城県沖'), -.011, 8], [92, 43, 8, 7, tx('福島県沖'), -.011, 7], [115, 34, 9, 8, tx('茨城県沖'), -.01, 8], [20, 34, 13, 12, tx('三陸沖北部'), -.01, 9], [45, 54, 8, 7, tx('釜石沖'), -.012, 6]]), dc: 12, sigAmp: .15, note: 'JT' }],
-  [tx('南海トラフ(模式)'), { spots: at3([[43, 41, 22, 17, tx('南海'), -.01, 12], [83, 41, 17, 16, tx('東南海'), -.01, 12], [112, 40, 9, 13, tx('東海'), -.01, 14], [9, 41, 8, 9, tx('日向灘'), -.01, 9], [20, 11, 11, 8.5, tx('豊後水道'), -.008, 7], [104, 11, 11, 8.5, tx('東海(SSE)'), -.008, 7]]), dc: 12, vpl: 5, sigAmp: .15, note: 'NT' }],
+  [tx('日本海溝(模式)'), { spots: at3([[64, 18, 28, 20, tx('東北沖'), -.01, 16], [66, 43, 9, 7.5, tx('宮城県沖'), -.011, 8], [18, 39, 11, 10, tx('三陸沖北部'), -.01, 10], [112, 41, 9, 8, tx('茨城県沖'), -.01, 8], [44, 55, 8, 7, tx('釜石沖'), -.012, 6], [16, 12, 15, 7, tx('スロー'), -.01, 8], [112, 13, 14, 7, tx('スロー'), -.01, 8]]), dc: 12, sigAmp: .15, eps: .05, note: 'JT', words: [[tx('クリープ'), 88, 57], [tx('クリープ'), 12, 58]] }],
+  [tx('南海トラフ(模式)'), { spots: at3([[42, 42, 23, 11.6, tx('南海'), -.01, 10], [89, 42, 22, 11.6, tx('東南海'), -.01, 10], [64, 9.5, 1e4, 4.8, tx('深部スロー'), -.01, 6.5], [20, 23.3, 10.5, 6.5, tx('豊後水道'), -.01, 8], [106, 23.3, 10.5, 6.5, tx('東海'), -.01, 8], [11, 64, 11, 6.6, tx('浅部スロー'), -.01, 7.7], [52, 64, 10, 6.6, tx('浅部スロー'), -.01, 7.7], [91, 64, 10.5, 6.6, tx('浅部スロー'), -.01, 7.7]]), dc: 12, vpl: 5, sigAmp: .06, eps: .05, note: 'NT', words: [[tx('クリープ'), 63, 24], [tx('クリープ'), 9, 42]] }],
 ];
-const NOTE = { JT: tx('上が海溝側、左が北です。固着域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。'), NT: tx('上が陸側(深いほう)、左が西です。固着域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。') };
+const NOTE = { JT: tx('上が海溝側、左が北です。地震、スロー地震、クリープの領域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。「すべり方」を選ぶと、計算でどう分かれたかが見られます。'), NT: tx('上が陸側(深いほう)、左が西です。地震、スロー地震、クリープの領域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。「すべり方」を選ぶと、計算でどう分かれたかが見られます。') };
 function load(n) {
   preset = n; const d = PRE[n][1]; spots = d.spots.map(s => ({ ...s })); pickd = spots.length && !d.note ? 0 : -1; $('vpl').value = d.vpl || 8; $('vplo').textContent = tx('{0} cm/年', $('vpl').value); $('pn').textContent = d.note ? NOTE[d.note] : ''; $('pn').hidden = !d.note; Q.ab.bg = d.ab ?? .01; Q.sig.bg = 50; Q.dc.bg = d.dc;
   for (const k in Q) { Object.assign(Q[k], { amp: d[k + 'Amp'] || 0, len: d[k + 'Len'] || 16, seed: 1, rnd: null }); Q[k].cover.fill(0); compose(k); }
@@ -102,11 +102,11 @@ let quakes = [], hot = null, rows = 0, marks = [], lastTen = 0, last = 0;
 const phys = () => { const H = +$('H').value * 1000, dx = KM * 1000, v = +$('vpl').value / 100 / YR; P[KC] = MU * H / dx / dx; P[KP] = MU / H; P[M] = RHO * H * 1e-6; P[ETA] = +$('eta').value * MU / 2 / VS; P[BETA] = .1 * dx / VS; P[VPL] = v; dirty = true; };
 const tie = () => { const b = Math.fround(P[BETA]), [s, v] = F, g = F[9]; for (let k = 0; k < g.length; k++) g[k] = s[k] + Math.fround(b * v[k]); };      // 隣とのばねに渡す量 s + βV
 function reset() {
-  phys(); P[XI] = .2; P[EPS] = .02; P[CFL] = .6; P[DTMAX] = 3e7; P[DT] = 1; P[T] = P[STEPS] = P[MOM] = 0; P[ACC] = 1e-30; P[VLIM] = 1e-2; apply();
+  phys(); P[XI] = .2; P[EPS] = PRE[preset][1].eps || .02; P[CFL] = .6; P[DTMAX] = 3e7; P[DT] = 1; P[T] = P[STEPS] = P[MOM] = 0; P[ACC] = 1e-30; P[VLIM] = 1e-2; apply();
   const v = P[VPL], r = random(5); F[0].fill(0); F[6].fill(0); let a = 0, z = 0;
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const k = j * W + i; F[1][k] = v; F[2][k] = Math.exp(.1 * r()) / F[5][k] / v; a = Math.max(a, F[8][k]); z = Math.max(z, F[5][k]); }
   tie(); P[VMAX] = v; P[RATIO] = v * a; P[ZMAX] = v * z;
-  quakes = []; marks = []; hot = flash = null; seeking = false; lit = tally = 0; rows = lastTen = last = 0; fall.x.fillStyle = '#59626e'; fall.x.fillRect(0, 0, NX, ROWS); graphs(); draw();
+  quakes = []; marks = []; hot = flash = null; seeking = false; lit = tally = 0; wasT = 0; was.fill(0); for (const s of SHARE) s.fill(0); rows = lastTen = last = 0; fall.x.fillStyle = '#59626e'; fall.x.fillRect(0, 0, NX, ROWS); graphs(); draw();
 }
 function crossed() {                       // Vmax が 1 cm/s を超えたら地震の始まり、1 mm/s を下回ったら終わり
   if (!hot) { let m = 0, at = 0; for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const v = F[1][j * W + i]; if (v > m) { m = v; at = j * NX + i; } }
@@ -120,7 +120,7 @@ const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = 
 const ROWS = 340, vs = sheet(NX, NY), fs = sheet(NX, NY), fall = sheet(NX, ROWS), strip = sheet(NX, 1);
 function fit(c) { const r = Math.min(devicePixelRatio || 1, 2), w = Math.round(c.clientWidth * r), h = Math.round(c.clientHeight * r); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; stale = true; } const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.imageSmoothingQuality = 'high'; return [x, c.clientWidth, c.clientHeight]; }
 const FONT = getComputedStyle(document.body).fontFamily;
-let bits, state, stress = false, pokes = [];
+let bits, state, look = 0, pokes = [];      // look: 上の図に出すもの。0 すべり速度、1 せん断応力、2 すべり方
 const LN2 = Math.LN2 / 8388608, L2 = Math.log10(2) / 8388608, S0 = 1023 / (HI - LO);
 const crest = new Int32Array(NX);
 const highest = a => { for (let j = 0; j < NY; j++) for (let i = 0, k = j * W; i < NX; i++, k++) if (a[k] > crest[i]) crest[i] = a[k]; };
@@ -131,9 +131,21 @@ function record() {                        // 時間変化の図に1行足す。
   const ten = Math.floor(P[T] / YR / 10); if (ten > lastTen) { lastTen = ten; marks.push({ row: rows, year: ten * 10 }); }
   while (marks.length && rows - marks[0].row > ROWS) marks.shift();
 }
+// すべり方の内訳: 各ブロックのすべりを、速さで 地震(1 mm/s 以上)、スロー(プレート速度の10倍以上)、クリープ に分けて足す。古いものは15年ほどで薄れる
+const KIND = [[238, 119, 51], [74, 163, 223], [107, 116, 128], [22, 34, 77]], FADE = 15 * YR, SHARE = [0, 1, 2].map(() => new Float32Array(W * NY - 8)), was = new Float32Array(W * NY - 8); let wasT = 0;
+const asBits = v => new Int32Array(new Float32Array([v]).buffer)[0], FAST = asBits(1e-3);
+function sort(top) {                       // top: 前回からの最大すべり速度(なければ、いまの速度で分ける)
+  const dt = P[T] - wasT; if (dt <= 0) return; wasT = P[T]; const slow = asBits(10 * P[VPL]), all = P[VPL] * dt, d = Math.exp(-dt / FADE), u = F[0], [a, b, c] = SHARE;
+  for (let k = 0; k < u.length; k++) { const s = u[k] - was[k] + all, v = top && top[k] > bits[k] ? top[k] : bits[k]; was[k] = u[k]; a[k] *= d; b[k] *= d; c[k] *= d; if (v > FAST) a[k] += s; else if (v > slow) b[k] += s; else c[k] += s; }
+}
+function kinds(px) {
+  const full = .3 * P[VPL] * FADE * (1 - Math.exp(-Math.max(P[T], 1) / FADE)), [a, b, c] = SHARE, [p, q, r, z] = KIND;
+  for (let j = 0; j < NY; j++) for (let i = 0, k = j * W, n = j * NX; i < NX; i++, k++, n++) { const f = Math.max(a[k], 0), g = Math.max(b[k], 0), h = Math.max(c[k], 0), s = f + g + h + 1e-9, m = Math.min(1, s / full), at = l => (f * p[l] + g * q[l] + h * r[l]) / s * m + z[l] * (1 - m);
+    px[n] = -16777216 | at(2) << 16 | at(1) << 8 | at(0); }
+}
 function draw() {
-  const px = vs.px, lv = Math.log(P[VPL]);
-  for (let j = 0; j < NY; j++) for (let i = 0, k = j * W, n = j * NX; i < NX; i++, k++, n++) {
+  const px = vs.px, lv = Math.log(P[VPL]), stress = look === 1;
+  if (look === 2) kinds(px); else for (let j = 0; j < NY; j++) for (let i = 0, k = j * W, n = j * NX; i < NX; i++, k++, n++) {
     const b = lit && glow[k] > bits[k] ? glow[k] : bits[k];                       // 単精度の指数部をそのまま対数とみなす(色を決めるには十分)
     if (!stress) { const c = ((b - 1065353216) * L2 - LO) * S0; px[n] = vLut[c < 0 ? 0 : c > 1023 ? 1023 : c | 0]; }
     else { const c = (F[3][k] * ((b - 1065353216) * LN2 - lv) + F[4][k] * ((state[k] - 1065353216) * LN2 + lv + Math.log(F[5][k]))) / TMAX * 512 + 512; px[n] = tLut[c < 0 ? 0 : c > 1023 ? 1023 : c | 0]; }
@@ -161,6 +173,7 @@ function field() {
   x.setTransform(1, 0, 0, 1, 0, 0); fit($('f')); stale = false; x.textAlign = 'center'; x.lineJoin = 'round';
   const word = (t, a, b, size) => { x.font = `600 ${size}px ${FONT}`; x.lineWidth = 4; x.strokeStyle = back; const l = x.measureText(t).width / 2 + 4; a = clamp(a, l, w - l); x.globalAlpha = .8; x.strokeText(t, a, b); x.globalAlpha = 1; x.fillStyle = ink; x.fillText(t, a, b); };
   for (const p of spots) if (p.name && p !== s) word(p.name, p.x * u, p.y * u + 4, 11);
+  if (cur === 'ab') for (const [t, a, b] of PRE[preset][1].words || []) { x.font = `500 11px ${FONT}`; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(t, a * u, b * u + 4); }
   if (!s) return;                          // 選んだアスペリティの輪郭と取っ手
   x.lineWidth = 2; x.strokeStyle = ink; x.beginPath(); x.ellipse(s.x * u, s.y * u, s.a * u, s.b * u, 0, 0, 7); x.stroke();
   for (const [p, q] of Object.values(grips(s))) { x.beginPath(); x.moveTo(s.x * u + (q === s.y ? Math.sign(p - s.x) * Math.min(s.a * u, Math.abs(p - s.x) * u) : 0), s.y * u + (p === s.x ? Math.sign(q - s.y) * Math.min(s.b * u, Math.abs(q - s.y) * u) : 0)); x.lineTo(p * u, q * u); x.stroke(); x.beginPath(); x.arc(p * u, q * u, 8, 0, 7); x.fillStyle = back; x.fill(); x.stroke(); }
@@ -196,7 +209,7 @@ function tick(now) {
   while (debt >= 1) { const n = Math.min(debt | 0, 6), was = hot; debt -= X.run(n); if (P[VMAX] > P[VLIM] !== !!was) crossed(); if (P[STEPS] - last >= (P[VMAX] > 1e-7 ? 25 : 80)) record(); if (performance.now() > until) { debt = 0; break; } }
   if (!(P[VMAX] >= 0)) { reset(); return; }                              // 極端な設定で計算が壊れたら、はじめから
   const r = (P[T] - t0) / Math.max(real, 1) * 1000; pace = pace ? Math.exp(Math.log(pace) * .85 + Math.log(Math.max(r, .01)) * .15) : r;
-  draw(); if (frame++ % 4 === 0) status(); if (frame % 60 === 0) graphs();
+  sort(); draw(); if (frame++ % 4 === 0) status(); if (frame % 60 === 0) graphs();
 }
 // 速さを一定にして進める。別のスレッド(ahead.js)が先に計算したコマを、時刻どおりに出す。F と P には、いつも画面に出ている時点の値を入れておく
 const DAY = 86400, RATE = [[1, tx('1秒')], [5, tx('5秒')], [20, tx('20秒')], [60, tx('1分')], [600, tx('10分')], [3600, tx('1時間')], [6 * 3600, tx('6時間')], [DAY, tx('1日')], [5 * DAY, tx('5日')], [15 * DAY, tx('15日')], [YR / 12, tx('1か月')], [YR / 4, tx('3か月')], [YR / 2, tx('6か月')], [YR, tx('1年')]];
@@ -226,6 +239,7 @@ function take(f, now) {
   if (f.jump) { seeking = false; lit = 0; tally = 0; record(); marks.push({ row: rows, year: (P[T] / YR).toFixed(1) }); lastTen = Math.floor(P[T] / YR / 10); if (f.none) flash = { none: true, until: now + 4000 }; }
   if (f.peak || lit) {                     // コマの間隔より短い地震は、そのあいだの最大すべり速度を出し、1秒ほどかけて消す
     const q = f.peak, d = .3 * DECADE | 0; lit = q ? 40 : lit - 1; for (let k = 0; k < LEN; k++) { const g = glow[k] - d; glow[k] = q && q[k] > g ? q[k] : g > 0 ? g : 0; } }
+  if (f.jump) { was.set(F[0]); wasT = P[T]; } else sort(f.peak);
   if (f.peak) highest(f.peak); highest(bits);
   for (const e of f.ev) if (e.mom === undefined) marks.push(hot = { ...e, row: rows }); else if (hot) { hot.m = size(e.mom); hot.dur = e.t - hot.t; quakes.push(hot); flash = { q: hot, v: f.top, until: now + 1500 }; hot = null; graphs(); }
   if (flash && f.top > (flash.v || 1e9)) flash.v = f.top;
@@ -257,7 +271,7 @@ function pick(k) {
 function keep() { const q = Q[cur]; undo.push([cur, q.over.slice(), q.cover.slice(), q.bg, q.amp, spots.map(s => ({ ...s })), pickd, $('all').value]); if (undo.length > 12) undo.shift(); $('undo').disabled = $('undo2').disabled = false; }
 function back() {
   const [k, o, c, bg, amp, l, p, all] = undo.pop(); Object.assign(Q[k], { over: o, cover: c, bg, amp }); spots = l; pickd = p; $('all').value = all; $('undo').disabled = $('undo2').disabled = !undo.length;
-  if (k !== cur) [...$('qs').children][Object.keys(Q).indexOf(k)].click(); else pick(k); compose('sig'); shape(); apply();
+  if (k !== cur) [...$('qs').children][Object.keys(Q).indexOf(k)].click(); else pick(k); shape(); apply();
 }
 function spotUi() {                        // アスペリティのつまみを、いまの値に合わせる
   const on = cur === 'ab', s = on && mode === 'spot' && spots[pickd]; $('kind').hidden = !on; $('spot').hidden = !(on && mode === 'spot'); $('brush').hidden = on && mode === 'spot';
@@ -277,10 +291,10 @@ function setup() {
   $('next').onclick = () => { seeking = dirty = true; if (!playing) $('play').click(); status(); };
   $('play').onclick = () => { playing = !playing; $('play').textContent = playing ? tx('一時停止') : tx('再生'); status(); }; $('play').textContent = playing ? tx('一時停止') : tx('再生');
   $('reset').onclick = () => { reset(); status(); };
-  $('view').onclick = () => { stress = !stress; $('view').setAttribute('aria-pressed', stress); $('vT').textContent = stress ? tx('せん断応力(定常すべりとの差)') : tx('すべり速度'); $('bar').style.background = css(stress ? TC : VC); vTicks(); draw(); };
+  seg($('view'), [tx('すべり速度'), tx('せん断応力'), tx('すべり方')], 0, i => { look = i; $('vT').textContent = [tx('すべり速度'), tx('せん断応力(定常すべりとの差)'), tx('すべり方(おもに最近15年)')][i]; $('bar').style.background = i === 2 ? `linear-gradient(90deg,${KIND.map((c, k) => `rgb(${c}) ${k * 25}% ${k * 25 + 25}%`).join()})` : css(i ? TC : VC); vTicks(); draw(); });
   $('val').oninput = e => { Q[cur].val = +e.target.value; $('valo').textContent = Q[cur].show(Q[cur].val); };
   const so = () => $('sizeo').textContent = $('size').value + ' km'; $('size').oninput = so; so();
-  $('fill').onclick = () => { keep(); const q = Q[cur]; q.bg = q.val; q.cover.fill(0); if (cur === 'ab') { spots = []; pickd = -1; } if (cur === 'dc') for (const s of spots) delete s.dc; compose('sig'); shape(); apply(); };
+  $('fill').onclick = () => { keep(); const q = Q[cur]; q.bg = q.val; q.cover.fill(0); if (cur === 'ab') { spots = []; pickd = -1; } if (cur !== 'ab') for (const s of spots) delete s[cur]; shape(); apply(); };
   $('wipe').onclick = () => { keep(); Q[cur].cover.fill(0); compose(cur); apply(); };
   $('undo').onclick = $('undo2').onclick = back;
   // アスペリティ: まとめて拡大縮小、1つずつの大きさ、追加、消す
@@ -325,7 +339,7 @@ function setup() {
   new IntersectionObserver(s => seen = s.at(-1).isIntersecting).observe($('lab'));
   addEventListener('resize', () => { stale = true; draw(); graphs(); }); dark.addEventListener('change', () => { pick(cur); graphs(); });
 }
-const vTicks = () => ticks($('tick'), stress ? [[0, '−10 MPa'], [.5, '0'], [1, '+10 MPa']] : [[0, tx('固着')], [VPOS, tx('プレート速度')], [at(-5), '10⁻⁵'], [at(-2.6), '10⁻³'], [1, tx('1 m/s')]]);
+const vTicks = () => ticks($('tick'), look === 2 ? [[0, tx('地震')], [.375, tx('スロー')], [.625, tx('クリープ')], [1, tx('固着したまま')]] : look ? [[0, '−10 MPa'], [.5, '0'], [1, '+10 MPa']] : [[0, tx('固着')], [VPOS, tx('プレート速度')], [at(-5), '10⁻⁵'], [at(-2.6), '10⁻³'], [1, tx('1 m/s')]]);
 
 (async () => {
   const get = async n => new Uint8Array(await (await fetch(n)).arrayBuffer());

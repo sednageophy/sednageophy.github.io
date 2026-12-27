@@ -84,8 +84,8 @@ const PRE = [
   [tx('繰り返し地震'), { spots: at3([[108, 44, 8, 8], [90, 22, 8, 8], [42, 32, 32, 21]]), dc: 6 }],
   [tx('帯'), { spots: at3([[64, 32, 1e4, 23]]), dc: 14, sigAmp: .5, sigLen: 20 }],
   [tx('ランダム'), { spots: [], ab: -.003, dc: 8, abAmp: .6, abLen: 24 }],
-  [tx('日本海溝(模式)'), { spots: at3([[64, 18, 28, 20, tx('東北沖'), -.01, 16], [66, 43, 9, 7.5, tx('宮城県沖'), -.011, 8], [18, 39, 11, 10, tx('三陸沖北部'), -.01, 10], [112, 41, 9, 8, tx('茨城県沖'), -.01, 8], [44, 55, 8, 7, tx('釜石沖'), -.012, 6], [16, 12, 15, 7, tx('スロー'), -.01, 8], [112, 13, 14, 7, tx('スロー'), -.01, 8]]), dc: 12, sigAmp: .15, eps: .05, note: 'JT', words: [[tx('クリープ'), 88, 57], [tx('クリープ'), 12, 58]] }],
-  [tx('南海トラフ(模式)'), { spots: at3([[42, 42, 23, 11.6, tx('南海'), -.01, 10], [89, 42, 22, 11.6, tx('東南海'), -.01, 10], [64, 9.5, 1e4, 4.8, tx('深部スロー'), -.01, 6.5], [20, 23.3, 10.5, 6.5, tx('豊後水道'), -.01, 8], [106, 23.3, 10.5, 6.5, tx('東海'), -.01, 8], [11, 64, 11, 6.6, tx('浅部スロー'), -.01, 7.7], [52, 64, 10, 6.6, tx('浅部スロー'), -.01, 7.7], [91, 64, 10.5, 6.6, tx('浅部スロー'), -.01, 7.7]]), dc: 12, vpl: 5, sigAmp: .06, eps: .05, note: 'NT', words: [[tx('クリープ'), 63, 24], [tx('クリープ'), 9, 42]] }],
+  [tx('日本海溝(模式)'), { spots: at3([[64, 18, 28, 20, tx('東北沖'), -.01, 16], [66, 43, 9, 7.5, tx('宮城県沖'), -.011, 8], [18, 39, 11, 10, tx('三陸沖北部'), -.01, 10], [112, 41, 9, 8, tx('茨城県沖'), -.01, 8], [44, 55, 8, 7, tx('釜石沖'), -.012, 6], [17, 12, 17, 9.5, tx('スロー'), -.006, 6], [111, 13, 17, 9.5, tx('スロー'), -.006, 6]]), dc: 12, sigAmp: .15, eps: .05, note: 'JT', words: [[tx('クリープ'), 88, 57], [tx('クリープ'), 12, 58]] }],
+  [tx('南海トラフ(模式)'), { spots: at3([[42, 42.8, 23, 10.2, tx('南海'), -.01, 9.2], [89, 42.8, 22, 10.2, tx('東南海'), -.01, 9.2], [64, 8.6, 1e4, 6.9, tx('深部スロー'), -.006, 5.5], [20, 23.4, 13, 7.3, tx('豊後水道'), -.006, 5.5], [60, 23, 13, 7, tx('紀伊水道'), -.006, 5.5], [106, 23.4, 13, 7.3, tx('東海'), -.006, 5.5], [12, 64, 13, 8.8, tx('浅部スロー'), -.006, 5.8], [51, 64, 13, 8.8, tx('浅部スロー'), -.006, 5.8], [91, 64, 13, 8.8, tx('浅部スロー'), -.006, 5.8]]), dc: 12, vpl: 5, sigAmp: .06, eps: .05, note: 'NT', words: [[tx('クリープ'), 40, 27], [tx('クリープ'), 83, 27], [tx('クリープ'), 9, 42]] }],
 ];
 const NOTE = { JT: tx('上が海溝側、左が北です。地震、スロー地震、クリープの領域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。「すべり方」を選ぶと、計算でどう分かれたかが見られます。'), NT: tx('上が陸側(深いほう)、左が西です。地震、スロー地震、クリープの領域の並び方をまねて、約5分の1に縮めたものです。Mwや間隔は、実際の値と対応しません。「すべり方」を選ぶと、計算でどう分かれたかが見られます。') };
 function load(n) {
@@ -171,7 +171,7 @@ function field() {
   x.scale(w / NX, h / NY); x.lineWidth = NX / w; x.strokeStyle = dark.matches ? 'rgba(255,255,255,.55)' : 'rgba(20,26,34,.55)'; if (line) x.stroke(line);
   const s = cur === 'ab' && mode === 'spot' && spots[pickd], u = w / (NX * KM), ink = dark.matches ? '#fff' : '#14191f', back = dark.matches ? '#14191f' : '#fff';
   x.setTransform(1, 0, 0, 1, 0, 0); fit($('f')); stale = false; x.textAlign = 'center'; x.lineJoin = 'round';
-  const word = (t, a, b, size) => { x.font = `600 ${size}px ${FONT}`; x.lineWidth = 4; x.strokeStyle = back; const l = x.measureText(t).width / 2 + 4; a = clamp(a, l, w - l); x.globalAlpha = .8; x.strokeText(t, a, b); x.globalAlpha = 1; x.fillStyle = ink; x.fillText(t, a, b); };
+  const word = (t, a, b, size) => { x.font = `600 ${size}px ${FONT}`; x.lineWidth = 4; x.strokeStyle = back; const l = x.measureText(t).width / 2 + 4; a = clamp(a, l, w - l); b = clamp(b, 14, h - 7); x.globalAlpha = .8; x.strokeText(t, a, b); x.globalAlpha = 1; x.fillStyle = ink; x.fillText(t, a, b); };
   for (const p of spots) if (p.name && p !== s) word(p.name, p.x * u, p.y * u + 4, 11);
   if (cur === 'ab') for (const [t, a, b] of PRE[preset][1].words || []) { x.font = `500 11px ${FONT}`; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText(t, a * u, b * u + 4); }
   if (!s) return;                          // 選んだアスペリティの輪郭と取っ手

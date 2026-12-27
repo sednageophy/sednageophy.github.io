@@ -113,9 +113,9 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 <li><b>帯</b>: 法線応力のばらつきによって、帯の全体が破壊する回と、途中で止まる回があります。</li>
 <li><b>ランダム</b>: a−bをランダムに分布させたものです。「ばらつきを振り直す」で、別の分布を試せます。</li>
 <li><b>すべり方</b>: 「上の図に出すもの」で「すべり方」を選ぶと、それぞれの場所のすべりが、地震(1 mm/s以上)、スロー(プレート速度の10倍以上。余効すべりを含む)、クリープのどれによるものかを色で示します。おもに最近15年の内訳です。</li>
-<li><b>日本海溝(模式)</b>: 浅い側の北と南にスロー地震の領域、中央に強く固着する東北沖を置き、残りをクリープ域としました。スロー地震の分布が2011年の破壊域と相補的だという観測(Nishikawa et al., 2019)を参考にしています。スロー域では2〜3年おきにゆっくりすべりが起き、東北沖は約30年おきに破壊します。クリープ域に囲まれた釜石沖では、Mw5.8〜5.9の地震が約5年おきに繰り返します。</li>
-<li><b>南海トラフ(模式)</b>: 浅い側から、浅部スロー、固着する南海と東南海、長期的スロースリップの豊後水道と東海、帯状の深部スローの順に並べ、あいだをクリープ域としました(Obara, 2020を参考にしました)。南海と東南海は16〜21年おきに破壊し、東南海の3年あまり後に南海が続くことがあります。浅部スローの一部は、大きい地震のときに一緒に速くすべります。</li>
-<li><b>スロー域の作り方</b>: スロー域は、「地震になる目安」とほぼ同じ大きさの速度弱化域です。大きくすると地震を起こすようになり、小さくするとクリープに近づきます。</li></ul></section>
+<li><b>日本海溝(模式)</b>: 浅い側の北と南にスロー地震の領域、中央に強く固着する東北沖を置き、残りをクリープ域としました。スロー地震の分布が2011年の破壊域と相補的だという観測(Nishikawa et al., 2019)を参考にしています。スロー域では2〜3年おきにゆっくりすべりが起き、東北沖は25〜28年おきに破壊します。このとき、スロー域の一部にも破壊が及ぶことがあります。クリープ域に囲まれた釜石沖では、Mw5.8〜5.9の地震が約5年おきに繰り返します。</li>
+<li><b>南海トラフ(模式)</b>: 浅い側から、浅部スロー、固着する南海と東南海、長期的スロースリップの豊後水道と紀伊水道と東海、帯状の深部スローの順に並べ、あいだをクリープ域としました(Obara, 2020を参考にしました)。南海と東南海は12〜18年おきに、半日から2年ほどの間をあけて相次いで破壊します。浅部スローの一部は、大きい地震のときに一緒に速くすべります。</li>
+<li><b>スロー域の作り方</b>: スロー域のa−bは−0.006で、固着域の−0.010より速度弱化を弱くしています。さらに「地震になる目安」より少し小さい大きさにして、ゆっくりすべりを起こしています。大きくすると地震を起こすようになり、小さくするとクリープに近づきます。</li></ul></section>
 <section><h2>解いている式</h2>
 <div class="eq">m ∂V/∂t = k<sub>c</sub> Σ(u<sub><i>隣</i></sub> − u) + k<sub>p</sub>(V<sub>pl</sub>t − u) − τ<sub>f</sub> − ηV<br>τ<sub>f</sub> = σ [ f<sub>0</sub> + a <i>ln</i>(V/V<sub>0</sub>) + b <i>ln</i>(V<sub>0</sub>θ/D<sub>c</sub>) ]<br>∂θ/∂t = 1 − Vθ/D<sub>c</sub></div>
 <p>Burridge and Knopoff (1967) のばねブロックモデルを断層面の2方向に並べ、摩擦にRSF則(aging則)を用いています。各ブロックは上下左右の4個とばねk<sub>c</sub>でつながり、別のばねk<sub>p</sub>を通してプレート運動に引かれます。慣性の項を含むため、破壊は波として伝わります。</p>
@@ -137,14 +137,17 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 <ul><li>力は、隣のブロックにだけ直接伝わります。まわりの弾性体を通して遠くまで届く応力変化は、入っていません。</li>
 <li>すべりの向きは1方向に限り、断層面の端は自由端です。</li>
 <li>最初の地震は、一様な初期条件の影響を受けています。</li>
-<li>値は説明のために選んだもので、特定の地域を再現したものではありません。「日本海溝(模式)」と「南海トラフ(模式)」も、領域の並び方をまねたものです。</li></ul></section>
+<li>値は説明のために選んだもので、特定の地域を再現したものではありません。「日本海溝(模式)」と「南海トラフ(模式)」も、領域の並び方をまねたものです。</li>
+<li>スロー域の速度弱化は、実際に考えられているより強くしてあります。実際は、a−bがさらに0に近く、有効法線応力も低いと考えられています(Rubin, 2008; Saffer and Wallace, 2015)。その条件では、ゆっくりすべりに必要な領域がこの図に入らないほど大きくなるためです。</li></ul></section>
 <section><h2>文献</h2>
 <ul class="ref"><li>Burridge, R., Knopoff, L. (1967) Model and theoretical seismicity. Bulletin of the Seismological Society of America, 57, 341–371. <a href="https://doi.org/10.1785/BSSA0570030341">doi:10.1785/BSSA0570030341</a></li>
 <li>Dieterich, J. H. (1979) Modeling of rock friction 1. Experimental results and constitutive equations. Journal of Geophysical Research, 84, 2161–2168. <a href="https://doi.org/10.1029/JB084iB05p02161">doi:10.1029/JB084iB05p02161</a></li>
 <li>Ruina, A. (1983) Slip instability and state variable friction laws. Journal of Geophysical Research, 88, 10359–10370. <a href="https://doi.org/10.1029/JB088iB12p10359">doi:10.1029/JB088iB12p10359</a></li>
 <li>Erickson, B. A., Birnir, B., Lavallée, D. (2011) Periodicity, chaos and localization in a Burridge–Knopoff model of an earthquake with rate-and-state friction. Geophysical Journal International, 187, 178–198. <a href="https://doi.org/10.1111/j.1365-246X.2011.05123.x">doi:10.1111/j.1365-246X.2011.05123.x</a></li>
 <li>Nishikawa, T., Matsuzawa, T., Ohta, K., Uchida, N., Nishimura, T., Ide, S. (2019) The slow earthquake spectrum in the Japan Trench illuminated by the S-net seafloor observatories. Science, 365, 808–813. <a href="https://doi.org/10.1126/science.aax5618">doi:10.1126/science.aax5618</a></li>
-<li>Obara, K. (2020) Characteristic activities of slow earthquakes in Japan. Proceedings of the Japan Academy, Series B, 96, 297–315. <a href="https://doi.org/10.2183/pjab.96.022">doi:10.2183/pjab.96.022</a></li></ul></section>
+<li>Obara, K. (2020) Characteristic activities of slow earthquakes in Japan. Proceedings of the Japan Academy, Series B, 96, 297–315. <a href="https://doi.org/10.2183/pjab.96.022">doi:10.2183/pjab.96.022</a></li>
+<li>Rubin, A. M. (2008) Episodic slow slip events and rate-and-state friction. Journal of Geophysical Research, 113, B11414. <a href="https://doi.org/10.1029/2008JB005642">doi:10.1029/2008JB005642</a></li>
+<li>Saffer, D. M., Wallace, L. M. (2015) The frictional, hydrologic, metamorphic and thermal habitat of shallow slow earthquakes. Nature Geoscience, 8, 594–600. <a href="https://doi.org/10.1038/ngeo2490">doi:10.1038/ngeo2490</a></li></ul></section>
 </article>
 <script src="lang.js"></script>
 <script src="app.js"></script>

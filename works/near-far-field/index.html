@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>震源の近地項・中間項・遠地項</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12151a);--ink:light-dark(#1a1f26,#e3e7eb);--sub:light-dark(#59626c,#9aa5b0);--line:light-dark(#d6dbe0,#303740);--soft:light-dark(#f1f3f5,#1c2128);--far:light-dark(#257de0,#338ced);--near:light-dark(#f47230,#e76624);--mid:light-dark(#00b894,#00a888);--all:light-dark(#9aa2ab,#7d8792)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.8 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow-x:clip}
+html[lang=en] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.65}
+h1,h2,h3{line-height:1.35;margin:0;text-wrap:balance}h1{font-size:clamp(26px,5vw,42px);letter-spacing:.01em}h1 span{display:inline-block}h2{font-size:clamp(20px,2.6vw,26px)}h3{font-size:15px}
+p{margin:0}a{color:inherit;text-underline-offset:3px}canvas{display:block;width:100%}[hidden]{display:none!important}
+.w{max-width:1120px;margin:auto;padding-inline:16px}
+header{padding-block:22px 18px}header p{max-width:44em;margin-top:8px}
+button{font:inherit;font-size:14px;line-height:1.4;color:var(--ink);background:none;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:6px 10px;cursor:pointer}
+button:disabled{color:var(--sub);opacity:.5;cursor:default}#Tf{min-height:36px;padding:3px 10px;font-size:13px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:6em}
+:focus-visible{outline:2px solid var(--far);outline-offset:2px}
+.seg{display:flex}.seg button{flex:1;border-radius:0;margin-left:-1px;padding-inline:6px}.seg button:first-child{border-radius:4px 0 0 4px;margin:0}.seg button:last-child{border-radius:0 4px 4px 0}
+/* 広い画面: 左に波動場、右に波形。狭い画面: 縦に並べる */
+.lab,.col{display:grid;gap:30px;align-content:start}#D{border-top:1px solid var(--line);padding-top:26px}
+@media(min-width:960px){.lab{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:34px 40px}#D{grid-column:1/-1;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:40px}}
+#type{margin-bottom:14px}#type button{padding-inline:4px}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}.four figure{margin:0}
+.four figcaption{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;line-height:1.5;margin-bottom:4px}
+i.k{flex:none;width:14px;height:4px;border-radius:2px;background:var(--c)}
+.four canvas{aspect-ratio:1;border:1px solid var(--line);cursor:crosshair;touch-action:pan-y}
+.key{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:start;margin-top:12px;font-size:12px;line-height:1.5;color:var(--sub)}
+#ramps{display:grid;gap:2px}#ramps span{height:6px}.tick{position:relative;height:18px;margin-top:3px;font-variant-numeric:tabular-nums}.tick span{position:absolute;white-space:nowrap;transform:translateX(-50%)}.tick span:first-child{transform:none}.tick span:last-child{transform:translateX(-100%)}
+.time{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-top:12px}.time output{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;min-width:4.6em;text-align:right;line-height:1.2}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 16px;font-size:13px;line-height:1.6;color:var(--sub);padding-bottom:6px}.cap b{font-size:16px;color:var(--ink)}
+.note{font-size:13px;line-height:1.7;color:var(--sub);margin-top:8px}
+#g{touch-action:pan-y;cursor:ew-resize}#d{height:300px;touch-action:pan-y;cursor:ew-resize}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}th,td{font-weight:400;padding:6px 0 6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child{text-align:left;padding-left:0}thead th{color:var(--sub);font-size:12px}tbody th i.k{display:inline-block;vertical-align:middle;margin-right:8px}tr.sum>*{font-weight:600}
+.set{display:grid;gap:14px;align-content:start}.set h3{margin-bottom:6px}
+.sl{display:grid;grid-template-columns:8.6em 1fr 5.8em;align-items:center;gap:10px;font-size:14px;line-height:1.4}.sl output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{appearance:none;background:none;width:100%;height:40px;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line)}input[type=range]::-moz-range-track{height:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8.5px;border-radius:50%;border:0;background:var(--ink)}input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:0;background:var(--ink)}
+.aim{display:grid;grid-template-columns:1fr 76px;gap:14px;align-items:center}#b{width:76px;height:76px}
+details{border-top:1px solid var(--line)}summary{cursor:pointer;font-size:14px;min-height:44px;display:flex;align-items:center}summary::before{content:"＋";width:1.4em;color:var(--sub)}details[open] summary::before{content:"－"}
+article{padding-block:34px 64px}article section{border-top:1px solid var(--line);padding-block:32px 18px}article section>*{margin-bottom:14px}article p,article li{max-width:44em}article ul{margin-top:0;padding-left:1.3em;display:grid;gap:8px}
+@media(min-width:900px){article section{display:grid;grid-template-columns:15em minmax(0,1fr);column-gap:40px}article section>h2{grid-row:1/span 8}article section>:not(h2){grid-column:2}}
+article table{width:auto;justify-self:start;font-variant-numeric:tabular-nums}article td,article th{white-space:normal;text-align:left;padding:8px 18px 8px 0;vertical-align:top}.scroll{overflow-x:auto}
+.eq{display:grid;gap:14px}.eq>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.eq b{flex:none;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px;width:6.4em}.eq span{display:flex;flex-wrap:wrap;gap:8px 6px}math{font-size:1.1em;math-style:normal}sup,sub{line-height:0}
+@media(max-width:560px){.eq b{width:100%}}
+.ref{font-size:14px}
+</style></head><body>
+<header class="w" data-t="head"><h1><span>震源の近地項・</span><span>中間項・</span><span>遠地項</span></h1><p>点震源から出る地震波を、近地項、中間項、遠地項に分けて計算します。4枚の図は同じ時刻、同じ目盛りで、実線の円がP波、破線の円がS波の先頭です。▼(観測点)を動かすと、その場所の波形が変わります。</p></header>
+<main class="lab w" id="lab">
+ <section id="A">
+  <div class="seg" id="type"></div>
+  <div class="four" id="four"></div>
+  <div class="key"><span id="kn"></span><div><div id="ramps"></div><div class="tick" id="kt"></div></div></div>
+  <div class="time"><button class="main" id="play"></button><input type="range" id="t" min="0" max="1" step="0.001" value="0" data-ta="tA" aria-label="時刻"><output id="to"></output></div>
+  <div class="set" style="margin-top:20px">
+  <div><h3 data-t="s1">色と波形で見る量</h3><div class="seg" id="mot"></div><div class="seg" id="qty" style="margin-top:8px"></div></div>
+  <div><h3 data-t="s2">見る面</h3><div class="seg" id="cut"></div></div>
+  </div>
+ </section>
+<div class="col">
+ <section id="B">
+  <div class="cap"><b data-t="wT">観測点の波形</b><span id="wh"></span></div>
+  <canvas id="g" role="img" data-ta="gA" aria-label="観測点での波形を、近地項、中間項、遠地項、合計に分けた図"></canvas>
+  <table><thead id="vh"></thead><tbody id="vb"></tbody></table>
+  <p class="note" id="wn"></p>
+ </section>
+ <section id="C">
+  <div class="cap"><b data-t="dT">距離による減り方</b><span data-t="dN">観測点の方向での最大値。左右に動かすと、波動場の図の範囲で観測点の距離が変わります</span></div>
+  <canvas id="d" role="img" data-ta="dA" aria-label="震源からの距離と、近地項、中間項、遠地項それぞれの最大値の関係"></canvas>
+  <p class="note" id="dn"></p>
+ </section>
+</div>
+ <section class="set" id="D">
+  <div><h3 data-t="s3">震源</h3>
+   <label class="sl"><span id="mN"></span><input type="range" id="m"><output id="mo"></output></label>
+   <label class="sl"><span data-t="T">継続時間 T</span><input type="range" id="T" min="-0.7" max="1.8" step="0.02"><output id="To"></output></label>
+   <p class="note" style="margin:0 0 8px"><span id="Tn"></span> <button id="Tf" data-t="Tf">この長さにする</button></p>
+   <div class="aim" id="aim"><div id="ang"></div><canvas id="b" width="152" height="152" role="img" data-ta="bA" aria-label="震源球(下半球投影)"></canvas></div>
+  </div>
+  <div><h3 data-t="s4">範囲と媒質</h3>
+   <label class="sl"><span data-t="R">図の範囲</span><input type="range" id="R" min="0.3" max="2.5" step="0.02"><output id="Ro"></output></label>
+   <label class="sl"><span data-t="a">P波速度</span><input type="range" id="a" min="2" max="9" step="0.1"><output id="ao"></output></label>
+   <label class="sl"><span data-t="k">P波とS波の速度比</span><input type="range" id="k" min="1.5" max="2.5" step="0.01"><output id="ko"></output></label>
+   <label class="sl"><span data-t="rho">密度</span><input type="range" id="rho" min="1800" max="3500" step="50"><output id="rhoo"></output></label>
+  </div>
+ </section>
+</main>
+<article class="w" data-t="art">
+<section><h2>見どころ</h2>
+<ul><li><b>S波の前の変位</b>: 近地項はP波の到着とともに始まり、S波が通り過ぎるまで増え続けます。P波の速さで伝わる中間項も加わるため、P波の節にあたる真北に観測点を置いても、S波の前に変位が現れます。初期設定の15 kmでは最大変位の27%に達し、向きはS波と逆です。</li>
+<li><b>残る変位</b>: 遠地項はモーメントの時間微分に比例するため、揺れが終わると0に戻ります。永久変位は近地項と中間項の和で、距離の2乗に反比例します。断層の地震では2つの符号が逆になり、α/β = 1.73のとき、和の大きさは近地項に比べて動径成分で44%、接線成分で17%です。</li>
+<li><b>継続時間</b>: Mwを変えずに継続時間を2倍にすると、遠地項の最大値は半分になり、永久変位は変わりません。近地項と中間項の和が遠地項を上回る範囲は、2倍に広がります。この範囲はβ×T(S波の波長)に比例し、Mwだけを変えても変わりません。</li>
+<li><b>方向</b>: 横ずれ断層の水平面で、走向から22.5°の方向では、β×Tの1.2倍より近いところで近地項と中間項の和が遠地項を上回ります。遠地S波の節にあたる45°の方向では、7.7倍まで広がります。</li>
+<li><b>速度と加速度</b>: 微分するほど、遠地項の割合が大きくなります。22.5°の方向での境目は、変位でβ×Tの1.2倍、速度で0.74倍、加速度で0.48倍です。</li>
+<li><b>爆発と単一力</b>: 等方的な爆発では、近地項は打ち消し合って0になり、S波も出ません。単一力には中間項がなく、近地項と遠地項だけになります。</li></ul></section>
+<section><h2>解いている式</h2>
+<p>均質で等方な無限媒質に置いた点震源の解析解を用いています。モーメントテンソルの解(Aki and Richards, 2002の4.29式)を、距離rへの依存のしかたで3つに分けたものです。</p>
+<div class="eq"><div><b><i class="k" style="--c:var(--near)"></i>近地項</b><span><math><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>r</mi><mn>4</mn></msup></mrow></mfrac><msup><mi>A</mi><mtext>N</mtext></msup><msubsup><mo>∫</mo><mrow><mi>r</mi><mo>/</mo><mi>α</mi></mrow><mrow><mi>r</mi><mo>/</mo><mi>β</mi></mrow></msubsup><mi>τ</mi><msub><mi>M</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>τ</mi><mo stretchy="false">)</mo><mi>d</mi><mi>τ</mi></math></span></div><div><b><i class="k" style="--c:var(--mid)"></i>中間項</b><span><math><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>α</mi><mn>2</mn></msup><msup><mi>r</mi><mn>2</mn></msup></mrow></mfrac><msup><mi>A</mi><mtext>IP</mtext></msup><msub><mi>M</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>r</mi><mo>/</mo><mi>α</mi><mo stretchy="false">)</mo></math><math><mo>+</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>β</mi><mn>2</mn></msup><msup><mi>r</mi><mn>2</mn></msup></mrow></mfrac><msup><mi>A</mi><mtext>IS</mtext></msup><msub><mi>M</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>r</mi><mo>/</mo><mi>β</mi><mo stretchy="false">)</mo></math></span></div><div><b><i class="k" style="--c:var(--far)"></i>遠地項</b><span><math><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>α</mi><mn>3</mn></msup><mi>r</mi></mrow></mfrac><msup><mi>A</mi><mtext>FP</mtext></msup><mover accent="true"><msub><mi>M</mi><mn>0</mn></msub><mo>˙</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>r</mi><mo>/</mo><mi>α</mi><mo stretchy="false">)</mo></math><math><mo>+</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>β</mi><mn>3</mn></msup><mi>r</mi></mrow></mfrac><msup><mi>A</mi><mtext>FS</mtext></msup><mover accent="true"><msub><mi>M</mi><mn>0</mn></msub><mo>˙</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>r</mi><mo>/</mo><mi>β</mi><mo stretchy="false">)</mo></math></span></div></div>
+<p>αはP波速度、βはS波速度、ρは密度、M<sub>0</sub>(t)は時刻tまでに解放されたモーメントです。Aは方向による違いを表します。モーメントテンソルを地震モーメントで割ったものをm、震源から観測点への単位ベクトルをγとすると、Aの動径成分はγ·mγに、接線成分はmγのγに垂直な成分に、次の数をかけたものです(体積変化のない震源の場合)。</p>
+<table id="rad"><thead><tr><th></th><th>動径</th><th>接線</th></tr></thead><tbody><tr><th>近地項 A<sup>N</sup></th><td>9</td><td>−6</td></tr><tr><th>中間項(P波) A<sup>IP</sup></th><td>4</td><td>−2</td></tr><tr><th>中間項(S波) A<sup>IS</sup></th><td>−3</td><td>3</td></tr><tr><th>遠地項(P波) A<sup>FP</sup></th><td>1</td><td>0</td></tr><tr><th>遠地項(S波) A<sup>FS</sup></th><td>0</td><td>1</td></tr></tbody></table>
+<p>近地項の式にはr<sup>−4</sup>がありますが、積分の範囲がP波からS波までの時間なので、距離とともに広がります。このため、変位の最大値はr<sup>−2</sup>で減ります。</p>
+<p>モーメントの解放速度はsin⁴(πt/T)の形で、積分や微分も閉じた式で計算しています。単一力は、地すべりの加速と減速を想定した、向きが逆の2つの山からなる力です(4.23式)。</p></section>
+<section><h2>計算の確認</h2>
+<ul><li>単一力の解は、積分を数値的に計算したものと一致しました(差は最大値の10<sup>−15</sup>倍程度)。</li>
+<li>モーメントテンソルの解は、単一力の解を並べて差をとった偶力の解と、最大値の2×10<sup>−8</sup>倍以内で一致しました。</li>
+<li>合計の変位は、弾性体の波動方程式を満たします(差分で確かめ、残差は3.5×10<sup>−4</sup>以下)。</li>
+<li>永久変位は、静的な弾性論の解(Kelvin解の微分)と一致しました。</li></ul></section>
+<section><h2>結果を見るときの注意</h2>
+<ul><li>震源を点とみなしています。近地項と中間項が大きい範囲(β×T程度)は、断層の大きさと同じくらいの距離です。実際の震源のすぐ近くの波形には、断層の広がりと破壊の進み方が大きく影響します。</li>
+<li>地表、層構造、減衰を含みません。地表での反射や表面波は現れません。</li>
+<li>継続時間の目安は、モーメントの3乗根に比例する経験式(Duputel et al., 2013)によるもので、個々の地震では大きくばらつきます。</li></ul></section>
+<section><h2>文献</h2><ul class="ref"><li>Aki, K., Richards, P. G. (2002) Quantitative Seismology, 2nd ed. University Science Books.</li>
+<li>Madariaga, R. (2015) Seismic Source Theory. Treatise on Geophysics, 2nd ed., vol. 4, 51–71. <a href="https://doi.org/10.1016/B978-0-444-53802-4.00070-1">doi:10.1016/B978-0-444-53802-4.00070-1</a></li>
+<li>Kawakatsu, H. (1989) Centroid single force inversion of seismic waves generated by landslides. Journal of Geophysical Research, 94, 12363–12374. <a href="https://doi.org/10.1029/JB094iB09p12363">doi:10.1029/JB094iB09p12363</a></li>
+<li>Duputel, Z., Tsai, V. C., Rivera, L., Kanamori, H. (2013) Using centroid time-delays to characterize source durations and identify earthquakes with unique characteristics. Earth and Planetary Science Letters, 374, 92–100. <a href="https://doi.org/10.1016/j.epsl.2013.05.024">doi:10.1016/j.epsl.2013.05.024</a></li></ul></section>
+</article>
+<script src="lang.js"></script><script src="green.js"></script><script src="app.js"></script>
+</body></html>

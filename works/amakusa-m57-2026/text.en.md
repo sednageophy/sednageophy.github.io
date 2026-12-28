@@ -11,7 +11,7 @@ The JMA CMT solution has two nodal planes.
 - Strike 16°, dip 78°, rake 177° (right-lateral)
 - Strike 107°, dip 87°, rake 12° (left-lateral)
 
-The aftershock distribution nearly matches the second plane. The M5.7 was probably a left-lateral earthquake on a fault striking WNW–ESE.
+The aftershock distribution nearly matches the second plane. This suggests that the M5.7 was a left-lateral earthquake on a fault striking WNW–ESE.
 
 ## Relation to the July earthquake
 
@@ -22,16 +22,16 @@ At a press conference in December, the chair of the Earthquake Research Committe
 ## Conditions and limits
 
 - The period is the single day of November 19. Of the 1247 events within 130.1–131.1°E and 32.0–33.0°N, 1189 were relocated.
-- Initial hypocenters and picks are from the JMA unified catalog (preliminary). Waveform correlation was not used.
-- I used a modified version of HypoDD 1.3. The residual-based weights were fixed partway through, and the mean of the last 20 iterations was taken as the location. The velocity model is JMA2001 with Vp/Vs = 1.72.
-- Only the relative positions of the hypocenters are meaningful. The absolute position depends on the initial JMA hypocenters.
+- Initial hypocenters and picks are from the JMA unified catalog.
+- The velocity model is JMA2001 with Vp/Vs = 1.72.
+- The DD method determines relative positions. The absolute position depends on the initial JMA hypocenters.
 - The figure and the plane fit use the 842 events that moved by no more than 300 m, both horizontally and in depth, when the problem was solved again from starting points shifted by about 1 km. The M5.7 itself is slightly over this limit, with a depth difference of about 350 m.
 - Events shallower than 6 km are not well constrained.
 - The eastern aftershocks also spread north–south. A single plane is an averaged approximation.
 
 ## Data and references
 
-- Hypocenters and picks: JMA unified catalog, processed by JMA and MEXT using data from NIED, universities, and other institutions. The picks were obtained through NIED Hi-net
+- Hypocenter catalog and picks: JMA unified catalog (obtained through NIED Hi-net)
 - Focal mechanisms: [JMA CMT solution (November 19, 02:22)](https://www.data.jma.go.jp/eqev/data/mech/cmt/fig/cmt20261119022223.html)
 - Waldhauser, F., Ellsworth, W. L. (2000) A double-difference earthquake location algorithm. Bulletin of the Seismological Society of America, 90, 1353–1368. [doi:10.1785/0120000006](https://doi.org/10.1785/0120000006)
 

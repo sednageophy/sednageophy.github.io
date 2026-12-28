@@ -5,7 +5,7 @@ name: ほかの言葉をそろえる
 on:
   push:
     branches: [main]
-    paths: ["works/**/text.md", "works/**/work.toml", "site.toml"]
+    paths: ["works/**/text.md", "works/**/work.toml", "works/**/words.toml", "site.toml"]
   workflow_dispatch:
 permissions:
   contents: write

@@ -93,7 +93,18 @@ def read_work(folder, sections):
         raise SiteError(f'works/{name}/work.toml: langs は ["plain", "en"] の形で書いてください')
     w["langs"] = ["ja"] + [x for x in LANGS if x != "ja" and (
         x in langs if w["type"] == "app" else w["type"] == "page" and (folder / f"text.{x}.md").exists())]
+    # 動く作品の中の言葉。ない項目は日本語のものを使う
+    if w["type"] == "app" and (folder / "words.toml").exists():
+        ja = read_words(folder / "words.toml")
+        w["words"] = {x: ja | (read_words(folder / f"words.{x}.toml") if x != "ja" else {}) for x in w["langs"]}
     return w
+
+
+def read_words(path):
+    words = read_toml(path) if path.exists() else {}
+    if bad := next((k for k, v in words.items() if not isinstance(v, str)), None):
+        raise SiteError(f'works/{path.parent.name}/{path.name}: {bad} は "" で囲んだ文字にしてください')
+    return words
 
 
 def read_site():
@@ -272,10 +283,40 @@ def work_meta(site, w, lang):
     return meta(site, tr(w, "title", lang), tr(w, "summary", lang), f'works/{w["slug"]}/', f'works/{w["slug"]}/{w["cover"]}' if w["cover"] else None, lang, w["langs"])
 
 
+def put_words(src, w, lang):
+    """words.toml の言葉をページに入れる。
+      <p data-t="lead"></p>             中身に、"#lead" の HTML
+      <input data-ta="size">            aria-label に、"@size" の文字
+      <h1 data-title></h1>              作品のタイトル
+      <script data-words></script>      ほかの言葉と tx()。tx('再生') は、words.toml に "再生" があればその文字を返す"""
+    words, used, where = w["words"][lang], set(), f'works/{w["slug"]}'
+
+    def word(k):
+        used.add(k)
+        if k not in words:
+            raise SiteError(f"{where}/words.toml: {k} がありません(index.html で使っています)")
+        return words[k]
+
+    def body(m):
+        if m[4]:
+            raise SiteError(f'{where}/index.html: data-t="{m[3]}" の中身は、words.toml に書いてください')
+        return m[1] + word("#" + m[3]) + m[5]
+    src = re.sub(r'(?i)(<([a-z][a-z0-9]*)\b[^>]*\sdata-t="(\w+)"[^>]*>)(\s*[^<\s]?)(</\2>)', body, src)
+    if left := [m[1] for m in re.finditer(r'<[a-z][^>]*\sdata-t="(\w+)"', src) if "#" + m[1] not in used]:
+        raise SiteError(f'{where}/index.html: data-t="{left[0]}" の中身は、words.toml に書いてください')
+    src = re.sub(r'(\sdata-ta="(\w+)")', lambda m: f'{m[1]} aria-label="{esc(word("@" + m[2]))}"', src)
+    src = re.sub(r"(<h1\b[^>]*\sdata-title[^>]*>)(</h1>)", lambda m: m[1] + re.sub(r"\b\d-D\b", r'<span style="white-space:nowrap">\g<0></span>', esc(tr(w, "title", lang))) + m[2], src)
+    rest = {k: v for k, v in words.items() if k not in used and k != v}
+    code = f"const WORDS = {json.dumps(rest, ensure_ascii=False)};\nconst tx = (ja, ...v) => (WORDS[ja] ?? ja).replace(/\\{{(\\d)\\}}/g, (_, i) => v[i]);"
+    return src.replace("<script data-words></script>", "<script>\n" + code.replace("</", "<\\/").replace("<!--", "<\\!--") + "\n</script>")
+
+
 def work_app(site, w, lang):
-    """ほかで作った HTML はそのまま使い、上端の「戻る」の帯とリンク用の情報だけを足す。
+    """ほかで作った HTML はそのまま使い、上端の「戻る」の帯とリンク用の情報だけを足す。words.toml があれば、その言葉も入れる。
     日本語以外では <html data-lang="en"> のようにして渡し、作品の中のプログラムが言葉を選ぶ"""
     src = (w["dir"] / "index.html").read_text(encoding="utf-8-sig")
+    if "words" in w:
+        src = put_words(src, w, lang)
     # オプショナルチェーン(window.claude?.)で書かれたものは、無くても動くので数えない
     if lang == "ja" and re.search(r"\bclaude\.(use|complete|db|storage)\b|cdn\.claude|claudeusercontent", src):
         warn(f'works/{w["slug"]}/index.html: Claude の中でしか動かない機能を使っているようです。公開後の動作を確かめてください')
@@ -289,8 +330,9 @@ def work_app(site, w, lang):
     title = f'<title>{esc(tr(w, "title", lang))}</title>'
     if not re.search(r"<title", src, re.I):
         head += "\n" + title
-    if lang != "ja":
+    if lang != "ja" or "words" in w:
         src = re.sub(r"(?is)<title[^>]*>.*?</title>", lambda m: title, src, count=1)
+    if lang != "ja":
         head = f'<base href="../../../works/{w["slug"]}/">\n' + head          # js や画像は日本語のページのものを使う
         attrs = f'lang="{LANGS[lang]["html"]}" data-lang="{lang}"'
         found = re.search(r"<html\b([^>]*)>", src, re.I)
@@ -351,8 +393,8 @@ def build():
                 out.mkdir(parents=True)
                 shutil.copy2(w["dir"] / w["cover"], out)
             continue
-        shutil.copytree(w["dir"], out, ignore=shutil.ignore_patterns("work.toml", "text.md", "text.*.md", ".*", "__pycache__"))
-        if len(w["langs"]) > 1 and w["type"] == "app" and "dataset.lang" not in "".join(
+        shutil.copytree(w["dir"], out, ignore=shutil.ignore_patterns("work.toml", "text.md", "text.*.md", "words.toml", "words.*.toml", ".*", "__pycache__"))
+        if len(w["langs"]) > 1 and w["type"] == "app" and "words" not in w and "dataset.lang" not in "".join(
                 f.read_text(encoding="utf-8", errors="ignore") for f in w["dir"].iterdir() if f.suffix in (".html", ".js")):
             warn(f'works/{w["slug"]}: langs がありますが、作品の中で dataset.lang を見ていないので、言葉が切り替わりません')
         for lang in w["langs"]:

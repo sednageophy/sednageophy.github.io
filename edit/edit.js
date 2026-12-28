@@ -143,8 +143,11 @@
     if (old) { type = kindOf(old); data.date = plain(old.data.date); }
     const had = old ? inside(slug) : [], key = old ? slug : `new-${type}`, changes = new Map();       // changes: ファイル名 → 文字列、Blob、null
     const bodies = {}; for (const [l] of LANGS) bodies[l] = had.includes(textFile(l)) ? text(await store.read(`works/${slug}/${textFile(l)}`)).replace(/^\ufeff/, '') : '';
+    // 動くページの中の言葉。words: 言葉 → {名前: 文章}、edits: 直したところだけ(言葉 → {名前: 文章、消したら null})
+    const words = {}, edits = { ja: {}, plain: {}, en: {} }, talks = old && type === 'app' && had.includes('words.toml');
+    if (talks) for (const [l] of LANGS) words[l] = had.includes(wordsFile(l)) ? TOML.parse(text(await store.read(`works/${slug}/${wordsFile(l)}`))) : {};
     let L = 'ja', name = '', nameTouched = false, coverNew = null;
-    const bodies0 = { ...bodies }, data0 = structuredClone(data), keep = () => { touch(); draft.set(key, { data, bodies, name, data0, bodies0 }); };
+    const bodies0 = { ...bodies }, data0 = structuredClone(data), keep = () => { touch(); draft.set(key, { data, bodies, name, data0, bodies0, edits }); };
     const files = () => new Set([...had.filter(f => changes.get(f) !== null), ...[...changes].filter(c => c[1] !== null).map(c => c[0])]);
     const shown = async f => changes.has(f) ? (changes.get(f) instanceof Blob ? URL.createObjectURL(changes.get(f)) : null) : had.includes(f) ? urlOf(`works/${slug}/${f}`) : null;
 
@@ -222,6 +225,7 @@
           [type === 'link' && !/^https?:\/\/\S+$/.test(data.link || ''), main.querySelector?.('input'), 'リンク先は https:// から書いてください。'], [type === 'app' && !files().has('index.html'), null, 'HTML を選んでください。'],
           [type === 'page' && !bodies.ja.trim() && ![...files()].some(f => MEDIA.test(f)), null, '本文を書くか、図を入れてください。']].find(m => m[0]);
         if (miss) { if (ja) miss[1]?.focus(); else show('ja'); throw new Trouble(miss[2]); }
+        if (talks) for (const [l, label] of LANGS) { const bad = checkWords(words, edits, l); if (bad) { if (L !== l) show(l); throw new Trouble(`${l === 'ja' ? '' : label + 'の'}${bad}`); } }
         if (type === 'page') {
           for (const [l, label] of LANGS) {
             const body = bodies[l], f = textFile(l), gone = [...body.matchAll(/^!\[[^\]]*\]\(([^)\s]+)(?:\s+"大")?\)\s*$/gm)].map(m => m[1]).find(x => !/^http/.test(x) && !files().has(x));
@@ -230,25 +234,27 @@
           }
         }
         // 日本語だけを直したときは、ほかの言葉と食い違わないように知らせる
-        const moved = l => bodies[l] !== bodies0[l] || ['title', 'summary'].some(k => (data[inLang(k, l)] || '') !== (data0[inLang(k, l)] || ''));
-        const stale = LANGS.filter(([l]) => l !== 'ja' && (bodies0[l].trim() || data0[inLang('title', l)] || data0[inLang('summary', l)]) && !moved(l));
+        const moved = l => bodies[l] !== bodies0[l] || Object.keys(edits[l]).length > 0 || ['title', 'summary'].some(k => (data[inLang(k, l)] || '') !== (data0[inLang(k, l)] || ''));
+        const stale = LANGS.filter(([l]) => l !== 'ja' && (bodies0[l].trim() || talks && had.includes(wordsFile(l)) || data0[inLang('title', l)] || data0[inLang('summary', l)]) && !moved(l));
         if (!auto && !fresh && moved('ja') && stale.length && !await ask(`日本語だけが変わっています。${stale.map(x => `「${x[1]}」`).join('と')}の文章は前のままです。`, 'そちらも直す', 'このまま公開')) { show(stale[0][0]); return; }
         if (coverNew) { const was = old && coverOf(old); if (was && had.includes(was)) changes.set(was, null); delete data.cover; changes.set('cover.jpg', await toJpeg(coverNew, 0.88)); }
         const to = fresh ? name : slug; for (const k of ['title', 'summary', 'kind', 'link', ...both(['title', 'summary', 'kind'])]) if (typeof data[k] === 'string') data[k] = data[k].trim();
         const all = new Map([...changes].filter(c => c[1] !== undefined).map(([f, v]) => [`works/${to}/${f}`, v])); all.set(`works/${to}/work.toml`, workToml(data));
         const toml = `works/${to}/work.toml`, merge = fresh ? undefined : new Map([[toml, now => workToml(overlay(TOML.parse(now), data0, data))]]);
+        const renew = (was, l) => { const out = { ...was }; for (const [k, v] of Object.entries(edits[l])) if (v === null) delete out[k]; else out[k] = v; return wordsToml(Object.fromEntries(Object.keys(words.ja).filter(k => k in out).map(k => [k, out[k]]).concat(Object.entries(out).filter(([k]) => !(k in words.ja)))), l); };
+        if (talks) for (const [l] of LANGS) if (Object.keys(edits[l]).length) { const f = `works/${to}/${wordsFile(l)}`; all.set(f, renew(words[l], l)); merge.set(f, now => renew(TOML.parse(now), l)); }
         await save(`${fresh ? '作品を追加' : '作品を更新'}: ${data.title}`, all, '#/', key, merge, auto && !data.draft && (fresh || moved('ja') || !!data0.draft));
       }
       const live = old && !old.data.draft && type !== 'link' && !window.editDemo;
       app.replaceChildren(h('h1', {}, fresh ? { app: 'ブラウザで動くものを足す', page: '図、動画、文章を足す', link: 'リンクを足す' }[type] : String(old.data.title)),
         live ? h('p', {}, h('a', { href: `../${!ja && (had.includes(textFile(L)) || type === 'app' && data.langs?.includes(L)) ? L + '/' : ''}works/${slug}/`, target: '_blank', rel: 'noopener' }, '公開中のページを見る')) : '',
-        back && JSON.stringify([back.data, back.bodies]) !== JSON.stringify([data, bodies]) && !dirty ? h('div', { className: 'back' }, h('p', {}, '保存していない書きかけがあります。図やファイルは残っていないので、入れ直してください。'), h('div', { className: 'row' },
-          h('button', { type: 'button', className: 'btn', onclick: () => { Object.assign(data, back.data); Object.assign(bodies, back.bodies); name = back.name; nameTouched = !!name; touch(); paint(); } }, '書きかけに戻す'), h('button', { type: 'button', className: 'btn', onclick: e => { draft.drop(key); e.target.closest('.back').remove(); } }, '捨てる'))) : '',
+        back && (JSON.stringify([back.data, back.bodies]) !== JSON.stringify([data, bodies]) || Object.values(back.edits || {}).some(x => Object.keys(x).length)) && !dirty ? h('div', { className: 'back' }, h('p', {}, '保存していない書きかけがあります。図やファイルは残っていないので、入れ直してください。'), h('div', { className: 'row' },
+          h('button', { type: 'button', className: 'btn', onclick: () => { Object.assign(data, back.data); Object.assign(bodies, back.bodies); for (const l in back.edits) Object.assign(edits[l], back.edits[l]); name = back.name; nameTouched = !!name; touch(); paint(); } }, '書きかけに戻す'), h('button', { type: 'button', className: 'btn', onclick: e => { draft.drop(key); e.target.closest('.back').remove(); } }, '捨てる'))) : '',
         langBar(L, show),
         ...(type === 'app' && ja ? [main] : []),
-        field('タイトル', title), field('説明', summary, '一覧と、X に貼ったときのカードに出ます。何が見られるかを1〜2文で。'),
+        field('タイトル', title, talks && !('#h1' in words.ja) ? '一覧のほか、ページの中の見出しにも出ます。' : undefined), field('説明', summary, '一覧と、X に貼ったときのカードに出ます。何が見られるかを1〜2文で。'),
         ...(type === 'page' || type === 'link' && ja ? [main] : []),
-        !ja && type === 'app' ? h('p', { className: 'note' }, 'ここで変わるのは、一覧に出る文だけです。動くページの中の言葉は、HTML の側で切り替えます。') : '',
+        talks ? inPage(L, words, edits, keep, auto) : !ja && type === 'app' ? h('p', { className: 'note' }, 'ここで変わるのは、一覧に出る文だけです。動くページの中の言葉は、HTML の側で切り替えます。') : '',
         type === 'page' && files().size ? others : '',
         ...(ja ? [
         fresh ? field('アドレス', addr, `英小文字、数字、ハイフン。${SITE}works/ の後ろにつきます。あとから変えられません。`) : '',
@@ -268,6 +274,58 @@
         } }, 'この作品を消す') : '');
     };
     paint();
+  }
+
+  // ---- 動くページの中の言葉 ----
+  /* 直せるもの(長い文章のかたまり、短い言葉)を、見出しごとにたたんで並べる。edits に、直した項目だけを入れる */
+  const rich = (k, ja) => k[0] === '#' || /<[a-z/]/i.test(ja);           // HTML として出る言葉
+  function inPage(L, words, edits, keep, auto) {
+    const ja = L === 'ja', groups = [], short = [], every = [], now = k => k in edits[L] ? edits[L][k] ?? undefined : words[L][k];
+    const group = title => { let g = groups.find(x => x.title === title); if (!g) groups.push(g = { title, rows: [] }); return g; };
+    const set = (k, v) => { if (v === (words[L][k] ?? null)) delete edits[L][k]; else edits[L][k] = v; keep(); };
+    for (const [k, own] of Object.entries(words.ja)) {
+      if (!rich(k, own)) {                 // ボタンやグラフの言葉
+        const shown = edits.ja[k] ?? own, t = area(now(k), 1, e => { const v = e.target.value.replace(/\s*\n\s*/g, ' '); set(k, v.trim() ? v : ja ? k[0] === '@' ? '' : k : null); });
+        if (!ja) t.placeholder = shown; else t.setAttribute('aria-label', own);
+        const row = ja ? h('div', { className: 'leaf' }, t, shown !== k && k[0] !== '@' && h('p', { className: 'note' }, `はじめの言葉: ${k}`)) : field(shown, t);
+        short.push({ row, text: () => `${t.value} ${shown}` }); continue;
+      }
+      const list = pieces(now(k) ?? words.ja[k]), put = () => set(k, joined(list)), long = list.filter(p => typeof p !== 'string');
+      let g = null;
+      const make = (p, home) => {          // かたまり1つぶんの欄。home は、入っているまとまり
+        const t = area(p.text, 1, e => { p.text = e.target.value; put(); }); t.setAttribute('aria-label', { h2: '見出し', h3: '小見出し', li: '箇条書きの1つ', p: '段落', td: '表の1マス', th: '表の見出し', summary: '開くところの名前' }[p.tag] || '文章');
+        const row = h('div', { className: `leaf ${p.tag}` }, t, (p.tag === 'li' || p.tag === 'p') && h('div', { className: 'row' },
+          h('button', { type: 'button', className: 'plain', onclick: () => { const q = piece(p.tag, `<${p.tag}>`, '', `</${p.tag}>`), it = make(q, home); list.splice(list.indexOf(p) + 1, 0, '\n', q); home.rows.splice(home.rows.indexOf(me) + 1, 0, it); row.after(it.row); every.push(it); it.row.querySelector('textarea').focus(); } }, '下に足す'),
+          h('button', { type: 'button', className: 'plain', onclick: () => run(() => { const id = p.marks.some(m => /\bid=/.test(m.open)); if (id) throw new Trouble('この文には、数字が自動で入るところがあるので消せません。'); list.splice(list.indexOf(p), 1); home.rows.splice(home.rows.indexOf(me), 1); every.splice(every.indexOf(me), 1); put(); row.remove(); say(''); }) }, '消す')));
+        const me = { row, text: () => p.text }; return me;
+      };
+      if (long.length === 1 && !long[0].tag && long[0].text.length < 40 && !['#lead', '#h1'].includes(k)) { const it = make(long[0]); if (!ja) it.row.prepend(h('p', { className: 'note' }, pieces(edits.ja[k] ?? words.ja[k])[0].text)); short.push(it); continue; }
+      let cells = [];                       // 表の1行ぶん。横に並べる
+      const lay = () => { for (const x of cells) x.row.classList.add(`c${Math.min(cells.length, 6)}`); cells = []; };
+      for (const p of list) {
+        if (typeof p === 'string') { if (/<\/tr>/.test(p)) lay(); if (g && p.includes('<math')) { const box = h('div', { className: 'lock' }); box.innerHTML = p.replace(/<\/?(?:section|ul|article)\b[^>]*>|\sstyle="[^"]*"/g, ''); g.rows.push({ row: box, text: () => '' }); } continue; }
+        if (p.tag === 'h2' || p.tag === 'summary' && !g) g = group(p.text); else g ||= group(k === '#lead' || k === '#h1' ? 'はじめの文章' : '図や操作の説明');
+        const it = make(p, g); g.rows.push(it); if (/^t[dh]$/.test(p.tag)) cells.push(it);
+      }
+    }
+    if (short.length) groups.push({ title: `ボタンや図の言葉`, rows: short });
+    const found = h('div', { className: 'found', hidden: true }), none = h('p', { className: 'note' }, 'この言葉は見つかりません。');
+    const boxes = groups.map(g => { every.push(...g.rows.filter(x => x.text())); const inside = h('div', { className: 'leaves' }), d = h('details', { ontoggle: () => { if (d.open) inside.append(...g.rows.map(x => x.row)); } }, h('summary', {}, g.title), inside); return d; });
+    const seek = h('input', { type: 'search', placeholder: '直したい言葉をさがす', 'aria-label': '直したい言葉をさがす', oninput: () => {
+      const q = seek.value.trim().toLowerCase(), hit = q ? every.filter(x => x.text().toLowerCase().includes(q)) : [];
+      for (const d of boxes) { d.open = false; d.hidden = !!q; } found.hidden = !q; found.replaceChildren(...(q ? hit.length ? hit.map(x => x.row) : [none] : []));
+    } });
+    return h('fieldset', { className: 'inpage' }, h('legend', {}, 'ページの中の文章'), !ja && h('p', { className: 'note' }, auto ? '日本語を直すと、ここも自動で直ります。ここで直した言い回しは、そのまま残ります。' : '空のままなら、日本語のものが出ます。'), seek, found, ...boxes,
+      h('p', { className: 'note' }, '**太字**、[文字](アドレス)、r^{2}(上つき)、M_{0}(下つき)が使えます。{0} や {{1}} は、数字や数式が入るところです。消さずに残してください。数式と、図の中の動きは、ここでは直せません。'));
+  }
+  function checkWords(words, edits, l) {
+    for (const [k, v] of Object.entries(edits[l])) {
+      if (v === null) continue; const ja = words.ja[k], was = words[l][k] ?? ja;
+      if (/\{\{|\}\}/.test(v)) return `文章に {{ }} が残っています。番号が違うか、かっこが閉じていません: 「${v.replace(/<[^>]*>/g, '').match(/.{0,12}(?:\{\{|\}\}).{0,12}/)[0]}」`;
+      if (holes(v) !== holes(was)) return `「${v.slice(0, 20)}」の {0} のような印が、もとと違います。数字が入るところなので、同じ数だけ残してください。`;
+      if (rich(k, ja)) { const need = s => (s.match(/\bid="[^"]+"|<math/g) || []).sort().join(); if (need(v) !== need(was)) return `「${pieces(v).find(p => typeof p !== 'string')?.text.slice(0, 20)}」のあたりで、{{ }} の印が消えたか、2つになっています。数字や数式が入るところなので、もとの形に戻してください。`; }
+    }
+    return '';
   }
 
   // ---- サイトの文章 ----

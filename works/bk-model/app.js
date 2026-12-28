@@ -1,4 +1,4 @@
-/* 画面と入力。計算は bk.c(bk.wasm)。言葉は lang.js の tx() */
+/* 画面と入力。計算は bk.c(bk.wasm)。言葉は words.toml にあり、tx() で取り出す */
 'use strict';
 const NX = 256, NY = 128, W = 264, KM = .5, YR = 3.15576e7, MU = 3e4, RHO = 2700, B = .016, VS = 3333;
 const $ = s => document.getElementById(s), clamp = (x, a, b) => x < a ? a : x > b ? b : x;

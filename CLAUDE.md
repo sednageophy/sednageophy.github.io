@@ -24,7 +24,12 @@
 
 - タイトルと説明: `work.toml` に `title_plain`、`summary_plain`、`title_en`、`summary_en`(`kind` があれば `kind_plain`、`kind_en`)。
 - 文章の作品: `text.md` と並べて `text.plain.md`、`text.en.md`。図は同じファイルを使い、図の中に日本語があるときだけ英語版の図を作る。
-- 動く作品: ビルドが `<html data-lang="plain">` か `data-lang="en"` をつけたページを作るので、作品の側で `document.documentElement.dataset.lang` を見て言葉を選ぶ。`works/supershear/lang.js` が見本。対応したら `work.toml` に `langs = ["plain", "en"]` と書く。
+- 動く作品: 画面に出る言葉は、解説文もボタンも、すべて `words.toml`(日本語)、`words.plain.toml`、`words.en.toml` に書く。HTML と js の中には、画面に出る文章を書かない(編集ページと自動翻訳は、この3つのファイルだけを見るため)。`works/near-far-field/` が見本。`work.toml` に `langs = ["plain", "en"]` と書くと、その言葉のページができる。ビルドが、次のところに言葉を入れる。
+  - `<p data-t="lead"></p>` の中身に、`"#lead"` の HTML。中身は空けておく。長い解説は `"#art"` のように1つにまとめ、`<p>`、`<li>`、`<h2>` などを1行に1つずつ書く。編集ページは、この単位で欄を分ける。
+  - `<input data-ta="size">` の `aria-label` に、`"@size"` の文字。
+  - `<h1 data-title></h1>` に、`work.toml` のタイトル。見出しとタイトルがずれないように、これを使う。
+  - `<script data-words></script>` を、ほかの js より前に置く。`tx('再生')` が、その言葉での文字を返す。`words.toml` の名前(左)は js の中の文字のまま変えず、出したい文字(右)だけを変える。`{0}` は `tx('{0} 秒', 3)` のように数字が入る。
+  - やさしい日本語と英語にない項目は、日本語のものが出る。
 - サイトの決まり文句は `theme/words.toml`、見出し・自己紹介・セクション名は `site.toml`、震源球の数値は `theme/ball.js`。
 - 日本語は、地震学を学んだ読み手に向けた、ふつうの解説の口調で書く。専門用語はそのまま使い(「発生しました」「推定しました」「用いています」)、かみくだいた言い換えはやさしい日本語版だけにする。
 - 本人が編集ページで直した文章が、いちばん確かな手本。書く前に `works/` の `ibaraki-oki-2026`、`choshi-repeaters`、`hokkaido-toho-oki-2026` の今の文章を読む(日本語は3つとも、やさしい日本語は北海道)。本人が直したところには、次の傾向がある。
@@ -41,12 +46,13 @@
 
 ## 自動翻訳(`tools/translate.py`)
 
-- 日本語(`text.md`、`work.toml`、`site.toml`)が main に入ると、`.github/workflows/translate.yml` が Claude を呼び、変わったところだけをやさしい日本語と英語に移して、サイトを作り直す。リポジトリの Secret に `CLAUDE_CODE_OAUTH_TOKEN` か `ANTHROPIC_API_KEY` があるときだけ動く。トークンの値は、チャットでもファイルでも受け取らない。
+- 日本語(`text.md`、`words.toml`、`work.toml`、`site.toml`)が main に入ると、`.github/workflows/translate.yml` が Claude を呼び、変わったところだけをやさしい日本語と英語に移して、サイトを作り直す。リポジトリの Secret に `CLAUDE_CODE_OAUTH_TOKEN` か `ANTHROPIC_API_KEY` があるときだけ動く。トークンの値は、チャットでもファイルでも受け取らない。
 - 上の「3つの言葉」の章を、そのまま翻訳の決まりとして渡している。書き方の好みがわかったら、この章に足す。章の名前は変えない。
 - `tools/synced.json` は、最後にそろえたときの日本語の記録。手で直さない。セッションの中で3つの言葉を自分でそろえたときは、コミットする前に `python tools/translate.py --mark works/<名前>` で記録する。しないと、もう一度 Claude が呼ばれる。そろっていないものは `--check` で見られる。
+- 動くページの言葉は、数式を `[[式1]]` のような印に置きかえて渡し、タグ、id、`{0}` が変わっていないかも点検する。
 - 数字、図、リンク、残った日本語を機械的に点検し、通らなければ前の文章のまま残して、実行を失敗にする(GitHub からメールが届く)。点検で正しい文が止まるときは、`inspect` を直す。
 - やさしい日本語版は、訳したあとに、新しく書いた行だけをスキル yomiyasu(nanaism/yomiyasu、MIT)の決まりで推敲する(`polish`)。前からある文、数字、リンクが変わった行と、yomiyasu の点検で意味が変わった疑いのある行は、推敲の前に戻す。日本語の原文と英語版にはかけない。版は `translate.yml` のコミット番号で固定してある。上げるときは、SKILL.md とスクリプトの変更を読んでから番号を変える。
-- 動く作品の中の言葉(`lang.js`)と、図の中の文字は、自動では直らない。
+- 図(画像)の中の文字は、自動では直らない。
 
 ## 載せる前に確かめること
 
@@ -63,6 +69,7 @@
 - トークンはメモリにだけ置く。localStorage などに保存しない。作品のページと同じオリジンで動くため。
 - 外部のスクリプトを読み込まない。CSP をゆるめない。
 - 作品に、出どころのわからない外部スクリプトを入れない。同じ理由による。
+- 動くページの中の文章(`words*.toml`)は、`edit/words.js` が段落や箇条書きごとに分けて欄にし、直したところだけを HTML に戻す。書き出しの形は、`edit/words.js` の `wordsToml` と `tools/translate.py` の `words_toml` でそろえる。
 - 作業の前に main を pull する。編集ページから変わっていることがある。
 
 ## 見た目

@@ -7,8 +7,8 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.8 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow-x:clip}
 html[lang=en] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.65}
-h1,h2,h3{line-height:1.35;margin:0;text-wrap:balance}h1{font-size:clamp(26px,5vw,42px);letter-spacing:.01em}h2{font-size:clamp(20px,2.6vw,26px)}h3{font-size:15px}
-h1 span{display:inline-block}sub{line-height:0}p{margin:0}a{color:inherit;text-underline-offset:3px}canvas{display:block;width:100%}
+h1,h2,h3{line-height:1.35;margin:0;text-wrap:balance;word-break:auto-phrase}h1{font-size:clamp(26px,5vw,42px);letter-spacing:.01em}h2{font-size:clamp(20px,2.6vw,26px)}h3{font-size:15px}
+sub{line-height:0}p{margin:0}a{color:inherit;text-underline-offset:3px}canvas{display:block;width:100%}
 .w{max-width:1120px;margin:auto;padding-inline:16px}
 header{padding-block:22px 18px}header p{max-width:42em;margin-top:8px}
 /* 3つの図は横の位置をそろえて縦に並べる。広い画面では、操作を右に置く */
@@ -44,108 +44,66 @@ article{padding-block:20px 64px}article section{border-top:1px solid var(--line)
 .scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}th,td{text-align:left;font-weight:400;padding:8px 18px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}thead th{color:var(--sub);font-size:13px;white-space:nowrap}
 .ref{font-size:14px}
 </style></head><body>
-<header class="w" data-t="head"><h1><span>2次元BKモデルの</span><span>地震サイクル</span></h1><p>断層面を256×128個のブロックに分け、ばねでつなぎ、速度・状態依存摩擦則(RSF則)のもとで動かしています。2つ目の図で、アスペリティの大きさや位置を変えたり、摩擦の不均質を指で塗ったりできます。</p></header>
+<header class="w"><h1 data-title></h1><p data-t="lead"></p></header>
 <div class="lab" id="lab">
  <div class="map" id="A">
-  <div class="cap"><b id="vT" data-t="vT">すべり速度</b><span data-t="vN">タップすると、その場所に5 MPaの力が加わります</span></div>
-  <canvas id="v" role="img" data-ta="vA" aria-label="断層面のすべり速度の分布"></canvas>
+  <div class="cap"><b id="vT" data-t="vT"></b><span data-t="vN"></span></div>
+  <canvas id="v" role="img" data-ta="vA"></canvas>
   <div class="bar" id="bar"></div><div class="tick" id="tick"></div>
  </div>
  <div class="side" id="B">
   <div class="now"><b id="yr">0.0</b><p id="st"></p></div>
-  <div class="row"><button class="main" id="play" data-t="pause">一時停止</button><button id="reset" data-t="reset">はじめから</button></div>
-  <h3 class="sp" data-t="view">上の図に出すもの</h3><div class="seg" id="view"></div>
-  <h3 class="sp" data-t="how">再生の速さ</h3><div class="seg" id="how"></div>
+  <div class="row"><button class="main" id="play" data-t="pause"></button><button id="reset" data-t="reset"></button></div>
+  <h3 class="sp" data-t="view"></h3><div class="seg" id="view"></div>
+  <h3 class="sp" data-t="how"></h3><div class="seg" id="how"></div>
   <div class="seg" id="spd" style="margin-top:8px"></div>
-  <div id="even" hidden><label class="sl"><span data-t="rate">1秒で進む時間</span><input type="range" id="rate" min="0" max="13" step="1"><output id="rateo"></output></label><button id="next" data-t="next">次の地震まで進める</button><p data-t="evenN">1コマより短い地震は、そのあいだの最大すべり速度で描き、跡を1秒ほど残します。</p></div>
+  <div id="even" hidden><label class="sl"><span data-t="rate"></span><input type="range" id="rate" min="0" max="13" step="1"><output id="rateo"></output></label><button id="next" data-t="next"></button><p data-t="evenN"></p></div>
  </div>
  <div class="map" id="C">
   <div class="cap"><b id="fT"></b><span id="fN"></span></div>
-  <canvas id="f" role="img" data-ta="fA" aria-label="摩擦の不均質の分布。アスペリティの大きさを変えたり、なぞって塗ったりできる"></canvas>
+  <canvas id="f" role="img" data-ta="fA"></canvas>
   <div class="bar" id="fbar"></div><div class="tick" id="ftick"></div>
  </div>
  <div class="map" id="E">
-  <div class="cap"><b data-t="wT">すべり速度の時間変化</b><span data-t="wN">横は上の図と同じ位置。下ほど過去で、丸は震源</span></div>
-  <canvas id="w" role="img" data-ta="wA" aria-label="横軸が走向方向の位置、縦軸が時間のすべり速度"></canvas>
+  <div class="cap"><b data-t="wT"></b><span data-t="wN"></span></div>
+  <canvas id="w" role="img" data-ta="wA"></canvas>
  </div>
  <div class="side stack" id="D">
-  <h3 data-t="pre">配置の見本</h3><div class="row" id="pre"></div><p id="pn" hidden></p>
-  <label class="sl"><span data-t="all">全部の大きさ</span><input type="range" id="all" min="30" max="180" step="5" value="100"><output id="allo"></output></label>
-  <h3 data-t="q">変える量</h3><div class="seg" id="qs"></div><p id="qn"></p>
+  <h3 data-t="pre"></h3><div class="row" id="pre"></div><p id="pn" hidden></p>
+  <label class="sl"><span data-t="all"></span><input type="range" id="all" min="30" max="180" step="5" value="100"><output id="allo"></output></label>
+  <h3 data-t="q"></h3><div class="seg" id="qs"></div><p id="qn"></p>
   <div class="seg" id="kind"></div>
   <div id="spot">
-   <label class="sl"><span data-t="la">長さ(走向方向)</span><input type="range" id="la" min="4" max="128" step="1"><output id="lao"></output></label>
-   <label class="sl"><span data-t="lb">幅(傾斜方向)</span><input type="range" id="lb" min="4" max="64" step="1"><output id="lbo"></output></label>
-   <label class="sl"><span data-t="lv">a−bの値</span><input type="range" id="lv" min="-0.012" max="-0.001" step="0.001"><output id="lvo"></output></label>
+   <label class="sl"><span data-t="la"></span><input type="range" id="la" min="4" max="128" step="1"><output id="lao"></output></label>
+   <label class="sl"><span data-t="lb"></span><input type="range" id="lb" min="4" max="64" step="1"><output id="lbo"></output></label>
+   <label class="sl"><span data-t="lv"></span><input type="range" id="lv" min="-0.012" max="-0.001" step="0.001"><output id="lvo"></output></label>
    <p id="tip"></p>
-   <div class="row"><button id="add" data-t="add">追加</button><button id="del" data-t="del">消す</button><button id="undo2" data-t="undo" disabled>1つ戻す</button></div>
+   <div class="row"><button id="add" data-t="add"></button><button id="del" data-t="del"></button><button id="undo2" data-t="undo" disabled></button></div>
   </div>
   <div id="brush">
-   <label class="sl"><span data-t="val">塗る値</span><input type="range" id="val"><output id="valo"></output></label>
-   <label class="sl"><span data-t="size">筆の半径</span><input type="range" id="size" min="2" max="24" step="1" value="8"><output id="sizeo"></output></label>
-   <div class="row"><button id="fill" data-t="fill">全体をこの値にする</button><button id="wipe" data-t="wipe">塗った分を消す</button><button id="undo" data-t="undo" disabled>1つ戻す</button></div>
+   <label class="sl"><span data-t="val"></span><input type="range" id="val"><output id="valo"></output></label>
+   <label class="sl"><span data-t="size"></span><input type="range" id="size" min="2" max="24" step="1" value="8"><output id="sizeo"></output></label>
+   <div class="row"><button id="fill" data-t="fill"></button><button id="wipe" data-t="wipe"></button><button id="undo" data-t="undo" disabled></button></div>
   </div>
   <div>
-   <label class="sl"><span data-t="amp">ばらつきの強さ</span><input type="range" id="amp" min="0" max="1" step="0.05" value="0"><output id="ampo"></output></label>
-   <label class="sl"><span data-t="len">ばらつきの大きさ</span><input type="range" id="len" min="4" max="40" step="2" value="16"><output id="leno"></output></label>
-   <button id="dice" data-t="dice">ばらつきを振り直す</button>
+   <label class="sl"><span data-t="amp"></span><input type="range" id="amp" min="0" max="1" step="0.05" value="0"><output id="ampo"></output></label>
+   <label class="sl"><span data-t="len"></span><input type="range" id="len" min="4" max="40" step="2" value="16"><output id="leno"></output></label>
+   <button id="dice" data-t="dice"></button>
   </div>
   <p id="res"></p>
-  <details><summary data-t="more">ばねと載荷の設定</summary>
-   <label class="sl"><span data-t="vpl">プレート速度</span><input type="range" id="vpl" min="2" max="16" step="1" value="8"><output id="vplo"></output></label>
-   <label class="sl"><span data-t="H">弾性層の厚さ H</span><input type="range" id="H" min="5" max="20" step="1" value="10"><output id="Ho"></output></label>
-   <label class="sl"><span data-t="eta">放射減衰</span><input type="range" id="eta" min="0" max="1" step="0.1" value="0"><output id="etao"></output></label>
-   <p data-t="moreN">Hを変えると、はじめから計算し直します。放射減衰は、μ/2Vsを1とした値です。</p>
+  <details><summary data-t="more"></summary>
+   <label class="sl"><span data-t="vpl"></span><input type="range" id="vpl" min="2" max="16" step="1" value="8"><output id="vplo"></output></label>
+   <label class="sl"><span data-t="H"></span><input type="range" id="H" min="5" max="20" step="1" value="10"><output id="Ho"></output></label>
+   <label class="sl"><span data-t="eta"></span><input type="range" id="eta" min="0" max="1" step="0.1" value="0"><output id="etao"></output></label>
+   <p data-t="moreN"></p>
   </details>
  </div>
 </div>
 <div class="w two">
- <div><div class="cap"><b data-t="cT">発生した地震</b><span id="cn"></span></div><canvas id="cat" role="img" data-ta="cA" aria-label="横軸が年、縦軸がMwの図"></canvas></div>
- <div><div class="cap"><b data-t="gT">規模別頻度</b><span data-t="gN">Mw以上の回数</span></div><canvas id="gr" role="img" data-ta="gA" aria-label="横軸がMw、縦軸が累積回数の図"></canvas></div>
+ <div><div class="cap"><b data-t="cT"></b><span id="cn"></span></div><canvas id="cat" role="img" data-ta="cA"></canvas></div>
+ <div><div class="cap"><b data-t="gT"></b><span data-t="gN"></span></div><canvas id="gr" role="img" data-ta="gA"></canvas></div>
 </div>
-<article class="w" data-t="art">
-<section><h2>見どころ</h2>
-<ul><li><b>再生の速さ</b>: 「自動」では、静かな期間を速く、地震のあいだを遅く進めます。「一定」では同じ速さで進み続けるので、固着している期間の長さと、地震の短さをそのまま比べられます。1秒で進む時間を短くして「次の地震まで進める」を押すと、破壊が広がる様子を実際の時間の速さでもみることができます。</li>
-<li><b>大小いろいろ</b>: 最初の地震では、大きい2つの固着域が連動します。その後は、右の固着域が破壊し、5年ほどのうちに左も破壊する、という組が15〜18年おきに続きます。</li>
-<li><b>2つ並べる</b>: 最初の地震のあとは、2つの固着域が2〜14年の間をあけて、別々に破壊します。あいだの安定すべり域をa−b = −0.010で塗ってつなぐと、毎回まとめて破壊し、Mw7.4程度になります。</li>
-<li><b>アスペリティの大きさ</b>: 「1つ」で「全部の大きさ」を変えると、40%ではMw6.1の地震が7年おき、100%ではMw7.3が約23年おき、130%ではMw7.5が約25年おきに繰り返します。35%ではゆっくりすべり、30%では安定すべりになり、地震は起きません。「2つ並べる」を140%にすると、2つがつながって毎回まとめて破壊します。</li>
-<li><b>繰り返し地震</b>: 安定すべり域に囲まれた右側の小さな2か所で、Mw6.0程度の地震が5〜6年おきに繰り返します。大きい地震のあとは、間隔がわずかに短くなります。</li>
-<li><b>帯</b>: 帯の全体が22〜27年おきに破壊します。法線応力のばらつきによって途中で止まり、半分ずつに分かれて破壊する回もあります。</li>
-<li><b>ランダム</b>: a−bをランダムに分布させたものです。「ばらつきを振り直す」で、別の分布を試せます。</li>
-<li><b>すべり方</b>: 「上の図に出すもの」で「すべり方」を選ぶと、それぞれの場所のすべりが、地震(1 mm/s以上)、スロー(プレート速度の10倍以上。余効すべりを含む)、クリープのどれによるものかを色で示します。おもに最近15年の内訳です。</li>
-<li><b>日本海溝(模式)</b>: 浅い側の北と南にスロー地震の領域、中央に強く固着する東北沖を置き、残りをクリープ域としました。スロー地震の分布が2011年の破壊域と相補的だという観測(Nishikawa et al., 2019)を参考にしています。スロー域では2〜3年おきにゆっくりすべりが起き、東北沖は24〜28年おきに破壊します。このとき、スロー域の一部にも破壊が及ぶことがあります。クリープ域に囲まれた釜石沖では、Mw5.8〜5.9の地震が約5年おきに繰り返します。</li>
-<li><b>南海トラフ(模式)</b>: 浅い側から、浅部スロー、固着する南海と東南海、長期的スロースリップの豊後水道と紀伊水道と東海、帯状の深部スローの順に並べ、あいだをクリープ域としました(Obara, 2020を参考にしました)。南海と東南海は12〜18年おきに、1日から3年ほどの間をあけて相次いで破壊します。浅部スローの一部は、大きい地震のときに一緒に速くすべります。</li>
-<li><b>スロー域の作り方</b>: スロー域のa−bは−0.006で、固着域の−0.010より速度弱化を弱くしています。さらに「地震になる目安」より少し小さい大きさにして、ゆっくりすべりを起こしています。大きくすると地震を起こすようになり、小さくするとクリープに近づきます。</li></ul></section>
-<section><h2>解いている式</h2>
-<div class="eq">m ∂V/∂t = k<sub>c</sub> Σ(u<sub><i>隣</i></sub> − u) + k<sub>p</sub>(V<sub>pl</sub>t − u) − τ<sub>f</sub> − ηV<br>τ<sub>f</sub> = σ [ f<sub>0</sub> + a <i>ln</i>(V/V<sub>0</sub>) + b <i>ln</i>(V<sub>0</sub>θ/D<sub>c</sub>) ]<br>∂θ/∂t = 1 − Vθ/D<sub>c</sub></div>
-<p>Burridge and Knopoff (1967) のばねブロックモデルを断層面の2方向に並べ、摩擦にRSF則(aging則)を用いています。各ブロックは上下左右の4個とばねk<sub>c</sub>でつながり、別のばねk<sub>p</sub>を通してプレート運動に引かれます。慣性の項を含むため、破壊は波として伝わります。</p>
-<p>ブロックは1辺500 mです。厚さHの弾性層が断層に載っているとみなし、単位面積あたりで m = ρH、k<sub>c</sub> = μH/Δx²、k<sub>p</sub> = μ/H としました(μ = 30 GPa、ρ = 2700 kg/m³、b = 0.016)。</p>
-<p>粗いブロックでは、1個ずつばらばらにすべることがあります。ここでは、破壊の先端で摩擦が弱まる領域に3個以上のブロックが並ぶようにして、破壊が滑らかに広がるようにしています。ブロック1〜2個分の細かい揺れを消すために、隣との速度差にごく弱い減衰も入れています。</p>
-<p>断層面は、図の外にも続いているとみなしています。端のブロックに、すべり速度に比例する抵抗(1 mあたり ρcH、c = √(μ/ρ))をつけて、端に届いた波を外へ逃がしています(Lysmer and Kuhlemeyer, 1969)。</p>
-<p>画面に出る「地震になる目安」は、アスペリティの線形安定性から求めた臨界波長 λ = 2π/√{[σ(b−a)/D<sub>c</sub> − k<sub>p</sub>]/μH} に、0.65 + 0.335 b/(b−a) をかけた大きさです。この倍率は、このモデルで最大すべり速度が1 cm/sを超える境目に合わせたものです。a−bが0に近いところでは、実際より大きめに出ます。隣とつながったアスペリティや、値のばらつきは考えていません。</p></section>
-<section><h2>計算を軽くする工夫</h2>
-<ul><li>摩擦と慣性を陰的に、隣とのばねを陽的に解いています。1ブロックの式はWrightのω関数で閉じた形に解けるので、1ステップは全ブロックを1回なめるだけで済みます。</li>
-<li>時間刻みは、地震のあいだの約0.06秒から、静かな期間の数時間〜数日まで自動で変わります。静かな期間は、動きに効かない程度に見かけの質量を増やして刻みを広げています。「日本海溝(模式)」と「南海トラフ(模式)」では、さらに増やして約1.5倍速くしています。</li>
-<li>計算部はWebAssemblyで5 KBです。外部のライブラリは使っていません。画面から外れると計算も止まります。「一定」のときは、別のスレッドで先に計算したコマをためて、時刻どおりに表示しています。(<a href="bk.c">計算部のソース</a>)</li></ul></section>
-<section><h2>結果を見るときの注意</h2>
-<ul><li>個々の地震の時刻や順番ではなく、規模や繰り返し方の傾向を見てください。不均質な断層では、小さな違いが地震のたびに大きくなり、2回目以降の時刻は、ブロックや時間刻みの細かさだけでも数年変わります。</li>
-<li>力は、隣のブロックにだけ直接伝わります。まわりの弾性体を通して遠くまで届く応力変化は、入っていません。</li>
-<li>すべりの向きは1方向に限っています。</li>
-<li>断層面の端に斜めに当たった波は、一部が反射して戻ります。</li>
-<li>最初の地震は、一様な初期条件の影響を受けています。</li>
-<li>値は説明のために選んだもので、特定の地域を再現したものではありません。「日本海溝(模式)」と「南海トラフ(模式)」も、領域の並び方をまねたものです。</li>
-<li>スロー域の速度弱化は、実際に考えられているより強くしてあります。実際は、a−bがさらに0に近く、有効法線応力も低いと考えられています(Rubin, 2008; Saffer and Wallace, 2015)。その条件では、ゆっくりすべりに必要な領域がこの図に入らないほど大きくなるためです。</li></ul></section>
-<section><h2>文献</h2>
-<ul class="ref"><li>Burridge, R., Knopoff, L. (1967) Model and theoretical seismicity. Bulletin of the Seismological Society of America, 57, 341–371. <a href="https://doi.org/10.1785/BSSA0570030341">doi:10.1785/BSSA0570030341</a></li>
-<li>Lysmer, J., Kuhlemeyer, R. L. (1969) Finite dynamic model for infinite media. Journal of the Engineering Mechanics Division, 95, 859–877. <a href="https://doi.org/10.1061/JMCEA3.0001144">doi:10.1061/JMCEA3.0001144</a></li>
-<li>Dieterich, J. H. (1979) Modeling of rock friction 1. Experimental results and constitutive equations. Journal of Geophysical Research, 84, 2161–2168. <a href="https://doi.org/10.1029/JB084iB05p02161">doi:10.1029/JB084iB05p02161</a></li>
-<li>Ruina, A. (1983) Slip instability and state variable friction laws. Journal of Geophysical Research, 88, 10359–10370. <a href="https://doi.org/10.1029/JB088iB12p10359">doi:10.1029/JB088iB12p10359</a></li>
-<li>Erickson, B. A., Birnir, B., Lavallée, D. (2011) Periodicity, chaos and localization in a Burridge–Knopoff model of an earthquake with rate-and-state friction. Geophysical Journal International, 187, 178–198. <a href="https://doi.org/10.1111/j.1365-246X.2011.05123.x">doi:10.1111/j.1365-246X.2011.05123.x</a></li>
-<li>Nishikawa, T., Matsuzawa, T., Ohta, K., Uchida, N., Nishimura, T., Ide, S. (2019) The slow earthquake spectrum in the Japan Trench illuminated by the S-net seafloor observatories. Science, 365, 808–813. <a href="https://doi.org/10.1126/science.aax5618">doi:10.1126/science.aax5618</a></li>
-<li>Obara, K. (2020) Characteristic activities of slow earthquakes in Japan. Proceedings of the Japan Academy, Series B, 96, 297–315. <a href="https://doi.org/10.2183/pjab.96.022">doi:10.2183/pjab.96.022</a></li>
-<li>Rubin, A. M. (2008) Episodic slow slip events and rate-and-state friction. Journal of Geophysical Research, 113, B11414. <a href="https://doi.org/10.1029/2008JB005642">doi:10.1029/2008JB005642</a></li>
-<li>Saffer, D. M., Wallace, L. M. (2015) The frictional, hydrologic, metamorphic and thermal habitat of shallow slow earthquakes. Nature Geoscience, 8, 594–600. <a href="https://doi.org/10.1038/ngeo2490">doi:10.1038/ngeo2490</a></li></ul></section>
-</article>
-<script src="lang.js"></script>
+<article class="w" data-t="art"></article>
+<script data-words></script>
 <script src="app.js"></script>
 </body></html>

@@ -9,8 +9,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.75 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;font-feature-settings:"palt"}
-h1,h2{font-weight:700;line-height:1.3;margin:0;text-wrap:balance}h1{font-size:clamp(32px,6vw,50px)}h2{font-size:clamp(23px,3.6vw,34px)}
-p{margin:0;max-width:40em}h2 span{display:inline-block}canvas,svg{display:block;width:100%}a{color:inherit}
+h1,h2{font-weight:700;line-height:1.3;margin:0;text-wrap:balance;word-break:auto-phrase}h1{font-size:clamp(32px,6vw,50px)}h2{font-size:clamp(23px,3.6vw,34px)}
+p{margin:0;max-width:40em}canvas,svg{display:block;width:100%}a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
@@ -44,38 +44,38 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .ctl p{font-size:14px;line-height:1.7;margin-top:8px;color:var(--sub)}
 </style>
 <section class="lab">
- <header class="wrap" data-t="head"><h1>スーパーシア実験室</h1><p>断層の破壊がS波を追い越す瞬間を、いまこの端末で計算しています。</p></header>
+ <header class="wrap"><h1 data-title></h1><p data-t="lead"></p></header>
  <div class="stage">
   <div class="cap"><span class="key" id="key"></span></div>
-  <canvas id="wave" role="img" data-ta="aWave" aria-label="断層を挟んだ波動場。茶がP波、青がS波。応力の増減にも切り替えられる"></canvas>
-  <div class="cap"><span data-t="capS">断層面のせん断応力(MPa)<br>丸は先行する応力ピーク</span><button id="paint" data-t="paint" aria-pressed="false">初期応力を描く</button></div>
-  <canvas id="stress" role="img" data-ta="aStress" aria-label="断層面のせん断応力の分布"></canvas>
-  <div class="cap"><span data-t="capT">すべり速度の時間発展(下へ時間が進む)<br>色が強いほど速い。白丸は別の解法の答え</span></div>
-  <canvas id="st" role="img" data-ta="aSt" aria-label="横軸が距離、縦軸が時間のすべり速度"></canvas>
+  <canvas id="wave" role="img" data-ta="aWave"></canvas>
+  <div class="cap"><span data-t="capS"></span><button id="paint" data-t="paint" aria-pressed="false"></button></div>
+  <canvas id="stress" role="img" data-ta="aStress"></canvas>
+  <div class="cap"><span data-t="capT"></span></div>
+  <canvas id="st" role="img" data-ta="aSt"></canvas>
  </div>
  <div class="wrap">
-  <input type="range" id="time" min="0" max="18" step="0.05" value="0" data-ta="aTime" aria-label="表示する時刻">
-  <div class="row"><button id="play" data-t="pause">一時停止</button><button id="jump" data-t="jump" disabled>誕生の瞬間へ</button><button id="mode" data-t="mode" aria-pressed="false">応力の増減で見る</button><span id="prog"></span></div>
+  <input type="range" id="time" min="0" max="18" step="0.05" value="0" data-ta="aTime">
+  <div class="row"><button id="play" data-t="pause"></button><button id="jump" data-t="jump" disabled></button><button id="mode" data-t="mode" aria-pressed="false"></button><span id="prog"></span></div>
   <div class="read" aria-live="off">
-   <div><span data-t="r1">先頭の速さ</span><b id="r1">–</b><small id="r1s"></small></div>
-   <div><span data-t="r2">daughter crack</span><b id="r2">–</b><small id="r2s"></small></div>
-   <div><span data-t="r3">本体からの距離</span><b id="r3">–</b><small id="r3s"></small></div>
+   <div><span data-t="r1"></span><b id="r1">–</b><small id="r1s"></small></div>
+   <div><span data-t="r2"></span><b id="r2">–</b><small id="r2s"></small></div>
+   <div><span data-t="r3"></span><b id="r3">–</b><small id="r3s"></small></div>
   </div>
   <div class="ctl">
-   <div><h3><label for="S" data-t="S">S比 <output id="So">0.80</output></label></h3>
+   <div><h3><label for="S" data-t="S"></label></h3>
     <input type="range" id="S" min="0.3" max="2.5" step="0.05" value="0.8">
     <div class="row" id="pre"></div>
-    <p data-t="Sp">S =(強度 − 初期応力)÷(初期応力 − 動摩擦応力)。小さいほど断層は破壊寸前です。応力の図をなぞれば、好きな応力分布で破壊を起こせます。</p></div>
+    <p data-t="Sp"></p></div>
   </div>
-  <div class="grp"><h2 data-t="grp">観測点の群を比べる</h2><p id="sum" data-t="wait">計算が終わると、A群とB群の違いをここに表示します。</p>
+  <div class="grp"><h2 data-t="grp"></h2><p id="sum" data-t="wait"></p>
    <div class="cols"><div>
-    <div class="row" id="gsel"><button class="gA" data-g="A" data-t="gA" aria-pressed="true">A群に置く</button><button class="gB" data-g="B" data-t="gB" aria-pressed="false">B群に置く</button><button id="gundo" data-t="undo" disabled>1つ戻す</button></div>
-    <canvas id="map" role="img" data-ta="aMap" aria-label="最大速度の分布と観測点の配置"></canvas>
-    <p class="note" data-t="tap">図をタップすると観測点が増え、もう一度タップすると消えます。背景は最大速度の分布で、濃いほど大きい値です。縦の距離は誇張しています。断層の上下は対称なので、片側だけに置きます。</p>
+    <div class="row" id="gsel"><button class="gA" data-g="A" data-t="gA" aria-pressed="true"></button><button class="gB" data-g="B" data-t="gB" aria-pressed="false"></button><button id="gundo" data-t="undo" disabled></button></div>
+    <canvas id="map" role="img" data-ta="aMap"></canvas>
+    <p class="note" data-t="tap"></p>
     <div class="row" id="gpre"></div></div>
    <div>
     <div class="row" id="gview"></div>
-    <canvas id="cmp" role="img" data-ta="aCmp" aria-label="A群とB群の速度波形の比較"></canvas>
+    <canvas id="cmp" role="img" data-ta="aCmp"></canvas>
     <p class="note" id="cnote"></p>
     <table id="gtab"></table><p class="note" id="gex"></p></div></div>
   </div>
@@ -94,40 +94,23 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .scroll{overflow-x:auto}ul{margin:0;padding-left:1.2em;display:grid;gap:8px}ul.ref{font-size:14px;line-height:1.6}ul.ref a{overflow-wrap:anywhere}
 </style>
 <section class="sec wrap"><div class="two">
- <div class="txt" data-t="sec1"><h2><span>しきい値1.77は、</span><span>ポアソン比0.25の</span><span>ときの値</span></h2>
-  <p>一定速度で広がる自己相似クラックの解析解から、S波前線に立つ応力ピークの高さを計算しました。ピークがS比に届くと、本体より先で断層が破れはじめます。</p>
-  <p>破壊速度をレイリー波速度(0.919 Vs)に近づけた極限が<b>1.775</b>で、Andrewsのしきい値1.77を再現します。<span id="need"></span></p>
-  <p>この極限はポアソン比で変わります。0.30なら1.98、0.35なら2.20です。</p>
-  <p class="note">規定した速度で広がる、凝着域のない理想化クラックでの値です。自発破壊が実際に遷移するかどうかは、断層の長さや摩擦則にもよります。</p></div>
- <div class="txt"><figure><figcaption data-t="fig1">S波前線の応力ピーク(応力降下量で割った値)と破壊速度</figcaption><svg id="c1" height="270" role="img" data-ta="aC1" aria-label="破壊速度に対する応力ピークの曲線。レイリー波速度で1.775"></svg></figure>
- <figure><figcaption data-t="fig2">しきい値のポアソン比依存</figcaption><svg id="c2" height="190" role="img" data-ta="aC2" aria-label="ポアソン比0で1.03、0.25で1.775、0.45で2.70"></svg></figure></div>
+ <div class="txt" data-t="sec1"></div>
+ <div class="txt"><figure><figcaption data-t="fig1"></figcaption><svg id="c1" height="270" role="img" data-ta="aC1"></svg></figure>
+ <figure><figcaption data-t="fig2"></figcaption><svg id="c2" height="190" role="img" data-ta="aC2"></svg></figure></div>
 </div></section>
 <section class="sec wrap"><div class="two">
- <div class="txt" data-t="sec2"><h2><span>別の方法で解いても、</span><span>同じ時刻に</span><span>同じ場所が破れる</span></h2>
-  <p>この画面は、媒質全体を格子に切る差分法(50 m格子)で解いています。答え合わせには、断層面だけを波数領域の積分方程式で解くスペクトル境界積分法(25 m格子)を別に書きました。共通しているのは、媒質の値、摩擦則、核形成の与え方だけです。</p>
-  <p>S = 0.8の一様応力で、破壊時刻の差は30 km先まで最大0.012秒です(遷移が起きる9〜12 kmは除く。誕生位置の差は0.15 km)。格子を半分にすると差も縮みます。</p>
-  <p>差分法に入れた弱い減衰の大きさは、このS = 0.8で合わせました。合わせるのに使っていない条件では、破壊時刻の差はS = 0.5で最大0.007秒、S = 1.0では遷移前が最大0.013秒、遷移後が最大0.049秒です。</p>
-  <p>観測点の記録は、境界積分法のすべりを一様媒質の厳密解で断層の外へ伝えた波形と比べました。用意した配置では、右端到達の10秒後まで通した差が二乗平均で0.03 m/s以下です。弱点は鋭いピークで、50 m格子ではマッハフロントの最大値が2割ほど、場所によっては25%ほど小さく出ます。</p>
-  <p class="note">境界積分法の積分核は、ラプラス変換した厳密なレイリー関数と、確かめた3点で10億分の1以内の差で一致しました。上の時空間図の白丸が、境界積分法の解です(S = 0.8・一様応力のときだけ表示)。</p></div>
- <div class="scroll"><table data-t="tab2"><thead><tr><th>計算</th><th>遷移前の<br>最大差</th><th>遷移後の<br>最大差</th><th>誕生位置</th></tr></thead>
- <tbody><tr><td>境界積分法 25 m</td><td>基準</td><td>基準</td><td>10.25 km</td></tr><tr><td>差分法 100 m</td><td>0.027 s</td><td>0.048 s</td><td>10.00 km</td></tr><tr><td>差分法 50 m</td><td>0.012 s</td><td>0.008 s</td><td>10.40 km</td></tr><tr class="me"><td>この端末 50 m</td><td id="v1">計算中</td><td id="v2">計算中</td><td id="v3">計算中</td></tr></tbody></table></div>
+ <div class="txt" data-t="sec2"></div>
+ <div class="scroll"><table data-t="tab2"></table></div>
 </div></section>
 <section class="sec wrap"><div class="two">
- <div class="txt" data-t="sec3"><h2><span>Sが1を超えると、</span><span>遷移距離はAndrews由来の近似式より</span><span>短く出た</span></h2>
-  <p>daughter crackが生まれる位置を、臨界長Lcで割って並べました。S = 0.8と0.9ではAndrewsの近似式とほぼ重なりますが、S = 1.2では36 Lcで、近似式の53 Lcに届きません。差分法でもS = 1.0で19.7 Lcと、近似式の21.5 Lcより短く出ました。</p>
-  <p>核形成の前線速度を0.3〜0.7 Vsに変えても、S = 1.0と1.2では4%以内しか動きませんでした。Luほか(2009)は、動的な核形成だと、準静的な核形成からの予測より遷移距離が30〜50%ほど短くなると報告しています。今回も動的な核形成ですが、差の原因がそれだけかは確かめていません。</p>
-  <p>S = 0.3〜0.6の計算ではdaughter crackは現れず、先頭がそのままS波速度を超えます。S = 0.7は核形成の与え方で結果が変わるので、参考値です。</p></div>
- <div><figure><figcaption data-t="fig3">遷移距離 ÷ 臨界長Lc(対数目盛)</figcaption><svg id="c3" height="320" role="img" data-ta="aC3" aria-label="S比に対する遷移距離。計算値はS 1.2で36、近似式は53"></svg></figure>
- <details><summary data-t="nums">数値で見る</summary><div class="scroll"><table id="t3"></table></div></details>
- <p class="note" data-t="note3">近似式は L = 9.8 (1.77 − S)<sup>−3</sup> Lc(Luほか 2009に記載)。9.8を分母に置いた表記も見かけますが(例: <a href="https://arxiv.org/abs/1901.01771">arXiv:1901.01771</a> プレプリント第2版の式2。出版版は未確認)、それだとS = 0.8で0.11 Lcとなり、計算と2桁合いません。</p></div>
+ <div class="txt" data-t="sec3"></div>
+ <div><figure><figcaption data-t="fig3"></figcaption><svg id="c3" height="320" role="img" data-ta="aC3"></svg></figure>
+ <details><summary data-t="nums"></summary><div class="scroll"><table id="t3"></table></div></details>
+ <p class="note" data-t="note3"></p></div>
 </div></section>
 <section class="sec wrap"><div class="two">
- <div class="txt" data-t="sec4"><h2>入っていないもの</h2><ul>
-  <li>3次元性。もう1つの方向には無限に続く2次元なので、幅の限られた実際の断層より遷移しやすく、3次元の無限断層ではしきい値が1.19まで下がります(Dunham 2007)。</li>
-  <li>地表と速度構造。一様な無限媒質です(Vp 6.0、Vs 3.464 km/s、密度2670 kg/m³)。</li>
-  <li>断層の外の塑性変形と、すべり後の強度回復。摩擦は線形のすべり弱化則だけです(強度81.24 MPa、動摩擦63 MPa、Dc 0.4 m)。</li>
-  <li>断層の端。この断層は画面の外まで続き、すべりが止まりません。破壊が通り過ぎたあとも地面は動き続け、S = 0.8ではすべりが最後に20 mを超えます。長さの限られた実際の断層では、端で破壊が止まり、揺れもやがて収まります。</li></ul></div>
- <div class="txt"><h2 data-t="refs">文献</h2><ul class="ref" id="refs"></ul></div>
+ <div class="txt" data-t="sec4"></div>
+ <div class="txt"><h2 data-t="refs"></h2><ul class="ref" id="refs"></ul></div>
 </div></section>
 <script id="solver">
 /* 2次元モードII 自発的動的破壊ソルバー
@@ -345,7 +328,7 @@ onmessage = ({ data: c }) => {
   postMessage({ done: 1, arr, T: R.tEnd, wasm: !!R.K });
 };
 </script>
-<script src="lang.js"></script>
+<script data-words></script>
 <script>
 {
 const DATA = {"peak": [[0.4, 0.0809], [0.42, 0.0904], [0.44, 0.1008], [0.46, 0.1121], [0.48, 0.1243], [0.5, 0.1376], [0.52, 0.1521], [0.54, 0.168], [0.56, 0.1854], [0.58, 0.2045], [0.6, 0.2256], [0.62, 0.2489], [0.64, 0.2748], [0.66, 0.3038], [0.68, 0.3363], [0.7, 0.3731], [0.72, 0.4149], [0.74, 0.4629], [0.76, 0.5184], [0.78, 0.5834], [0.8, 0.6603], [0.82, 0.7529], [0.84, 0.8664], [0.86, 1.0086], [0.88, 1.1921], [0.9, 1.4384], [0.904, 1.4981], [0.9054, 1.5201], [0.9068, 1.5426], [0.9082, 1.5656], [0.9096, 1.5893], [0.911, 1.6137], [0.9124, 1.6387], [0.9138, 1.6644], [0.9152, 1.6908], [0.9166, 1.7179], [0.918, 1.7459], [0.9194, 1.7746]], "scrit": [[0.0, 1.03], [0.025, 1.087], [0.05, 1.147], [0.075, 1.211], [0.1, 1.279], [0.125, 1.351], [0.15, 1.427], [0.175, 1.507], [0.2, 1.592], [0.225, 1.681], [0.25, 1.775], [0.275, 1.873], [0.3, 1.977], [0.325, 2.085], [0.35, 2.199], [0.375, 2.317], [0.4, 2.441], [0.425, 2.569], [0.45, 2.702]], "ref": [0.59, 0.825, 1.058, 1.25, 1.423, 1.59, 1.762, 1.935, 2.107, 2.283, 2.458, 2.632, 2.805, 2.975, 3.145, 3.312, 3.48, 3.643, 3.805, 3.555, 3.68, 3.808, 3.935, 4.065, 4.192, 4.317, 4.44, 4.558, 4.67, 4.782, 4.888, 4.99, 5.09, 5.188, 5.282, 5.38, 5.473, 5.565, 5.657, 5.747, 5.838, 5.928, 6.015, 6.105, 6.192, 6.28, 6.367, 6.455, 6.54, 6.628, 6.715, 6.8, 6.888, 6.973, 7.06, 7.145, 7.232, 7.317, 7.402, 7.49, 7.575], "L": [[0.7, 4.93, 4.25], [0.8, 10.61, 10.25], [0.9, 14.45, 15.55], [1.0, 19.2, 22.9], [1.1, 25.93, 34.1], [1.2, 36.13, 52.15]], "ss": [[0.5, 0.13759912971644012, 0.146417], [0.6, 0.22556951259208255, 0.232784], [0.7, 0.37307562403827266, 0.372982], [0.75, 0.48957961330876293, 0.487406], [0.8, 0.660344368089669, 0.666663], [0.85, 0.9332609434265325, 0.927543], [0.88, 1.1921228855165735, 1.18574], [0.9, 1.438357660570421, 1.41812], [0.91, 1.5962303701121168, 1.57069]]};

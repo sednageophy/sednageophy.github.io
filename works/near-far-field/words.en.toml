@@ -1,0 +1,131 @@
+# ページの中の言葉(英語)。編集ページ(/edit/)から直せる。#で始まるのは index.html の data-t、@で始まるのは data-ta(読み上げ用)、ほかはプログラムの中の言葉
+"#lead" = "The waves from a point source, split into near-, intermediate-, and far-field terms. The four maps share one moment in time and one color scale. The solid circle is the P front and the dashed circle is the S front. Move the station (▼) to see the waveforms there."
+"@tA" = "Time"
+"#s1" = "Quantity shown"
+"#s2" = "Plane shown"
+"@gA" = "Waveforms at the station, split into near-field, intermediate, and far-field terms and their total"
+"#wT" = "Waveforms at the station"
+"@dA" = "Peak value of each term against distance from the source"
+"#dT" = "Decay with distance"
+"#dN" = "Peak values in the direction of the station. Drag sideways to change its distance, within the map range"
+"#s3" = "Source"
+"@shA" = "Force history"
+"#T" = "Duration T"
+"@bA" = "Focal sphere, lower hemisphere"
+"#Tf" = "Use this duration"
+"#s4" = "Range and medium"
+"#R" = "Map range"
+"#a" = "P velocity"
+"#k" = "Vp/Vs"
+"#rho" = "Density"
+"#art" = '''
+<section><h2>What to look for</h2>
+<ul><li><b>Displacement before S</b>: The near-field term starts at the P arrival and grows until the S wave has passed. Part of the intermediate term also travels at the P velocity. So even due north, on a P node, the ground moves before S arrives. At 15 km with the initial settings, this reaches 27% of the peak displacement, in the direction opposite to the S wave.</li>
+<li><b>Displacement that remains</b>: The far-field term follows the time derivative of the moment, so it returns to zero. The permanent displacement is the sum of the near-field and intermediate terms, and falls off as the square of distance. For a fault, the two have opposite signs. With α/β = 1.73, the size of their sum is 44% of the near-field term in the radial component and 17% in the transverse component.</li>
+<li><b>Duration</b>: Doubling the duration at the same Mw halves the far-field peak and leaves the permanent displacement unchanged. The region where the near-field and intermediate terms together exceed the far-field term doubles in radius. This radius is proportional to β×T, the S wavelength, and does not change with Mw alone.</li>
+<li><b>Direction</b>: For a strike-slip fault in the horizontal plane, 22.5° from strike, the near-field and intermediate terms together exceed the far-field term within 1.2 times β×T. At 45°, on a node of the far-field S wave, this extends to 7.7 times.</li>
+<li><b>Velocity and acceleration</b>: Each differentiation raises the share of the far-field term. At 22.5°, the boundary is at 1.2 times β×T for displacement, 0.74 for velocity, and 0.48 for acceleration.</li>
+<li><b>Explosion and single force</b>: For an isotropic explosion, the near-field term cancels to zero and no S wave is radiated. A single force has no intermediate term.</li></ul></section>
+<section><h2>Equations</h2>
+<p>The page uses the analytical solution for a point source in a homogeneous, isotropic, unbounded medium. The moment-tensor solution (Eq. 4.29 of Aki and Richards, 2002) is split into three terms by its dependence on distance r.</p>
+<div class="eq"><div><b><i class="k" style="--c:var(--near)"></i>Near-field</b><span><math><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>r</mi><mn>4</mn></msup></mrow></mfrac><msup><mi>A</mi><mtext>N</mtext></msup><msubsup><mo>∫</mo><mrow><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>α</mi></mrow><mrow><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>β</mi></mrow></msubsup><mi>τ</mi><msub><mi>M</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>τ</mi><mo stretchy="false">)</mo><mi>d</mi><mi>τ</mi></math></span></div><div><b><i class="k" style="--c:var(--mid)"></i>Intermediate</b><span><math><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>α</mi><mn>2</mn></msup><msup><mi>r</mi><mn>2</mn></msup></mrow></mfrac><msup><mi>A</mi><mtext>IP</mtext></msup><msub><mi>M</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>α</mi><mo stretchy="false">)</mo></math><math><mo form="infix">+</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>β</mi><mn>2</mn></msup><msup><mi>r</mi><mn>2</mn></msup></mrow></mfrac><msup><mi>A</mi><mtext>IS</mtext></msup><msub><mi>M</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>β</mi><mo stretchy="false">)</mo></math></span></div><div><b><i class="k" style="--c:var(--far)"></i>Far-field</b><span><math><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>α</mi><mn>3</mn></msup><mi>r</mi></mrow></mfrac><msup><mi>A</mi><mtext>FP</mtext></msup><mover accent="true"><msub><mi>M</mi><mn>0</mn></msub><mo>˙</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>α</mi><mo stretchy="false">)</mo></math><math><mo form="infix">+</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>β</mi><mn>3</mn></msup><mi>r</mi></mrow></mfrac><msup><mi>A</mi><mtext>FS</mtext></msup><mover accent="true"><msub><mi>M</mi><mn>0</mn></msub><mo>˙</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>β</mi><mo stretchy="false">)</mo></math></span></div></div>
+<p>α and β are the P and S velocities, ρ is density, and M<sub>0</sub>(t) is the moment released by time t. A gives the dependence on direction. Let m be the moment tensor divided by the seismic moment, and γ the unit vector from the source to the station. The radial component of A is γ·mγ, and the transverse component is the part of mγ perpendicular to γ, each multiplied by the number below (for a source with no volume change).</p>
+<table id="rad"><thead><tr><th></th><th>Radial</th><th>Transverse</th></tr></thead><tbody><tr><th>Near-field A<sup>N</sup></th><td>9</td><td>−6</td></tr><tr><th>Intermediate (P) A<sup>IP</sup></th><td>4</td><td>−2</td></tr><tr><th>Intermediate (S) A<sup>IS</sup></th><td>−3</td><td>3</td></tr><tr><th>Far-field (P) A<sup>FP</sup></th><td>1</td><td>0</td></tr><tr><th>Far-field (S) A<sup>FS</sup></th><td>0</td><td>1</td></tr></tbody></table>
+<p>The near-field term contains r<sup>−4</sup>, but the integral runs from the P time to the S time and widens with distance. Its peak displacement therefore decays as r<sup>−2</sup>.</p>
+<p>The moment rate has the form sin⁴(πt/T), and its integrals and derivatives are evaluated in closed form.</p>
+<p>The single force (Eq. 4.23) can be a one-sided pulse or a two-sided one. The one-sided pulse has the same shape as the moment rate. The two-sided one represents a landslide, whose mass starts and ends at rest, so the total impulse is zero (Kawakatsu, 1989). In both cases the displacement returns to zero once the force ends.</p></section>
+<section><h2>Derivation</h2>
+<p>The near-field term already appears in the single-force solution. The intermediate term arises from the differentiation that turns single forces into couples. The steps below start from the equation of motion and follow Chapter 4 of Aki and Richards (2002).</p>
+<details id="how"><summary>Steps</summary>
+<h3>1. Split the force into P and S parts</h3>
+<p>Let a force F(t) act at the origin in the direction of the unit vector <b>e</b>. Bold symbols are vectors. The equation of motion is</p>
+<div class="f" data-f="eom"><math><mi>ρ</mi><mover accent="true"><mi class="v" mathvariant="normal">u</mi><mo>¨</mo></mover><mo>=</mo><mo stretchy="false">(</mo><mi>λ</mi><mo>+</mo><mn>2</mn><mi>μ</mi><mo stretchy="false">)</mo><mi mathvariant="normal">∇</mi><mo stretchy="false">(</mo><mi mathvariant="normal">∇</mi><mo>·</mo><mi class="v" mathvariant="normal">u</mi><mo stretchy="false">)</mo></math><math><mo form="infix">−</mo><mi>μ</mi><mi mathvariant="normal">∇</mi><mo>×</mo><mo stretchy="false">(</mo><mi mathvariant="normal">∇</mi><mo>×</mo><mi class="v" mathvariant="normal">u</mi><mo stretchy="false">)</mo></math><math><mo form="infix">+</mo><mi>F</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mi>δ</mi><mo stretchy="false">(</mo><mi class="v" mathvariant="normal">x</mi><mo stretchy="false">)</mo><mi class="v" mathvariant="normal">e</mi></math></div>
+<p>With ∇²(1/r) = −4πδ(<b>x</b>), the force separates into a gradient and a curl.</p>
+<div class="f" data-f="split"><math><mi>F</mi><mi>δ</mi><mi class="v" mathvariant="normal">e</mi><mo>=</mo><mo>−</mo><msup><mi mathvariant="normal">∇</mi><mn>2</mn></msup><mrow><mo>(</mo><mfrac><mrow><mi>F</mi><mi class="v" mathvariant="normal">e</mi></mrow><mrow><mn>4</mn><mi>π</mi><mi>r</mi></mrow></mfrac><mo>)</mo></mrow></math><math><mo>=</mo><mi mathvariant="normal">∇</mi><mrow><mo>[</mo><mo>−</mo><mfrac><mrow><mi>F</mi></mrow><mrow><mn>4</mn><mi>π</mi></mrow></mfrac><mi class="v" mathvariant="normal">e</mi><mo>·</mo><mi mathvariant="normal">∇</mi><mo stretchy="false">(</mo><mn>1</mn><mo lspace="0" rspace="0">/</mo><mi>r</mi><mo stretchy="false">)</mo><mo>]</mo></mrow></math><math><mo form="infix">+</mo><mi mathvariant="normal">∇</mi><mo>×</mo><mrow><mo>[</mo><mfrac><mrow><mi>F</mi></mrow><mrow><mn>4</mn><mi>π</mi></mrow></mfrac><mi mathvariant="normal">∇</mi><mo stretchy="false">(</mo><mn>1</mn><mo lspace="0" rspace="0">/</mo><mi>r</mi><mo stretchy="false">)</mo><mo>×</mo><mi class="v" mathvariant="normal">e</mi><mo>]</mo></mrow></math></div>
+<p>Writing the displacement as <b>u</b> = ∇φ + ∇×<b>ψ</b> gives one wave equation for P and one for S, with α² = (λ+2μ)/ρ and β² = μ/ρ.</p>
+<div class="f" data-f="wave"><math><mover accent="true"><mi>φ</mi><mo>¨</mo></mover><mo>−</mo><msup><mi>α</mi><mn>2</mn></msup><msup><mi mathvariant="normal">∇</mi><mn>2</mn></msup><mi>φ</mi><mo>=</mo><mo>−</mo><mfrac><mrow><mi>F</mi></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi></mrow></mfrac><mi class="v" mathvariant="normal">e</mi><mo>·</mo><mi mathvariant="normal">∇</mi><mo stretchy="false">(</mo><mn>1</mn><mo lspace="0" rspace="0">/</mo><mi>r</mi><mo stretchy="false">)</mo></math></div><div class="f" data-f="wave2"><math><mover accent="true"><mi class="v" mathvariant="normal">ψ</mi><mo>¨</mo></mover><mo>−</mo><msup><mi>β</mi><mn>2</mn></msup><msup><mi mathvariant="normal">∇</mi><mn>2</mn></msup><mi class="v" mathvariant="normal">ψ</mi><mo>=</mo><mfrac><mrow><mi>F</mi></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi></mrow></mfrac><mi mathvariant="normal">∇</mi><mo stretchy="false">(</mo><mn>1</mn><mo lspace="0" rspace="0">/</mo><mi>r</mi><mo stretchy="false">)</mo><mo>×</mo><mi class="v" mathvariant="normal">e</mi></math></div>
+<h3>2. Solve the wave equations</h3>
+<p>The right-hand sides fill all of space, not just the origin. Waves from a sphere of radius ατ around the station arrive with a delay τ, so the solution is a sum over all τ.</p>
+<p>The average of 1/r over such a sphere equals its value at the center when the origin lies outside (ατ &lt; r). When the origin lies inside, the average does not depend on the station position. The right-hand sides contain the gradient of 1/r, so the part with ατ &gt; r vanishes and the integral stops at r/α. The same holds for S.</p>
+<div class="f" data-f="pot"><math><mi>φ</mi><mo>=</mo><mo>−</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi></mrow></mfrac><mi class="v" mathvariant="normal">e</mi><mo>·</mo><mi mathvariant="normal">∇</mi><mo stretchy="false">(</mo><mn>1</mn><mo lspace="0" rspace="0">/</mo><mi>r</mi><mo stretchy="false">)</mo><msubsup><mo>∫</mo><mrow><mn>0</mn></mrow><mrow><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>α</mi></mrow></msubsup><mi>τ</mi><mi>F</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>τ</mi><mo stretchy="false">)</mo><mi>d</mi><mi>τ</mi></math></div><div class="f" data-f="pot2"><math><mi class="v" mathvariant="normal">ψ</mi><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi></mrow></mfrac><mi mathvariant="normal">∇</mi><mo stretchy="false">(</mo><mn>1</mn><mo lspace="0" rspace="0">/</mo><mi>r</mi><mo stretchy="false">)</mo><mo>×</mo><mi class="v" mathvariant="normal">e</mi><msubsup><mo>∫</mo><mrow><mn>0</mn></mrow><mrow><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>β</mi></mrow></msubsup><mi>τ</mi><mi>F</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>τ</mi><mo stretchy="false">)</mo><mi>d</mi><mi>τ</mi></math></div>
+<h3>3. Single-force solution</h3>
+<p>Now evaluate ∇φ + ∇×<b>ψ</b>. The parts with two derivatives of 1/r have the same form for φ and <b>ψ</b> but opposite signs. Only the difference of the two integrals remains, from r/α to r/β, and this is the near-field term. Differentiating the upper limits gives the far-field term (Eq. 4.23). <b>γ</b> is the unit vector from the source to the station.</p>
+<div class="f" data-f="force"><math><mi class="v" mathvariant="normal">u</mi><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>r</mi><mn>3</mn></msup></mrow></mfrac><mo stretchy="false">[</mo><mn>3</mn><mo stretchy="false">(</mo><mi class="v" mathvariant="normal">e</mi><mo>·</mo><mi class="v" mathvariant="normal">γ</mi><mo stretchy="false">)</mo><mi class="v" mathvariant="normal">γ</mi><mo>−</mo><mi class="v" mathvariant="normal">e</mi><mo stretchy="false">]</mo><msubsup><mo>∫</mo><mrow><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>α</mi></mrow><mrow><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>β</mi></mrow></msubsup><mi>τ</mi><mi>F</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>τ</mi><mo stretchy="false">)</mo><mi>d</mi><mi>τ</mi></math><math><mo form="infix">+</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>α</mi><mn>2</mn></msup><mi>r</mi></mrow></mfrac><mo stretchy="false">(</mo><mi class="v" mathvariant="normal">e</mi><mo>·</mo><mi class="v" mathvariant="normal">γ</mi><mo stretchy="false">)</mo><mi class="v" mathvariant="normal">γ</mi><mi>F</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>α</mi><mo stretchy="false">)</mo></math><math><mo form="infix">+</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>β</mi><mn>2</mn></msup><mi>r</mi></mrow></mfrac><mo stretchy="false">[</mo><mi class="v" mathvariant="normal">e</mi><mo>−</mo><mo stretchy="false">(</mo><mi class="v" mathvariant="normal">e</mi><mo>·</mo><mi class="v" mathvariant="normal">γ</mi><mo stretchy="false">)</mo><mi class="v" mathvariant="normal">γ</mi><mo stretchy="false">]</mo><mi>F</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>r</mi><mo lspace="0" rspace="0">/</mo><mi>β</mi><mo stretchy="false">)</mo></math></div>
+<h3>4. From forces to couples</h3>
+<p>Faults and explosions are represented by pairs of opposite forces a small distance apart. Their displacement is the derivative of the solution in step 3 with respect to the position of the force, which is minus the derivative with respect to the position of the station. G<sub>np</sub>∗M<sub>pq</sub> is the n component of the step 3 solution, with the force replaced by M<sub>pq</sub>(t) in the p direction.</p>
+<div class="f" data-f="mt"><math><msub><mi>u</mi><mi>n</mi></msub><mo stretchy="false">(</mo><mi class="v" mathvariant="normal">x</mi><mo>,</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mo>−</mo><munder><mo>∑</mo><mrow><mi>p</mi><mo>,</mo><mi>q</mi></mrow></munder><mfrac><mrow><mi>∂</mi></mrow><mrow><mi>∂</mi><msub><mi>x</mi><mi>q</mi></msub></mrow></mfrac><msub><mi>G</mi><mrow><mi>n</mi><mi>p</mi></mrow></msub><mo>∗</mo><msub><mi>M</mi><mrow><mi>p</mi><mi>q</mi></mrow></msub></math></div>
+<h3>5. Sort by where the derivative acts</h3>
+<p>The derivative acts on every factor of each product, which gives parts with different dependence on distance. The numbers are the radial and transverse coefficients, for a source with no volume change.</p>
+<div class="scroll" id="der"><table><thead><tr><th>Derivative acts on</th><th>Distance</th><th>Goes into</th><th>Coefficients</th></tr></thead><tbody><tr><th>r<sup>−3</sup> and direction in the near-field term</th><td>r<sup>−4</sup></td><td>Near-field</td><td>9, −6</td></tr><tr><th>Integral limits in the near-field term</th><td>r<sup>−2</sup></td><td>Intermediate</td><td>P 2, −1<br>S −2, 1</td></tr><tr><th>r<sup>−1</sup> and direction in the far-field term</th><td>r<sup>−2</sup></td><td>Intermediate</td><td>P 2, −1<br>S −1, 2</td></tr><tr><th>Arrival time in the far-field term</th><td>r<sup>−1</sup></td><td>Far-field</td><td>P 1, 0<br>S 0, 1</td></tr></tbody></table></div>
+<p>Rows 2 and 3 add up to (4, −2) for P and (−3, 3) for S, as in the table under Equations. The intermediate term comes from both the near-field and the far-field terms of the single force. In the far-field term the derivative acts on time, which brings in the moment rate and the cube of the velocity.</p>
+<h3>6. Permanent displacement</h3>
+<p>After the shaking, M<sub>0</sub>(t) is constant and the near-field integral becomes M<sub>0</sub>r²(1/β² − 1/α²)/2. Multiplied by r<sup>−4</sup>, it decays as r<sup>−2</sup>, like the intermediate term. The far-field term is zero, so the remaining displacement is as follows, where ⊥ marks the part perpendicular to <b>γ</b>.</p>
+<div class="f" data-f="last"><math><mi class="v" mathvariant="normal">u</mi><mo stretchy="false">(</mo><mi>∞</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><msub><mi>M</mi><mn>0</mn></msub></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>r</mi><mn>2</mn></msup></mrow></mfrac></math><math><mrow><mo>[</mo><mrow><mo>(</mo><mfrac><mrow><mn>3</mn></mrow><mrow><mn>2</mn><msup><mi>β</mi><mn>2</mn></msup></mrow></mfrac><mo>−</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn><msup><mi>α</mi><mn>2</mn></msup></mrow></mfrac><mo>)</mo></mrow><mo stretchy="false">(</mo><mi class="v" mathvariant="normal">γ</mi><mo>·</mo><mi class="v" mathvariant="normal">m</mi><mi class="v" mathvariant="normal">γ</mi><mo stretchy="false">)</mo><mi class="v" mathvariant="normal">γ</mi><mo>+</mo><mfrac><mrow><mn>1</mn></mrow><mrow><msup><mi>α</mi><mn>2</mn></msup></mrow></mfrac><msub><mrow><mo stretchy="false">(</mo><mi class="v" mathvariant="normal">m</mi><mi class="v" mathvariant="normal">γ</mi><mo stretchy="false">)</mo></mrow><mi mathvariant="normal">⊥</mi></msub><mo>]</mo></mrow></math></div>
+</details></section>
+<section><h2>Limits</h2>
+<ul><li>The source is a point. The region where the near-field and intermediate terms are large, about β×T, is comparable to the size of the fault. Real records very close to a fault depend strongly on its extent and on how the rupture propagates.</li>
+<li>There is no ground surface, layering, or attenuation, so surface reflections and surface waves do not appear.</li>
+<li>The typical duration comes from an empirical relation proportional to the cube root of the moment (Duputel et al., 2013). Individual earthquakes vary widely.</li></ul></section>
+<section><h2>References</h2><ul class="ref"><li>Aki, K., Richards, P. G. (2002) Quantitative Seismology, 2nd ed. University Science Books.</li>
+<li>Madariaga, R. (2015) Seismic Source Theory. Treatise on Geophysics, 2nd ed., vol. 4, 51–71. <a href="https://doi.org/10.1016/B978-0-444-53802-4.00070-1">doi:10.1016/B978-0-444-53802-4.00070-1</a></li>
+<li>Kawakatsu, H. (1989) Centroid single force inversion of seismic waves generated by landslides. Journal of Geophysical Research, 94, 12363–12374. <a href="https://doi.org/10.1029/JB094iB09p12363">doi:10.1029/JB094iB09p12363</a></li>
+<li>Duputel, Z., Tsai, V. C., Rivera, L., Kanamori, H. (2013) Using centroid time-delays to characterize source durations and identify earthquakes with unique characteristics. Earth and Planetary Science Letters, 374, 92–100. <a href="https://doi.org/10.1016/j.epsl.2013.05.024">doi:10.1016/j.epsl.2013.05.024</a></li></ul></section>'''
+"合計" = "Total"
+"近地項" = "Near-field"
+"中間項" = "Intermediate"
+"遠地項" = "Far-field"
+"横ずれ" = "Strike-slip"
+"逆断層" = "Reverse"
+"正断層" = "Normal"
+"爆発" = "Explosion"
+"シングルフォース" = "Single force"
+"この震源では0" = "Zero for this source"
+"東" = "E"
+"北" = "N"
+"上" = "Up"
+"動径方向(震源から外向き)" = "Radial (positive away from the source)"
+"接線方向(面内)" = "Transverse (in plane)"
+"面外方向(図の面に垂直)" = "Out of plane"
+"動径方向" = "Radial"
+"接線方向" = "Transverse"
+"面外方向" = "Out of plane"
+" 秒" = " s"
+"いまの値" = "Value now"
+"大きさ" = "Magnitude"
+"西" = "W"
+"南" = "S"
+"下" = "Down"
+"震源から{0} km({1} {2}、{3} {4} km)" = "{0} km from the source ({1} {2}, {3} {4} km)"
+"力が働かなくなるので、揺れが終わると変位は0に戻ります。" = "The force has ended, so the displacement returns to zero."
+"揺れが終わったあとも、{0}の変位が残ります。近地項と中間項の和です。" = "A displacement of {0} remains after the shaking ends. It is the sum of the near-field and intermediate terms."
+"灰色の帯は、P波とS波の到着のあいだです。" = "The gray band is the time between the P and S arrivals."
+"観測点の距離は、P波の波長(α×T = {0} km)の{1}倍です。" = "The station is {1} P wavelengths away (α×T = {0} km). "
+"この方向では、{0} kmより近いと、近地項と中間項の和が遠地項より大きくなります。" = "In this direction, the near-field and intermediate terms together exceed the far-field term within {0} km."
+"この方向では、図の範囲のどこでも、近地項と中間項の和が遠地項より大きくなります。" = "In this direction, the near-field and intermediate terms together exceed the far-field term over the whole range plotted."
+"この方向では、図の範囲のどこでも、遠地項のほうが大きくなります。" = "In this direction, the far-field term is the larger one over the whole range plotted."
+"{0} 秒" = "{0} s"
+"力の最大値" = "Peak force"
+"地すべりでは、加速から減速に移るときに力の向きが逆になり、力積の合計は0になります。向きの設定は前半のもので、すべる向きの反対です。" = "In a landslide, the force reverses as acceleration turns to deceleration, and its total impulse is zero. The direction set below is that of the first half, opposite to the sliding."
+"Mw{0}の地震の平均的な長さは{1}秒程度です。" = "An Mw {0} earthquake lasts about {1} s on average."
+"方位" = "Azimuth"
+"上向きの傾き" = "Upward tilt"
+"走向" = "Strike"
+"傾斜" = "Dip"
+"すべり角" = "Rake"
+"{0}の分布。押した場所に観測点が動く" = "{0} map. Press to move the station there"
+"矢印キーで観測点を動かせます" = "Use the arrow keys to move the station"
+"一時停止" = "Pause"
+"再生" = "Play"
+"水平面" = "Horizontal"
+"東西の断面" = "E–W section"
+"南北の断面" = "N–S section"
+"片側パルス" = "One-sided pulse"
+"往復(地すべり)" = "Two-sided (landslide)"
+"変位" = "Displacement"
+"速度" = "Velocity"
+"加速度" = "Acceleration"
+"#tag1" = "Near-field"
+"#tag2" = "Intermediate"
+"#tag3" = "Far-field"
+"観測点の距離は、S波の波長(β×T = {0} km)の{1}倍です。" = "The station is {1} S wavelengths away (β×T = {0} km). "
+"衝突や重りの落下のように、外から一方向に加わる力です。" = "An external force in one direction, as in an impact or a weight drop."

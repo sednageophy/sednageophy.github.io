@@ -6,6 +6,6 @@ kind    = "シミュレーション"
 langs = [ "plain", "en" ]
 title_plain = "地震の揺れは、震源の近くと遠くでどう違うか"
 summary_plain = "地震の波を、震源の近くで大きい部分と、遠くまで届く部分に分けて動かします。場所を変えると、揺れ方や、揺れのあとに残るずれがどう変わるかを見られます。"
-title_en = "Near-, Intermediate-, and Far-Field Terms of a Seismic Source"
+title_en = "Wavefield from a Point Source: Near-, Intermediate-, and Far-Field Terms"
 summary_en = "Computes the waves from a point source live, split into near-, intermediate-, and far-field terms. Compare the wavefields, the waveforms at a station you can move, and the decay with distance, for different sources and durations."
 kind_en = "Simulation"

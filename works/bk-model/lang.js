@@ -48,17 +48,15 @@ plain: {
 <p>断層の面を、1辺500 mのブロックに分けています。ブロックは上下左右の4個とばねでつながり、別のばねで、動き続けるプレートに引っぱられています。1967年に、BurridgeとKnopoffという研究者が考えたモデルです。</p>
 <p>ブロックと断層のあいだには摩擦があります。岩の実験でわかった決まりを使っていて、止まっている時間が長いほど強くくっつき、すべり始めると弱くなります。</p>
 <p>ブロックを細かくしてあるので、すべりは1個ずつではなく、波のように滑らかに広がります。</p></section>
-<section><h2>計算はどれくらい確かか</h2>
-<p>断層の全体が同じ性質の場合、地震がくり返す間隔は118.1年になりました。別の方法でくわしく解いた答えは118.5年で、ほぼ同じです。</p>
-<p>画面に出る「地震になる目安」は、大きさを変えて何度も計算し、地震が起きるかどうかの境目に合わせたものです。「くっつきやすさ」が−0.010から−0.004のときは、境目と2割以内で合います。0に近いときは、本当の境目より大きめに出ます。</p>
-<p>性質にむらがある場合、最初の地震は、計算を細かくしても同じでした。ただし2回目からは、小さな違いが大きくなります。ある例では、2回目の時刻が、計算の細かさによって23年から29年のあいだで変わりました。1つ1つの地震の時刻ではなく、大きさやくり返し方の傾向を見てください。</p></section>
 <section><h2>気をつけること</h2>
-<ul><li>力は、となりのブロックにだけ直接伝わります。本当の断層では、まわりの岩を通して遠くまで伝わります。</li>
+<ul><li>1つ1つの地震の時刻ではなく、大きさやくり返し方の傾向を見てください。性質にむらがある断層では、小さな違いが地震のたびに大きくなります。2回目からの時刻は、計算の細かさだけでも数年変わります。</li>
+<li>画面に出る「地震になる目安」は、おおよその値です。「くっつきやすさ」が0に近いときは、本当の境目より大きめに出ます。</li>
+<li>力は、となりのブロックにだけ直接伝わります。本当の断層では、まわりの岩を通して遠くまで伝わります。</li>
 <li>すべる向きは1つだけです。</li>
 <li>最初の地震は、計算の始め方の影響を受けています。</li>
 <li>値は説明のために選んだもので、特定の地域を再現したものではありません。「日本海溝に似せた形」と「南海トラフに似せた形」も、場所の並び方をまねただけです。</li>
 <li>ゆっくりすべる場所の「くっつきやすさ」は、本物で考えられているより強くしてあります。本物に近づけると、ゆっくりすべるために必要な広さが大きくなり、この図に入らないためです。</li></ul>
-<p>式とくわしい確認は、<a href="./">ふつうの日本語のページ</a>にあります。</p></section>
+<p>式は、<a href="./">ふつうの日本語のページ</a>にあります。</p></section>
 <section><h2>文献</h2>${REFS}</section>`,
 },
 en: {
@@ -103,21 +101,15 @@ en: {
 <div class="eq">m ∂V/∂t = k<sub>c</sub> Σ(u<sub>nb</sub> − u) + k<sub>p</sub>(V<sub>pl</sub>t − u) − τ<sub>f</sub> − ηV<br>τ<sub>f</sub> = σ [ f<sub>0</sub> + a <i>ln</i>(V/V<sub>0</sub>) + b <i>ln</i>(V<sub>0</sub>θ/D<sub>c</sub>) ]<br>∂θ/∂t = 1 − Vθ/D<sub>c</sub></div>
 <p>This is the spring-block model of Burridge and Knopoff (1967), extended in both directions of the fault plane and combined with rate-and-state friction (aging law). Each block is connected to its four neighbors by springs k<sub>c</sub> and pulled by plate motion through another spring k<sub>p</sub>. Inertia is included, so rupture propagates as a wave.</p>
 <p>Blocks are 500 m on a side. Treating the medium as an elastic layer of thickness H resting on the fault gives, per unit area, m = ρH, k<sub>c</sub> = μH/Δx², and k<sub>p</sub> = μ/H (μ = 30 GPa, ρ = 2700 kg/m³, b = 0.016).</p>
-<p>Coarse blocks can slip one at a time. Here at least three blocks span the zone at the rupture front where friction weakens, so rupture spreads smoothly. A very weak damping on the velocity difference between neighbors removes oscillations one or two blocks wide.</p></section>
+<p>Coarse blocks can slip one at a time. Here at least three blocks span the zone at the rupture front where friction weakens, so rupture spreads smoothly. A very weak damping on the velocity difference between neighbors removes oscillations one or two blocks wide.</p>
+<p>The minimum size shown for earthquakes is the critical wavelength from linear stability, λ = 2π/√{[σ(b−a)/D<sub>c</sub> − k<sub>p</sub>]/μH}, multiplied by 0.65 + 0.335 b/(b−a). The factor is set to match this model, taking a peak slip rate of 1 cm/s as the threshold for an earthquake. It is too large for a−b close to 0, and does not account for merged asperities or random variation.</p></section>
 <section><h2>Keeping it light</h2>
 <ul><li>Friction and inertia are solved implicitly, and the springs between neighbors explicitly. The equation for one block has a closed-form solution in terms of the Wright omega function, so each step needs only one pass over the blocks.</li>
 <li>The time step adapts from about 0.06 seconds during earthquakes to between hours and days in quiet periods. In quiet periods, apparent mass is added, by an amount that does not affect the motion, to allow longer steps. The Japan Trench and Nankai Trough presets add more, which makes them about 1.5 times faster.</li>
 <li>The solver is a 5 KB WebAssembly module, with no external libraries. It stops when it is off screen. In “Constant” mode, frames are computed ahead in a separate thread and shown at the right time. (<a href="bk.c">Solver source</a>)</li></ul></section>
-<section><h2>Verification</h2>
-<div class="scroll"><table><thead><tr><th>Quantity</th><th>This solver</th><th>Compared with</th></tr></thead><tbody>
-<tr><td>Recurrence interval, uniform fault</td><td>118.1 yr</td><td>118.5 yr (single-block equation solved to high accuracy with a different method)</td></tr>
-<tr><td>Slip per event and peak slip rate, same case</td><td>9.38 m, 1.55 m/s</td><td>9.40 m, 1.55 m/s (as above)</td></tr>
-<tr><td>First earthquake with one locked patch</td><td>2.64 yr, Mw 7.47</td><td>2.64 yr, Mw 7.48 (250 m blocks)<br>2.64 yr, Mw 7.46 (time step roughly halved)</td></tr>
-</tbody></table></div>
-<p>The minimum size shown for earthquakes is the critical wavelength from linear stability, λ = 2π/√{[σ(b−a)/D<sub>c</sub> − k<sub>p</sub>]/μH}, multiplied by 0.65 + 0.335 b/(b−a). The factor was chosen to match runs with different asperity sizes, taking a peak slip rate of 1 cm/s as the threshold for an earthquake. It agrees with the runs to within 20% for a−b between −0.010 and −0.004, and is too large closer to 0. It does not account for merged asperities or random variation.</p>
-<p>On a heterogeneous fault, small differences grow with every earthquake. Even with one locked patch, the time of the second earthquake ranged from 23 to 29 years depending on block size and time step. Look at the tendencies in magnitude and recurrence, not at the timing or order of individual events.</p></section>
 <section><h2>Limits</h2>
-<ul><li>Force is passed directly only to neighboring blocks. Stress changes carried over long distances through the surrounding elastic medium are not included.</li>
+<ul><li>Look at the tendencies in magnitude and recurrence, not at the timing or order of individual events. On a heterogeneous fault, small differences grow with every earthquake. From the second earthquake on, block size and time step alone shift the timing by several years.</li>
+<li>Force is passed directly only to neighboring blocks. Stress changes carried over long distances through the surrounding elastic medium are not included.</li>
 <li>Slip has a single direction, and the edges of the fault are free.</li>
 <li>The first earthquake is affected by the uniform initial conditions.</li>
 <li>The values were chosen for illustration and do not represent a particular region. The Japan Trench and Nankai Trough presets only imitate the arrangement of zones.</li>

@@ -38,7 +38,7 @@ The area of the 2021 swarm does not overlap with the present activity.
 ## Data and caveats
 
 - Hypocenters are from the unified catalog of the Japan Meteorological Agency (JMA), preliminary values.
-- Focal mechanisms are from NIED (F-net and AQUA-CMT) and the JMA CMT solutions.
+- Focal mechanisms are from NIED (the F-net project and the AQUA system) and the JMA CMT solutions.
 - Asperities (except for the 2008 activity) were digitized from Fig. 9 of Nishikawa et al. (2023), and that of the 2008 earthquake from [Yamanaka (2008), "NGY Seismology Note No. 7" (in Japanese)](https://www.seis.nagoya-u.ac.jp/sanchu/Seismo_Note/2008/NGY7.html).
 - The plate interface is the model of Iwasaki et al. (2015).
 - In the cross-sections the hypocenters spread to depths shallower than the plate interface, which may reflect poor depth resolution.

@@ -1,6 +1,6 @@
 /* 言葉の切り替え。サイトのビルドが <html data-lang="en"> か data-lang="plain" をつけたときだけ、日本語を置きかえる。
    # で始まるものは、index.html で data-t(中身)か data-ta(aria-label)に書いた名前。ほかは、app.js の中の日本語そのもの */
-const part = q => document.querySelector(q)?.outerHTML ?? '', EQS = part('.eq'), RAD = part('#rad'), REFS = part('.ref');      // 式、表、文献は、日本語のページのものを使う
+const part = q => document.querySelector(q)?.outerHTML ?? '', EQS = part('.eq'), RAD = part('#rad'), REFS = part('.ref'), F = k => part(`[data-f=${k}]`);      // 式、表、文献は、日本語のページのものを使う
 const swap = (s, m) => Object.entries(m).reduce((a, [k, v]) => a.replaceAll(k, v), s);
 const WORDS = {
 plain: {
@@ -25,7 +25,7 @@ plain: {
 <li><b>ゆっくりした地震ほど、近くの部分が目立つ</b>: 地震の大きさを変えずに続く時間を2倍にすると、遠くまで届く部分は半分に弱まります。残るずれの大きさは変わりません。</li>
 <li><b>爆発と地すべり</b>: 爆発では「近くで大きい部分」が0になり、S波も出ません。地すべりには「中間の部分」がありません。</li></ul></section>
 <section><h2>計算のしかた</h2>
-<p>どこまでも同じ岩盤が続いているとして、その中の1点で地震が起きたときの揺れを計算しています。この場合の答えは、数式で正確にわかっています(Aki and Richards, 2002)。その式を、離れたときの弱まり方で3つに分けました。</p>
+<p>どこまでも同じ岩盤が続いているとして、その中の1点で地震が起きたときの揺れを計算しています。この場合の答えは、数式で正確にわかっています(Aki and Richards, 2002)。その式を、離れたときの弱まり方で3つに分けました。式の導き方は、日本語版と英語版に載せています。</p>
 <p>別の方法で計算した答えと比べて、一致することを確かめました。</p></section>
 <section><h2>結果を見るときの注意</h2>
 <ul><li>本物の断層には広がりがありますが、ここでは1つの点とみなしています。そのため、断層のすぐ近くの本物の揺れとは違います。</li>
@@ -61,11 +61,40 @@ ${swap(EQS, { 近地項: 'Near-field', 中間項: 'Intermediate', 遠地項: 'Fa
 ${swap(RAD, { 近地項: 'Near-field', 中間項: 'Intermediate', 遠地項: 'Far-field', '(P波)': ' (P)', '(S波)': ' (S)', 動径方向: 'Radial', 接線方向: 'Transverse' })}
 <p>The near-field term contains r<sup>−4</sup>, but the integral runs from the P time to the S time and widens with distance. Its peak displacement therefore decays as r<sup>−2</sup>.</p>
 <p>The moment rate has the form sin⁴(πt/T), and its integrals and derivatives are evaluated in closed form. The single force has two lobes of opposite sign, for the acceleration and deceleration of a landslide (Eq. 4.23).</p></section>
+<section><h2>Derivation</h2>
+<p>The near-field term already appears in the single-force solution. The intermediate term arises from the differentiation that turns single forces into couples. The steps below start from the equation of motion and follow Chapter 4 of Aki and Richards (2002).</p>
+<details id="how"><summary>Steps</summary>
+<h3>1. Split the force into P and S parts</h3>
+<p>Let a force F(t) act at the origin in the direction of the unit vector <b>e</b>. Bold symbols are vectors. The equation of motion is</p>
+${F('eom')}
+<p>With ∇²(1/r) = −4πδ(<b>x</b>), the force separates into a gradient and a curl.</p>
+${F('split')}
+<p>Writing the displacement as <b>u</b> = ∇φ + ∇×<b>ψ</b> gives one wave equation for P and one for S, with α² = (λ+2μ)/ρ and β² = μ/ρ.</p>
+${F('wave')}${F('wave2')}
+<h3>2. Solve the wave equations</h3>
+<p>The right-hand sides fill all of space, not just the origin. Waves from a sphere of radius ατ around the station arrive with a delay τ, so the solution is a sum over all τ.</p>
+<p>The average of 1/r over such a sphere equals its value at the center when the origin lies outside (ατ &lt; r). When the origin lies inside, the average does not depend on the station position. The right-hand sides contain the gradient of 1/r, so the part with ατ &gt; r vanishes and the integral stops at r/α. The same holds for S.</p>
+${F('pot')}${F('pot2')}
+<h3>3. Single-force solution</h3>
+<p>Now evaluate ∇φ + ∇×<b>ψ</b>. The parts with two derivatives of 1/r have the same form for φ and <b>ψ</b> but opposite signs. Only the difference of the two integrals remains, from r/α to r/β, and this is the near-field term. Differentiating the upper limits gives the far-field term (Eq. 4.23). <b>γ</b> is the unit vector from the source to the station.</p>
+${F('force')}
+<h3>4. From forces to couples</h3>
+<p>Faults and explosions are represented by pairs of opposite forces a small distance apart. Their displacement is the derivative of the solution in step 3 with respect to the position of the force, which is minus the derivative with respect to the position of the station. G<sub>np</sub>∗M<sub>pq</sub> is the n component of the step 3 solution, with the force replaced by M<sub>pq</sub>(t) in the p direction.</p>
+${F('mt')}
+<h3>5. Sort by where the derivative acts</h3>
+<p>The derivative acts on every factor of each product, which gives parts with different dependence on distance. The numbers are the radial and transverse coefficients, for a source with no volume change.</p>
+<div class="scroll" id="der"><table><thead><tr><th>Derivative acts on</th><th>Distance</th><th>Goes into</th><th>Coefficients</th></tr></thead><tbody><tr><th>r<sup>−3</sup> and direction in the near-field term</th><td>r<sup>−4</sup></td><td>Near-field</td><td>9, −6</td></tr><tr><th>Integral limits in the near-field term</th><td>r<sup>−2</sup></td><td>Intermediate</td><td>P 2, −1<br>S −2, 1</td></tr><tr><th>r<sup>−1</sup> and direction in the far-field term</th><td>r<sup>−2</sup></td><td>Intermediate</td><td>P 2, −1<br>S −1, 2</td></tr><tr><th>Arrival time in the far-field term</th><td>r<sup>−1</sup></td><td>Far-field</td><td>P 1, 0<br>S 0, 1</td></tr></tbody></table></div>
+<p>Rows 2 and 3 add up to (4, −2) for P and (−3, 3) for S, as in the table under Equations. The intermediate term comes from both the near-field and the far-field terms of the single force. In the far-field term the derivative acts on time, which brings in the moment rate and the cube of the velocity.</p>
+<h3>6. Permanent displacement</h3>
+<p>After the shaking, M<sub>0</sub>(t) is constant and the near-field integral becomes M<sub>0</sub>r²(1/β² − 1/α²)/2. Multiplied by r<sup>−4</sup>, it decays as r<sup>−2</sup>, like the intermediate term. The far-field term is zero, so the remaining displacement is as follows, where ⊥ marks the part perpendicular to <b>γ</b>.</p>
+${F('last')}
+</details></section>
 <section><h2>Checks</h2>
 <ul><li>The single-force solution agrees with numerical integration of the convolution, to about 10<sup>−15</sup> of the peak.</li>
 <li>The moment-tensor solution agrees with force couples built by differencing the single-force solution, to within 2×10<sup>−8</sup> of the peak.</li>
 <li>The total displacement satisfies the elastic wave equation (checked by finite differences, residual 3.5×10<sup>−4</sup> or less).</li>
-<li>The permanent displacement agrees with the static elastic solution (derivative of the Kelvin solution).</li></ul></section>
+<li>The permanent displacement agrees with the static elastic solution (derivative of the Kelvin solution).</li>
+<li>Steps 1 to 6 of the derivation were checked with a computer algebra system. The two sides agree in every step.</li></ul></section>
 <section><h2>Limits</h2>
 <ul><li>The source is a point. The region where the near-field and intermediate terms are large, about β×T, is comparable to the size of the fault. Real records very close to a fault depend strongly on its extent and on how the rupture propagates.</li>
 <li>There is no ground surface, layering, or attenuation, so surface reflections and surface waves do not appear.</li>

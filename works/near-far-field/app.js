@@ -93,7 +93,7 @@ function halo(x, t, a, b, c = INK()) { x.lineJoin = 'round'; x.lineWidth = 4; x.
 const core = Object.assign(document.createElement('canvas'), { width: 120, height: 120 });
 function mechanism(x, m, R) {
   x.fillStyle = BG(); x.beginPath(); x.arc(m, m, R + 2, 0, 7); x.fill();
-  if (!src.force) return x.drawImage(core, m - R, m - R, 2 * R, 2 * R);
+  x.imageSmoothingQuality = 'high'; if (!src.force) return x.drawImage(core, m - R, m - R, 2 * R, 2 * R);
   const f = src.v(), P = PLANE[st.cut], a = dot(f, P.e), b = -dot(f, P.u), h = Math.hypot(a, b); x.strokeStyle = x.fillStyle = INK(); x.lineWidth = Math.max(1, R * .06); x.stroke(); x.lineWidth = Math.max(1.5, R * .16);
   if (h > .2) { const L = R * .78 * h, e = R * .55 * Math.max(h, .6), c = a / h, s = b / h, U = m + c * L, V = m + s * L; x.beginPath(); x.moveTo(m - c * L, m - s * L); x.lineTo(U - c * e * .8, V - s * e * .8); x.stroke(); x.beginPath(); x.moveTo(U, V); x.lineTo(U - c * e - s * e * .5, V - s * e + c * e * .5); x.lineTo(U - c * e + s * e * .5, V - s * e - c * e * .5); x.fill(); }
   else if (dot(f, P.n) > 0) { x.beginPath(); x.arc(m, m, R * .3, 0, 7); x.fill(); }

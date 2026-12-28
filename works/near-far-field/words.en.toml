@@ -1,6 +1,7 @@
 # ページの中の言葉(英語)。編集ページ(/edit/)から直せる。#で始まるのは index.html の data-t、@で始まるのは data-ta(読み上げ用)、ほかはプログラムの中の言葉
-"#lead" = "The waves from a point source, split into near-, intermediate-, and far-field terms. The four maps share one moment in time and one color scale. The solid circle is the P front and the dashed circle is the S front. Move the station (▼) to see the waveforms there."
+"#lead" = "The waves from a point source, split into near-, intermediate-, and far-field terms. The four maps share one moment in time and one scale. The solid circle is the P front and the dashed circle is the S front. The maps can be drawn in color or as vectors. Move the station (▼) to see the waveforms there."
 "@tA" = "Time"
+"@show" = "How the maps are drawn"
 "#s1" = "Quantity shown"
 "#s2" = "Plane shown"
 "@gA" = "Waveforms at the station, split into near-field, intermediate, and far-field terms and their total"
@@ -129,3 +130,7 @@
 "#tag3" = "Far-field"
 "観測点の距離は、S波の波長(β×T = {0} km)の{1}倍です。" = "The station is {1} S wavelengths away (β×T = {0} km). "
 "衝突や重りの落下のように、外から一方向に加わる力です。" = "An external force in one direction, as in an impact or a weight drop."
+"色" = "Color"
+"ベクトル" = "Vectors"
+"矢印の向きがベクトルの向き、長さが大きさ(対数)です。" = "Arrows show direction, and their length shows size on a log scale. "
+"面に垂直な成分は、手前向きを●、奥向きを○で表します。" = "Components normal to the plane are ● toward you and ○ away from you."

@@ -19,7 +19,7 @@ const KIND = [
   { name: tx('横ずれ'), ang: [0, 90, 0], cut: 0 }, { name: tx('逆断層'), ang: [0, 45, 90], cut: 1 }, { name: tx('正断層'), ang: [0, 60, -90], cut: 1 },
   { name: tx('爆発'), cut: 0 }, { name: tx('シングルフォース').replace('ルフ', 'ル<wbr>フ'), force: true, ang: [90, 0], cut: 0 },
 ];
-const st = { kind: 0, both: false, ang: [0, 90, 0], mw: 5.5, lf: 11, T: 10 ** .5, half: 30, a: 6, k: 1.73, rho: 2700, cut: 0, mot: 0, qty: 0, at: [.19, .46] };      // at: 観測点の位置(図の半幅を1とする)
+const st = { kind: 0, both: false, ang: [0, 90, 0], mw: 5.5, lf: 11, T: 10 ** .5, half: 30, a: 6, k: 1.73, rho: 2700, cut: 0, mot: 0, qty: 0, vec: false, at: [.19, .46] };      // at: 観測点の位置(図の半幅を1とする)
 let src, rad, tEnd = 1, now = 0, playing = !still, seen = true, top10 = 0, dirty = true, chart = true;
 const K = () => KIND[st.kind], half = () => st.half * 1000;
 function source() {                        // 震源を、向き g に対する s・m・tr に直す関数
@@ -46,16 +46,19 @@ const N = 200, img = [0, 1, 2, 3].map(() => new ImageData(N, N)), pix = img.map(
 const geo = { r: new Float32Array(N * N), s: new Float32Array(N * N), t: new Float32Array(N * N), n: new Float32Array(N * N), p: new Float32Array(N * N) }, NR = 420;
 let luts = [], cols = [];
 function setGeo() {
+  spots = null;
   for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = (i + .5) / N * 2 - 1, y = 1 - (j + .5) / N * 2, q = toward(x, y); geo.r[o] = Math.hypot(x, y) / Math.SQRT2 * (NR - 2); geo.s[o] = q.s; geo.t[o] = q.mt; geo.n[o] = q.mn; geo.p[o] = Math.hypot(q.mt, q.mn); }
 }
 const Rr = [0, 1, 2, 3].map(() => new Float64Array(NR)), Rt = [0, 1, 2, 3].map(() => new Float64Array(NR)), Rp = [0, 1, 2, 3].map(() => new Float64Array(NR));
-function field() {
+function terms() {                         // いまの時刻の、半径ごとの大きさ
   const A1 = along(src.force, 1, 0), A0 = along(src.force, 0, src.tr), C = across(src.force), L = half() * Math.SQRT2 / (NR - 2);
   for (let i = 0; i < NR; i++) {           // 半径ごとに、s・tr・m にかかる量をまとめておく
     const k = rad(Math.max(i, .7) * L, now), f = (a, b, w) => k[a] * w[a] + (b ? k[b] * w[b] : 0);
     [[0, 0], [1, 2], [3, 4]].forEach(([a, b], j) => { Rr[j + 1][i] = f(a, b, A1); Rt[j + 1][i] = f(a, b, A0); Rp[j + 1][i] = f(a, b, C); });
     for (const R of [Rr, Rt, Rp]) R[0][i] = R[1][i] + R[2][i] + R[3][i];
   }
+}
+function field() {                         // 色で塗る
   const lo = top10 - 3, qty = st.qty, side = qty === 2 ? geo.t : qty === 3 ? geo.n : geo.p;
   for (let p = 0; p < 4; p++) {
     const a = Rr[p], b = Rt[p], c = Rp[p], out = pix[p], L = qty ? luts[4] : luts[p];
@@ -67,13 +70,31 @@ function field() {
     sheet[p].getContext('2d').putImageData(img[p], 0, 0);
   }
 }
+/* 矢印で描く。根元が静止した位置、向きが動く向き、長さが色と同じ対数目盛り。面に垂直な動きは、手前向きを●、奥向きを○にする */
+let spots = null;
+function arrows(x, p, w) {
+  const n = 2 * clamp(Math.round(w / 28), 6, 12), gap = w / n, lo = top10 - 3, size = v => clamp((Math.log10(Math.abs(v) + 1e-99) - lo) / 3, 0, 1);
+  if (spots?.n !== n) { spots = { n, list: [] }; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = (i + .5) / n * 2 - 1, Y = 1 - (j + .5) / n * 2, r = Math.hypot(X, Y); spots.list.push({ X: (i + .5) * gap / w, Y: (j + .5) * gap / w, c: X / r, q: Y / r, r: r / Math.SQRT2 * (NR - 2), ...toward(X, Y) }); } }
+  const line = new Path2D(), full = new Path2D(), ring = new Path2D(), a = Rr[p], b = Rt[p], d = Rp[p];
+  for (const g of spots.list) {
+    const i = g.r | 0, k = g.r - i, at = t => t[i] + (t[i + 1] - t[i]) * k, side = at(d), al = st.qty === 0 || st.qty === 1 ? at(a) * g.s + at(b) : 0, of = st.qty === 0 || st.qty === 2 ? side * g.mt : 0, out = st.qty === 0 || st.qty === 3 ? side * g.mn : 0;
+    const X = g.X * w, Y = g.Y * w, v = Math.hypot(al, of), h = size(v), z = size(out);
+    if (h > .04) {
+      const L = h * gap * 1.2, dx = (al * g.c - of * g.q) / v, dy = -(al * g.q + of * g.c) / v, e = Math.min(L * .45, 5), U = X + dx * L, V = Y + dy * L;
+      line.moveTo(X, Y); line.lineTo(U, V); line.moveTo(U - e * (dx - dy * .6), V - e * (dy + dx * .6)); line.lineTo(U, V); line.lineTo(U - e * (dx + dy * .6), V - e * (dy - dx * .6));
+    }
+    if (z > .04) { const R = z * gap * .34, to = out > 0 ? full : ring; to.moveTo(X + R, Y); to.arc(X, Y, R, 0, 7); }
+  }
+  x.fillStyle = BG(); x.fillRect(0, 0, w, w); x.strokeStyle = x.fillStyle = ARROW()[p]; x.lineWidth = 1.4; x.lineCap = x.lineJoin = 'round'; x.stroke(line); x.fill(full); x.stroke(ring); x.lineCap = 'butt';
+}
+const ARROW = () => dark.matches ? ['#c3cad1', '#ff8a4c', '#1fcdb0', '#64adff'] : ['#3b424a', '#d9500f', '#00836b', '#1b64be'];
 function fit(c) { const d = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight, W = Math.round(w * d), H = Math.round(h * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return [x, w, h]; }
 const INK = () => dark.matches ? '#e3e7eb' : '#1a1f26', SUB = () => dark.matches ? '#9aa5b0' : '#59626c', BG = () => dark.matches ? '#12151a' : '#ffffff', GRID = () => dark.matches ? '#303740' : '#d6dbe0';
 function halo(x, t, a, b, c = INK()) { x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = BG(); x.globalAlpha = .85; x.strokeText(t, a, b); x.globalAlpha = 1; x.fillStyle = c; x.fillText(t, a, b); }
 function panels() {
-  field(); const o = option();
+  terms(); if (!st.vec) field(); const o = option();
   panel.forEach((c, p) => {
-    const [x, w] = fit(c), m = w / 2, u = m / half(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(sheet[p], 0, 0, w, w);
+    const [x, w] = fit(c), m = w / 2, u = m / half(); if (st.vec) arrows(x, p, w); else { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(sheet[p], 0, 0, w, w); }
     x.lineWidth = 1; x.strokeStyle = INK(); x.globalAlpha = .55;
     for (const [v, dash] of src.iso ? [[o.a, []]] : [[o.a, []], [o.b, [4, 3]]]) { x.setLineDash(dash); x.beginPath(); x.arc(m, m, v * now * u, 0, 7); x.stroke(); }
     x.setLineDash([]); x.globalAlpha = 1; x.font = `600 12px ${FONT}`; x.textAlign = 'center';
@@ -83,7 +104,7 @@ function panels() {
     if (p === (src.force ? 2 : src.iso ? 1 : -1)) { x.textAlign = 'center'; x.font = `500 13px ${FONT}`; halo(x, tx('この震源では0'), m, w * .8, SUB()); }
     if (p) return;
     const step = nice(st.half * .6), len = step * 1000 * u; x.fillStyle = INK(); x.fillRect(10, w - 12, len, 2); x.textAlign = 'left'; x.font = `500 11px ${FONT}`; halo(x, step + ' km', 10, w - 17);      // 縮尺
-    const [r, up] = [[tx('東'), tx('北')], [tx('東'), tx('上')], [tx('北'), tx('上')]][st.cut]; x.textAlign = 'right'; halo(x, r, w - 6, m + 4, SUB()); x.textAlign = 'center'; halo(x, up, m, 14, SUB());
+    const [r, up] = [[tx('東'), tx('北')], [tx('東'), tx('上')], [tx('北'), tx('上')]][st.cut]; x.textAlign = 'right'; const tone = st.vec ? INK() : SUB(); halo(x, r, w - 6, m + 4, tone); x.textAlign = 'center'; halo(x, up, m, 14, tone);
   });
 }
 const nice = v => { const e = 10 ** Math.floor(Math.log10(v)), f = v / e; return +((f >= 5 ? 5 : f >= 2 ? 2 : 1) * e).toPrecision(1); };
@@ -176,10 +197,16 @@ function rebuild(all) {                    // 設定が変わったとき。all 
   }
   station(); peaks(); chart = dirty = true; texts();
 }
+function longs() {                         // 矢印のときの凡例: 長さの目盛り
+  const p = 10 ** top10, n = 13; $('kn').textContent = [tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')][st.qty];
+  $('ramps').innerHTML = `<svg viewBox="0 0 260 24" preserveAspectRatio="none" height="24" aria-hidden="true">${[...Array(n).keys()].slice(1).map(i => { const X = Math.min(i / (n - 1) * 260, 256), L = i / (n - 1) * 21, e = Math.min(L * .45, 5); return `<path d="M${X} 23V${23 - L}m${-e * .6} ${e}L${X} ${23 - L}l${e * .6} ${e}" vector-effect="non-scaling-stroke"/>`; }).join('')}</svg>`;
+  ticks([[0, p / 1000], [1 / 3, p / 100], [2 / 3, p / 10], [1, p]]);
+  $('vn').hidden = false; $('vn').textContent = tx('矢印の向きがベクトルの向き、長さが大きさ(対数)です。') + (geo.n.some(v => Math.abs(v) > 1e-6) ? tx('面に垂直な成分は、手前向きを●、奥向きを○で表します。') : '');
+}
+const ticks = list => $('kt').innerHTML = list.map(([x, y]) => { const v = +y.toPrecision(1), u = unit(Math.abs(v) || 1); return `<span style="left:${x * 100}%">${v ? (v < 0 ? '−' : '') + +(Math.abs(v) / u[0]).toPrecision(1) + ' ' + u[1] + PER[st.mot] : '0'}</span>`; }).join('');
 function legend() {
-  const R = RAMP(); luts = [...R.map(lut), lut(SIGN())]; $('ramps').innerHTML = (st.qty ? [SIGN()] : R).map(s => `<span style="background:linear-gradient(90deg,${s.join()})"></span>`).join('');
-  $('kn').textContent = [tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')][st.qty]; const p = 10 ** top10, ticks = st.qty ? [[0, -p], [1 / 6, -p / 10], [.5, 0], [5 / 6, p / 10], [1, p]] : [[0, p / 1000], [1 / 3, p / 100], [2 / 3, p / 10], [1, p]];
-  $('kt').innerHTML = ticks.map(([x, v]) => { const u = unit(Math.abs(v) || 1); return `<span style="left:${x * 100}%">${v ? (v < 0 ? '−' : '') + +(Math.abs(v) / u[0]).toPrecision(1) + ' ' + u[1] + PER[st.mot] : '0'}</span>`; }).join('');
+  const R = RAMP(); luts = [...R.map(lut), lut(SIGN())]; if (st.vec) return longs(); $('vn').hidden = true; $('ramps').innerHTML = (st.qty ? [SIGN()] : R).map(s => `<span style="background:linear-gradient(90deg,${s.join()})"></span>`).join('');
+  $('kn').textContent = [tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')][st.qty]; const p = 10 ** top10; ticks(st.qty ? [[0, -p], [1 / 6, -p / 10], [.5, 0], [5 / 6, p / 10], [1, p]] : [[0, p / 1000], [1 / 3, p / 100], [2 / 3, p / 10], [1, p]]);
 }
 const usual = () => 2 * 1.2e-8 * (10 ** (1.5 * st.mw + 16.1)) ** (1 / 3);      // Duputel et al. (2013) の1式: 半分の長さ = 1.2e-8 M0^(1/3)(M0はdyne·cm)
 function texts() {
@@ -228,6 +255,7 @@ $('play').onclick = () => { playing = !playing; if (playing && now >= tEnd) now 
 $('t').oninput = e => { pause(); now = e.target.value * tEnd; dirty = true; };
 seg($('type'), KIND.map(k => k.name), 0, kind); seg($('cut'), [tx('水平面'), tx('東西の断面'), tx('南北の断面')], 0, i => { st.cut = i; rebuild(true); });
 seg($('shape'), [tx('片側パルス'), tx('往復(地すべり)')], 0, i => { st.both = !!i; rebuild(true); });
+seg($('show'), [tx('色'), tx('ベクトル')], 0, i => { st.vec = !!i; legend(); dirty = true; });
 seg($('mot'), [tx('変位'), tx('速度'), tx('加速度')], 0, i => { st.mot = i; rebuild(true); }); seg($('qty'), [tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')], 0, i => { st.qty = i; legend(); dirty = true; });
 const bind = (id, get, set) => { $(id).value = get(); $(id).oninput = e => { set(+e.target.value); later(true); }; };
 bind('T', () => Math.log10(st.T), v => st.T = 10 ** v); bind('R', () => Math.log10(st.half), v => st.half = 10 ** v); bind('a', () => st.a, v => st.a = v); bind('k', () => st.k, v => st.k = v); bind('rho', () => st.rho, v => st.rho = v);

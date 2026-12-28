@@ -19,7 +19,7 @@ typedef int   i4 __attribute__((vector_size(16)));
 static float F[10][N] __attribute__((aligned(16)));   /* 0:s 1:V 2:θ 3:aσ 4:bσ 5:1/Dc 6:τ0 7:ln(aσ) 8:1/(aσ) 9:s+βV */
 enum { S, V, T, AS, BS, ID, T0, LA, IA, G };
 static double P[24];                       /* 入出力。番号は下 */
-enum { kc, kp, m, eta, vpl, dt, t, vmax, sumv, ratio, zmax, acc, xi, eps, vlim, cfl, dtmax, steps, mom, beta };
+enum { kc, kp, m, eta, vpl, dt, t, vmax, sumv, ratio, zmax, acc, xi, eps, vlim, cfl, dtmax, steps, mom, beta, edge };
 
 INL f4 sp(float x) { return (f4){x, x, x, x}; }
 INL f4 sel(i4 c, f4 a, f4 b) { return (f4)((c & (i4)a) | (~c & (i4)b)); }
@@ -57,10 +57,12 @@ INL f4 omega(f4 x) {                       /* ω + ln ω = x。初めの見積�
 EXPORT float *field(int k) { return F[k] + W + 4; }
 EXPORT double *par(void) { return P; }
 
-EXPORT void ghosts(void) {                 /* 端は自由(隣と同じ値) */
-  float *s = F[G];
-  for (int j = 1; j <= NY; j++) { float *q = s + j * W; q[3] = q[4]; q[NX + 4] = q[NX + 3]; }
-  for (int i = 0; i < W; i++) { s[i] = s[W + i]; s[(NY + 1) * W + i] = s[NY * W + i]; }
+/* 端: 外側へ進む波が ∂s/∂t + c ∂s/∂n = 0 をみたすように余白の値を決め、波を領域の外へ逃がす。edge = Δx/c。
+   kc Δx/c = ρcH なので、端のブロックにインピーダンスぶんの抵抗がつくのと同じ。edge = 0 なら自由端 */
+EXPORT void ghosts(void) {
+  float *s = F[G], *v = F[V], z = P[edge], p = P[vpl];
+  for (int j = 1; j <= NY; j++) { float *q = s + j * W, *w = v + j * W; q[3] = q[4] - z * (w[4] - p); q[NX + 4] = q[NX + 3] - z * (w[NX + 3] - p); }
+  for (int i = 0; i < W; i++) { s[i] = s[W + i] - z * (v[W + i] - p); s[(NY + 1) * W + i] = s[NY * W + i] - z * (v[NY * W + i] - p); }
 }
 INL float hmax(f4 a) { float r = a[0]; for (int i = 1; i < 4; i++) if (a[i] > r) r = a[i]; return r; }
 INL double root(double x) { return __builtin_sqrt(x); }

@@ -2,7 +2,7 @@
 'use strict';
 const NX = 256, NY = 128, W = 264, KM = .5, YR = 3.15576e7, MU = 3e4, RHO = 2700, B = .016, VS = 3333;
 const $ = s => document.getElementById(s), clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-const [KC, KP, M, ETA, VPL, DT, T, VMAX, , RATIO, ZMAX, ACC, XI, EPS, VLIM, CFL, DTMAX, STEPS, MOM, BETA] = Array(20).keys();
+const [KC, KP, M, ETA, VPL, DT, T, VMAX, , RATIO, ZMAX, ACC, XI, EPS, VLIM, CFL, DTMAX, STEPS, MOM, BETA, EDGE] = Array(21).keys();
 let X, F, P, playing = !matchMedia('(prefers-reduced-motion:reduce)').matches, seen = true;
 
 // ---------- 色 ----------
@@ -99,7 +99,7 @@ const round = s => Math.SQRT2 / Math.hypot(1 / (2 * s.a), 1 / (2 * s.b));      /
 
 // ---------- 計算のはじまりと、地震の記録 ----------
 let quakes = [], hot = null, rows = 0, marks = [], lastTen = 0, last = 0;
-const phys = () => { const H = +$('H').value * 1000, dx = KM * 1000, v = +$('vpl').value / 100 / YR; P[KC] = MU * H / dx / dx; P[KP] = MU / H; P[M] = RHO * H * 1e-6; P[ETA] = +$('eta').value * MU / 2 / VS; P[BETA] = .1 * dx / VS; P[VPL] = v; dirty = true; };
+const phys = () => { const H = +$('H').value * 1000, dx = KM * 1000, v = +$('vpl').value / 100 / YR; P[KC] = MU * H / dx / dx; P[KP] = MU / H; P[M] = RHO * H * 1e-6; P[ETA] = +$('eta').value * MU / 2 / VS; P[BETA] = .1 * dx / VS; P[EDGE] = dx / VS; P[VPL] = v; dirty = true; };
 const tie = () => { const b = Math.fround(P[BETA]), [s, v] = F, g = F[9]; for (let k = 0; k < g.length; k++) g[k] = s[k] + Math.fround(b * v[k]); };      // 隣とのばねに渡す量 s + βV
 function reset() {
   phys(); P[XI] = .2; P[EPS] = PRE[preset][1].eps || .02; P[CFL] = .6; P[DTMAX] = 3e7; P[DT] = 1; P[T] = P[STEPS] = P[MOM] = 0; P[ACC] = 1e-30; P[VLIM] = 1e-2; apply();

@@ -1,6 +1,7 @@
 /* 言葉の切り替え。サイトのビルドが <html data-lang="en"> か data-lang="plain" をつけたときだけ、日本語を置きかえる。
    # で始まるものは、index.html で data-t(中身)か data-ta(aria-label)に書いた名前。ほかは、app.js の中の日本語そのもの */
 const REFS = `<ul class="ref"><li>Burridge, R., Knopoff, L. (1967) Model and theoretical seismicity. Bulletin of the Seismological Society of America, 57, 341–371. <a href="https://doi.org/10.1785/BSSA0570030341">doi:10.1785/BSSA0570030341</a></li>
+<li>Lysmer, J., Kuhlemeyer, R. L. (1969) Finite dynamic model for infinite media. Journal of the Engineering Mechanics Division, 95, 859–877. <a href="https://doi.org/10.1061/JMCEA3.0001144">doi:10.1061/JMCEA3.0001144</a></li>
 <li>Dieterich, J. H. (1979) Modeling of rock friction 1. Experimental results and constitutive equations. Journal of Geophysical Research, 84, 2161–2168. <a href="https://doi.org/10.1029/JB084iB05p02161">doi:10.1029/JB084iB05p02161</a></li>
 <li>Ruina, A. (1983) Slip instability and state variable friction laws. Journal of Geophysical Research, 88, 10359–10370. <a href="https://doi.org/10.1029/JB088iB12p10359">doi:10.1029/JB088iB12p10359</a></li>
 <li>Erickson, B. A., Birnir, B., Lavallée, D. (2011) Periodicity, chaos and localization in a Burridge–Knopoff model of an earthquake with rate-and-state friction. Geophysical Journal International, 187, 178–198. <a href="https://doi.org/10.1111/j.1365-246X.2011.05123.x">doi:10.1111/j.1365-246X.2011.05123.x</a></li>
@@ -34,15 +35,15 @@ plain: {
   '#art': `<section><h2>見どころ</h2>
 <ul><li>地震がないあいだは何年も続きますが、地震でずれるのは数十秒だけです。「再生の速さ」が「自動」のときは、地震のあいだだけ時間をゆっくり進めています。「いつも同じ」にすると、静かな時間の長さと、地震の短さがそのままわかります。</li>
 <li>「いつも同じ」で「1秒で進む時間」を1秒にして、「次の地震まで進める」を押すと、地震が広がる様子を本当の速さで見られます。</li>
-<li><b>大小いろいろ</b>: 最初の地震では、大きい2つの場所がまとめてずれます。そのあとは、右がずれてから2〜5年で左もずれる、という組が15〜18年おきに続きます。</li>
-<li><b>2つ並べる</b>: 最初の地震のあとは、2つの場所が2〜11年の間をあけて、別々にずれます。あいだを「くっつきやすさ」−0.010で塗ってつなぐと、毎回まとめてずれて、地震が大きくなります(Mw7.4程度)。</li>
+<li><b>大小いろいろ</b>: 最初の地震では、大きい2つの場所がまとめてずれます。そのあとは、右がずれ、5年ほどのうちに左もずれる、という組が15〜18年おきに続きます。</li>
+<li><b>2つ並べる</b>: 最初の地震のあとは、2つの場所が2〜14年の間をあけて、別々にずれます。あいだを「くっつきやすさ」−0.010で塗ってつなぐと、毎回まとめてずれて、地震が大きくなります(Mw7.4程度)。</li>
 <li><b>場所の大きさ</b>: 「1つ」を選んで「全部の大きさ」を変えると、40%では小さめの地震(Mw6.1)が7年おき、100%ではMw7.3が約23年おき、130%ではMw7.5が約25年おきに起きます。小さくしすぎると、地震は起きず、ゆっくりすべるようになります(35%以下)。「2つ並べる」を140%にすると、2つの場所がつながって、毎回まとめてずれます。</li>
 <li><b>くり返す小さな地震</b>: 右側の小さな2か所で、同じくらいの地震(Mw6.0程度)が5〜6年おきに起きます。大きい地震のあとは、間隔が少し短くなります。</li>
-<li><b>帯</b>: 帯の全体がずれる回と、途中で止まる回があります。</li>
+<li><b>帯</b>: 帯の全体が22〜27年おきにずれます。途中で止まり、半分ずつに分かれてずれる回もあります。</li>
 <li><b>ランダム</b>: くっつきやすさを、でたらめに散らしたものです。</li>
 <li><b>すべり方</b>: 「上の図に出すもの」で「すべり方」を選ぶと、それぞれの場所が、地震でずれたのか、ゆっくりすべったのか、いつも少しずつすべっているのかを、色で見られます。おもに最近15年の分です。</li>
-<li><b>日本海溝に似せた形</b>: 浅いほうの北と南に、ゆっくりすべる場所があります。まん中には、強くくっつく東北沖があります。残りは、いつも少しずつすべり続ける場所です。2011年の大地震でずれた場所と、ゆっくりした地震が起きる場所は、重ならずに並んでいることが観測でわかっていて、それをまねました。ゆっくりすべる場所は2〜3年おきにすべり、東北沖は25〜28年おきに大きな地震を起こします。このとき、ゆっくりすべる場所の一部も一緒にずれることがあります。釜石沖では、Mw5.8〜5.9の地震が約5年おきにくり返します。</li>
-<li><b>南海トラフに似せた形</b>: 浅いほうから、ゆっくりすべる場所、強くくっつく南海と東南海、ゆっくりすべる豊後水道と紀伊水道と東海、帯のように続く深いゆっくりすべりの場所、という順に並んでいます。南海と東南海は、12〜18年おきに、半日から2年ほどの間をあけて、続けて地震を起こします。浅いゆっくりの場所の一部は、大きな地震のときに一緒に速くすべります。</li>
+<li><b>日本海溝に似せた形</b>: 浅いほうの北と南に、ゆっくりすべる場所があります。まん中には、強くくっつく東北沖があります。残りは、いつも少しずつすべり続ける場所です。2011年の大地震でずれた場所と、ゆっくりした地震が起きる場所は、重ならずに並んでいることが観測でわかっていて、それをまねました。ゆっくりすべる場所は2〜3年おきにすべり、東北沖は24〜28年おきに大きな地震を起こします。このとき、ゆっくりすべる場所の一部も一緒にずれることがあります。釜石沖では、Mw5.8〜5.9の地震が約5年おきにくり返します。</li>
+<li><b>南海トラフに似せた形</b>: 浅いほうから、ゆっくりすべる場所、強くくっつく南海と東南海、ゆっくりすべる豊後水道と紀伊水道と東海、帯のように続く深いゆっくりすべりの場所、という順に並んでいます。南海と東南海は、12〜18年おきに、1日から3年ほどの間をあけて、続けて地震を起こします。浅いゆっくりの場所の一部は、大きな地震のときに一緒に速くすべります。</li>
 <li><b>ゆっくりすべる場所の作り方</b>: 地震を起こす場所よりくっつきやすさを弱くして、地震を起こすには少し足りない大きさにしてあります。すると、ゆっくりすべります。大きくすると地震を起こすようになり、小さくすると、いつも少しずつすべるようになります。</li></ul></section>
 <section><h2>何を計算しているか</h2>
 <p>断層の面を、1辺500 mのブロックに分けています。ブロックは上下左右の4個とばねでつながり、別のばねで、動き続けるプレートに引っぱられています。1967年に、BurridgeとKnopoffという研究者が考えたモデルです。</p>
@@ -53,6 +54,7 @@ plain: {
 <li>画面に出る「地震になる目安」は、おおよその値です。「くっつきやすさ」が0に近いときは、本当の境目より大きめに出ます。</li>
 <li>力は、となりのブロックにだけ直接伝わります。本当の断層では、まわりの岩を通して遠くまで伝わります。</li>
 <li>すべる向きは1つだけです。</li>
+<li>断層は図の外にも続いているとみなし、端に届いた波は外へ逃がしています。ただし、斜めに当たった波は、一部がはね返って戻ります。</li>
 <li>最初の地震は、計算の始め方の影響を受けています。</li>
 <li>値は説明のために選んだもので、特定の地域を再現したものではありません。「日本海溝に似せた形」と「南海トラフに似せた形」も、場所の並び方をまねただけです。</li>
 <li>ゆっくりすべる場所の「くっつきやすさ」は、本物で考えられているより強くしてあります。本物に近づけると、ゆっくりすべるために必要な広さが大きくなり、この図に入らないためです。</li></ul>
@@ -87,21 +89,22 @@ en: {
   '{0}回、最新は{1}年のMw{2}': '{0} so far. Latest: Mw {2} at {1} yr', 'まだありません': 'None yet', '計算を始められませんでした。ページを読み込み直してください。': 'The simulation could not start. Please reload the page.',
   '#art': `<section><h2>What to look for</h2>
 <ul><li><b>Playback speed</b>: “Auto” moves quickly through quiet periods and slowly through earthquakes. “Constant” keeps one speed, so you can compare how long the fault stays locked with how short the earthquakes are. Set a small “Time per second” and press “Skip to next earthquake” to watch rupture spread at up to real speed.</li>
-<li><b>Mixed sizes</b>: the two large locked patches rupture together in the first earthquake. After that, the right one ruptures every 15–18 years, and the left one follows 2–5 years later.</li>
-<li><b>Two</b>: after the first earthquake, the patches rupture separately, 2–11 years apart. If you paint a bridge between them with a−b = −0.010, they rupture together every time, at about Mw 7.4.</li>
+<li><b>Mixed sizes</b>: the two large locked patches rupture together in the first earthquake. After that, the right one ruptures every 15–18 years, and the left one follows within about 5 years.</li>
+<li><b>Two</b>: after the first earthquake, the patches rupture separately, 2–14 years apart. If you paint a bridge between them with a−b = −0.010, they rupture together every time, at about Mw 7.4.</li>
 <li><b>Asperity size</b>: choose “One” and change “Size of all”. At 40%, Mw 6.1 earthquakes repeat every 7 years; at 100%, Mw 7.3 about every 23 years; at 130%, Mw 7.5 about every 25 years. At 35% the patch slips slowly and at 30% it creeps, with no earthquakes. With “Two” at 140%, the patches merge and rupture together every time.</li>
 <li><b>Repeaters</b>: the two small patches on the right, surrounded by creep, produce earthquakes of about Mw 6.0 every 5–6 years. The interval becomes slightly shorter after a large earthquake.</li>
-<li><b>Band</b>: because normal stress varies, some ruptures break the whole band and others stop partway.</li>
+<li><b>Band</b>: the whole band ruptures every 22–27 years. Because normal stress varies, a rupture sometimes stops partway, and the two halves break separately.</li>
 <li><b>Random</b>: a−b is distributed randomly. Use “New random pattern” to try another one.</li>
 <li><b>Slip type</b>: choose “Slip type” under “Upper map shows” to see whether each place slips in earthquakes (1 mm/s or faster), slowly (at least 10 times the plate rate, afterslip included), or by creep. It mostly reflects the last 15 years.</li>
-<li><b>Japan Trench (schematic)</b>: slow-earthquake zones lie on the shallow side in the north and south, strongly locked Tohoku-oki is in the center, and the rest creeps. This follows the observation that slow earthquakes are complementary to the 2011 rupture area (Nishikawa et al., 2019). The slow zones slip every 2–3 years, and Tohoku-oki ruptures every 25–28 years, sometimes breaking into parts of the slow zones. Off Kamaishi, surrounded by creep, earthquakes of Mw 5.8–5.9 repeat about every 5 years.</li>
-<li><b>Nankai Trough (schematic)</b>: from shallow to deep, the zones are shallow slow earthquakes, locked Nankai and Tonankai, long-term slow slip at the Bungo Channel, Kii Channel, and Tokai, and a deep slow-earthquake belt, with creep in between (after Obara, 2020). Nankai and Tonankai rupture every 12–18 years, one after the other, from half a day to about 2 years apart. Some shallow slow zones slip fast together with the large earthquakes.</li>
+<li><b>Japan Trench (schematic)</b>: slow-earthquake zones lie on the shallow side in the north and south, strongly locked Tohoku-oki is in the center, and the rest creeps. This follows the observation that slow earthquakes are complementary to the 2011 rupture area (Nishikawa et al., 2019). The slow zones slip every 2–3 years, and Tohoku-oki ruptures every 24–28 years, sometimes breaking into parts of the slow zones. Off Kamaishi, surrounded by creep, earthquakes of Mw 5.8–5.9 repeat about every 5 years.</li>
+<li><b>Nankai Trough (schematic)</b>: from shallow to deep, the zones are shallow slow earthquakes, locked Nankai and Tonankai, long-term slow slip at the Bungo Channel, Kii Channel, and Tokai, and a deep slow-earthquake belt, with creep in between (after Obara, 2020). Nankai and Tonankai rupture every 12–18 years, one after the other, from a day to about 3 years apart. Some shallow slow zones slip fast together with the large earthquakes.</li>
 <li><b>How the slow zones work</b>: velocity weakening is weaker there (a−b = −0.006) than in the locked areas (−0.010), and the zones are slightly smaller than the minimum size for earthquakes, so they slip slowly. Make one larger and it produces earthquakes; make it smaller and it approaches creep.</li></ul></section>
 <section><h2>Equations</h2>
 <div class="eq">m ∂V/∂t = k<sub>c</sub> Σ(u<sub>nb</sub> − u) + k<sub>p</sub>(V<sub>pl</sub>t − u) − τ<sub>f</sub> − ηV<br>τ<sub>f</sub> = σ [ f<sub>0</sub> + a <i>ln</i>(V/V<sub>0</sub>) + b <i>ln</i>(V<sub>0</sub>θ/D<sub>c</sub>) ]<br>∂θ/∂t = 1 − Vθ/D<sub>c</sub></div>
 <p>This is the spring-block model of Burridge and Knopoff (1967), extended in both directions of the fault plane and combined with rate-and-state friction (aging law). Each block is connected to its four neighbors by springs k<sub>c</sub> and pulled by plate motion through another spring k<sub>p</sub>. Inertia is included, so rupture propagates as a wave.</p>
 <p>Blocks are 500 m on a side. Treating the medium as an elastic layer of thickness H resting on the fault gives, per unit area, m = ρH, k<sub>c</sub> = μH/Δx², and k<sub>p</sub> = μ/H (μ = 30 GPa, ρ = 2700 kg/m³, b = 0.016).</p>
 <p>Coarse blocks can slip one at a time. Here at least three blocks span the zone at the rupture front where friction weakens, so rupture spreads smoothly. A very weak damping on the velocity difference between neighbors removes oscillations one or two blocks wide.</p>
+<p>The fault is assumed to continue beyond the map. Edge blocks carry a resistance proportional to slip rate (ρcH per meter of edge, with c = √(μ/ρ)), which lets waves that reach the edge leave (Lysmer and Kuhlemeyer, 1969).</p>
 <p>The minimum size shown for earthquakes is the critical wavelength from linear stability, λ = 2π/√{[σ(b−a)/D<sub>c</sub> − k<sub>p</sub>]/μH}, multiplied by 0.65 + 0.335 b/(b−a). The factor is set to match this model, taking a peak slip rate of 1 cm/s as the threshold for an earthquake. It is too large for a−b close to 0, and does not account for merged asperities or random variation.</p></section>
 <section><h2>Keeping it light</h2>
 <ul><li>Friction and inertia are solved implicitly, and the springs between neighbors explicitly. The equation for one block has a closed-form solution in terms of the Wright omega function, so each step needs only one pass over the blocks.</li>
@@ -110,7 +113,8 @@ en: {
 <section><h2>Limits</h2>
 <ul><li>Look at the tendencies in magnitude and recurrence, not at the timing or order of individual events. On a heterogeneous fault, small differences grow with every earthquake. From the second earthquake on, block size and time step alone shift the timing by several years.</li>
 <li>Force is passed directly only to neighboring blocks. Stress changes carried over long distances through the surrounding elastic medium are not included.</li>
-<li>Slip has a single direction, and the edges of the fault are free.</li>
+<li>Slip has a single direction.</li>
+<li>Waves that reach the edge of the fault at an angle are partly reflected.</li>
 <li>The first earthquake is affected by the uniform initial conditions.</li>
 <li>The values were chosen for illustration and do not represent a particular region. The Japan Trench and Nankai Trough presets only imitate the arrangement of zones.</li>
 <li>Velocity weakening in the slow zones is stronger than is thought to be realistic. Real slow-earthquake zones are thought to have a−b closer to 0 and low effective normal stress (Rubin, 2008; Saffer and Wallace, 2015). Under those conditions, the area needed for slow slip would be too large for this map.</li></ul></section>

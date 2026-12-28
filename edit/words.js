@@ -55,14 +55,4 @@ function toHtml(text, marks) {
   for (let was = ''; was !== s;) { was = s; s = s.replace(/\{\{(\d+)\|((?:(?!\{\{|\}\})[\s\S])*)\}\}/g, (a, n, t) => marks[n - 1] ? marks[n - 1].open + t + marks[n - 1].close : a); }
   return s.replace(/\{\{(\d+)\}\}/g, (a, n) => marks[n - 1] ? marks[n - 1].open + marks[n - 1].close : a);
 }
-/* 保存する前の点検。まずいところがあれば、直し方を返す */
-function wrongPiece(p) {
-  if (typeof p === 'string' || p.text === p.was) return '';
-  const used = [...p.text.matchAll(/\{\{(\d+)(?:\||\}\})/g)].map(m => +m[1]), head = `「${p.text.trim().slice(0, 18)}…」の`;
-  for (const n of used) if (!p.marks[n - 1]) return `${head} {{${n}}} は、もとの文にない番号です。消してください。`;
-  if (new Set(used).size < used.length) return `${head} {{ }} の同じ番号が2つあります。1つにしてください。`;
-  const lost = p.marks.findIndex((x, i) => !used.includes(i + 1) && /\bid=|<math/.test(x.open)); if (lost >= 0) return `${head} {{${lost + 1}}} が消えています。数式か、数字が自動で入るところなので、戻してください。`;
-  if (/\{\{|\}\}/.test(toHtml(p.text, p.marks))) return `${head} {{ }} のかっこが閉じていません。`;
-  return '';
-}
 const holes = s => (s.match(/(?<!\{)\{\d\}(?!\})/g) || []).sort().join();        // {0} のような、数字が入るところ

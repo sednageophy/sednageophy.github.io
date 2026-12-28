@@ -25,8 +25,7 @@ plain: {
 <li><b>ゆっくりした地震ほど、近くの部分が目立つ</b>: 地震の大きさを変えずに続く時間を2倍にすると、遠くまで届く部分は半分に弱まります。残るずれの大きさは変わりません。</li>
 <li><b>爆発と1つの力</b>: 爆発では「近くで大きい部分」が0になり、S波も出ません。重い物の落下や地すべりのように、1つの力が地面を押すときは、「中間の部分」がありません。</li></ul></section>
 <section><h2>計算のしかた</h2>
-<p>どこまでも同じ岩盤が続いているとして、その中の1点で地震が起きたときの揺れを計算しています。この場合の答えは、数式で正確にわかっています(Aki and Richards, 2002)。その式を、離れたときの弱まり方で3つに分けました。式の導き方は、日本語版と英語版に載せています。</p>
-<p>別の方法で計算した答えと比べて、一致することを確かめました。</p></section>
+<p>どこまでも同じ岩盤が続いているとして、その中の1点で地震が起きたときの揺れを計算しています。この場合の答えは、数式で正確にわかっています(Aki and Richards, 2002)。その式を、離れたときの弱まり方で3つに分けました。式の導き方は、日本語版と英語版に載せています。</p></section>
 <section><h2>結果を見るときの注意</h2>
 <ul><li>本物の断層には広がりがありますが、ここでは1つの点とみなしています。そのため、断層のすぐ近くの本物の揺れとは違います。</li>
 <li>地表や、地下の岩盤の重なり方は入れていません。地表での揺れは、これより複雑で大きくなります。</li>
@@ -90,12 +89,6 @@ ${F('mt')}
 <p>After the shaking, M<sub>0</sub>(t) is constant and the near-field integral becomes M<sub>0</sub>r²(1/β² − 1/α²)/2. Multiplied by r<sup>−4</sup>, it decays as r<sup>−2</sup>, like the intermediate term. The far-field term is zero, so the remaining displacement is as follows, where ⊥ marks the part perpendicular to <b>γ</b>.</p>
 ${F('last')}
 </details></section>
-<section><h2>Checks</h2>
-<ul><li>The single-force solution agrees with numerical integration of the convolution, to about 10<sup>−14</sup> of the peak for both pulse shapes.</li>
-<li>The moment-tensor solution agrees with force couples built by differencing the single-force solution, to within 2×10<sup>−8</sup> of the peak.</li>
-<li>The total displacement satisfies the elastic wave equation (checked by finite differences, residual 3.5×10<sup>−4</sup> or less).</li>
-<li>The permanent displacement agrees with the static elastic solution (derivative of the Kelvin solution).</li>
-<li>Steps 1 to 6 of the derivation were checked with a computer algebra system. The two sides agree in every step.</li></ul></section>
 <section><h2>Limits</h2>
 <ul><li>The source is a point. The region where the near-field and intermediate terms are large, about β×T, is comparable to the size of the fault. Real records very close to a fault depend strongly on its extent and on how the rupture propagates.</li>
 <li>There is no ground surface, layering, or attenuation, so surface reflections and surface waves do not appear.</li>

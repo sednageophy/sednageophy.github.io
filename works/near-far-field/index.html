@@ -132,12 +132,6 @@ article table{width:auto;justify-self:start;font-variant-numeric:tabular-nums}ar
 <p>揺れが終わるとM<sub>0</sub>(t)は一定なので、近地項の積分はM<sub>0</sub>r²(1/β² − 1/α²)/2になります。r<sup>−4</sup>にr²がかかり、中間項と同じr<sup>−2</sup>で減ります。遠地項は0なので、残る変位は次の式になります。⊥は、<b>γ</b>に垂直な成分です。</p>
 <div class="f" data-f="last"><math><mi class="v" mathvariant="normal">u</mi><mo stretchy="false">(</mo><mi>∞</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><msub><mi>M</mi><mn>0</mn></msub></mrow><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>r</mi><mn>2</mn></msup></mrow></mfrac></math><math><mrow><mo>[</mo><mrow><mo>(</mo><mfrac><mrow><mn>3</mn></mrow><mrow><mn>2</mn><msup><mi>β</mi><mn>2</mn></msup></mrow></mfrac><mo>−</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn><msup><mi>α</mi><mn>2</mn></msup></mrow></mfrac><mo>)</mo></mrow><mo stretchy="false">(</mo><mi class="v" mathvariant="normal">γ</mi><mo>·</mo><mi class="v" mathvariant="normal">m</mi><mi class="v" mathvariant="normal">γ</mi><mo stretchy="false">)</mo><mi class="v" mathvariant="normal">γ</mi><mo>+</mo><mfrac><mrow><mn>1</mn></mrow><mrow><msup><mi>α</mi><mn>2</mn></msup></mrow></mfrac><msub><mrow><mo stretchy="false">(</mo><mi class="v" mathvariant="normal">m</mi><mi class="v" mathvariant="normal">γ</mi><mo stretchy="false">)</mo></mrow><mi mathvariant="normal">⊥</mi></msub><mo>]</mo></mrow></math></div>
 </details></section>
-<section><h2>計算の確認</h2>
-<ul><li>シングルフォースの解は、積分を数値的に計算したものと一致しました(片側パルスと往復のどちらも、差は最大値の10<sup>−14</sup>倍程度)。</li>
-<li>モーメントテンソルの解は、シングルフォースの解を並べて差をとった偶力の解と、最大値の2×10<sup>−8</sup>倍以内で一致しました。</li>
-<li>合計の変位は、弾性体の波動方程式を満たします(差分で確かめ、残差は3.5×10<sup>−4</sup>以下)。</li>
-<li>永久変位は、静的な弾性論の解(Kelvin解の微分)と一致しました。</li>
-<li>導出の1から6の各段階は、数式処理ソフトで両辺の差が0になることを確かめました。</li></ul></section>
 <section><h2>結果を見るときの注意</h2>
 <ul><li>震源を点とみなしています。近地項と中間項が大きい範囲(β×T程度)は、断層の大きさと同じくらいの距離です。実際の震源のすぐ近くの波形には、断層の広がりと破壊の進み方が大きく影響します。</li>
 <li>地表、層構造、減衰を含みません。地表での反射や表面波は現れません。</li>

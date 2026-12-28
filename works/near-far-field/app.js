@@ -159,10 +159,10 @@ function curve() {
   const a = X(clamp(wave.r, lo, hi)); x.strokeStyle = INK(); x.lineWidth = 1.5; x.beginPath(); x.moveTo(a, T); x.lineTo(a, B); x.stroke(); x.fillStyle = INK(); x.beginPath(); x.moveTo(a - 7, B - 12); x.lineTo(a + 7, B - 12); x.lineTo(a, B); x.fill();
 }
 
-// ---------- 震源球 ----------
+// ---------- 震源球。押しが黒、引きが白なのは決まりなので、暗い画面でも入れ替えない ----------
 function ball() {
-  const c = $('b'), n = c.width, x = c.getContext('2d'), d = x.createImageData(n, n), R = n / 2 - 3, ink = rgb(INK()), bg = rgb(BG());
-  for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o += 4) { const X = (i + .5 - n / 2) / R, Y = (n / 2 - j - .5) / R, q = Math.hypot(X, Y); if (q > 1) continue; const t = 2 * Math.asin(q / Math.SQRT2), h = q || 1, g = [Math.sin(t) * X / h, Math.sin(t) * Y / h, -Math.cos(t)], k = clamp(.5 + dot(src.v(g), g) * 14, 0, 1); for (let e = 0; e < 3; e++) d.data[o + e] = bg[e] + (ink[e] - bg[e]) * k; d.data[o + 3] = 255; }
+  const c = $('b'), n = c.width, x = c.getContext('2d'), d = x.createImageData(n, n), R = n / 2 - 3, push = rgb('#15181c'), pull = rgb('#ffffff');
+  for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o += 4) { const X = (i + .5 - n / 2) / R, Y = (n / 2 - j - .5) / R, q = Math.hypot(X, Y); if (q > 1) continue; const t = 2 * Math.asin(q / Math.SQRT2), h = q || 1, g = [Math.sin(t) * X / h, Math.sin(t) * Y / h, -Math.cos(t)], k = clamp(.5 + dot(src.v(g), g) * 14, 0, 1); for (let e = 0; e < 3; e++) d.data[o + e] = pull[e] + (push[e] - pull[e]) * k; d.data[o + 3] = 255; }
   x.putImageData(d, 0, 0); x.beginPath(); x.arc(n / 2, n / 2, R, 0, 7); x.lineWidth = 3; x.strokeStyle = INK(); x.stroke();
 }
 

@@ -19,7 +19,7 @@ const KIND = [
   { name: tx('横ずれ'), ang: [0, 90, 0], cut: 0 }, { name: tx('逆断層'), ang: [0, 45, 90], cut: 1 }, { name: tx('正断層'), ang: [0, 60, -90], cut: 1 },
   { name: tx('爆発'), cut: 0 }, { name: tx('シングルフォース').replace('ルフ', 'ル<wbr>フ'), force: true, ang: [90, 0], cut: 0 },
 ];
-const st = { kind: 0, both: false, ang: [0, 90, 0], mw: 5.5, lf: 11, T: 10 ** .5, half: 30, a: 6, k: 1.73, rho: 2700, cut: 0, mot: 0, qty: 0, vec: false, at: [.19, .46] };      // at: 観測点の位置(図の半幅を1とする)
+const st = { kind: 0, both: false, ang: [0, 90, 0], mw: 5.5, lf: 11, T: 10 ** .5, half: 30, a: 6, k: 1.73, rho: 2700, cut: 0, mot: 0, qty: 0, pick: 0, vec: false, at: [.19, .46] };      // at: 観測点の位置(図の半幅を1とする)
 let src, rad, tEnd = 1, now = 0, playing = !still, seen = true, top10 = 0, dirty = true, chart = true;
 const K = () => KIND[st.kind], half = () => st.half * 1000;
 function source() {                        // 震源を、向き g に対する s・m・tr に直す関数
@@ -70,14 +70,14 @@ function field() {                         // 色で塗る
     sheet[p].getContext('2d').putImageData(img[p], 0, 0);
   }
 }
-/* 矢印で描く。根元が静止した位置、向きが動く向き、長さが色と同じ対数目盛り。面に垂直な動きは、手前向きを●、奥向きを○にする */
+/* 矢印で描く。根元が静止した位置、向きが動く向き、長さが色と同じ対数目盛り。面外方向は、手前向きを●、奥向きを○にする */
 let spots = null;
 function arrows(x, p, w) {
   const n = 2 * clamp(Math.round(w / 28), 6, 12), gap = w / n, lo = top10 - 3, size = v => clamp((Math.log10(Math.abs(v) + 1e-99) - lo) / 3, 0, 1);
   if (spots?.n !== n) { spots = { n, list: [] }; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = (i + .5) / n * 2 - 1, Y = 1 - (j + .5) / n * 2, r = Math.hypot(X, Y); spots.list.push({ X: (i + .5) * gap / w, Y: (j + .5) * gap / w, c: X / r, q: Y / r, r: r / Math.SQRT2 * (NR - 2), ...toward(X, Y) }); } }
   const line = new Path2D(), full = new Path2D(), ring = new Path2D(), a = Rr[p], b = Rt[p], d = Rp[p];
   for (const g of spots.list) {
-    const i = g.r | 0, k = g.r - i, at = t => t[i] + (t[i + 1] - t[i]) * k, side = at(d), al = st.qty === 0 || st.qty === 1 ? at(a) * g.s + at(b) : 0, of = st.qty === 0 || st.qty === 2 ? side * g.mt : 0, out = st.qty === 0 || st.qty === 3 ? side * g.mn : 0;
+    const i = g.r | 0, k = g.r - i, at = t => t[i] + (t[i + 1] - t[i]) * k, side = at(d), al = st.qty === 0 || st.qty === 1 ? at(a) * g.s + at(b) : 0, of = st.qty === 0 || st.qty === 2 ? side * g.mt : 0, out = st.qty === 3 ? side * g.mn : 0;
     const X = g.X * w, Y = g.Y * w, v = Math.hypot(al, of), h = size(v), z = size(out);
     if (h > .04) {
       const L = h * gap * 1.2, dx = (al * g.c - of * g.q) / v, dy = -(al * g.q + of * g.c) / v, e = Math.min(L * .45, 5), U = X + dx * L, V = Y + dy * L;
@@ -192,21 +192,25 @@ function rebuild(all) {                    // 設定が変わったとき。all 
   if (all) {
     src = source(); const o = option(); rad = radial(o, st.mot); const old = tEnd; tEnd = (half() * Math.SQRT2 / o.b + o.T) * 1.04; now = clamp(now / old, 0, 1) * tEnd; setGeo(); ball();
     let m = 0; for (let i = 0; i <= 60; i++) { const r = half() * .22, k = rad(r, r / o.a + i / 60 * (r / o.b - r / o.a + o.T)), z = split(k, { s: .7, mt: .7, mn: 0 }); m = Math.max(m, Math.hypot(...z[0])); } top10 = Math.log10(m);
-    const has = [1, 1, +geo.t.some(v => Math.abs(v) > 1e-6), +geo.n.some(v => Math.abs(v) > 1e-6)]; if (!has[st.qty]) st.qty = 0; [...$('qty').children].forEach((b, i) => b.disabled = !has[i]); press($('qty'), st.qty);
-    legend();
+    choices();
   }
   station(); peaks(); chart = dirty = true; texts();
 }
+const PART = () => [st.vec ? tx(st.cut ? '面内成分' : '水平成分') : tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')];
+function choices() {                       // 選べる成分。選んだもの(pick)が0になる面では、0でないものを見せる
+  const any = a => +a.some(v => Math.abs(v) > 1e-6), r = +(!!src.tr || any(geo.s)), t = any(geo.t), n = any(geo.n), has = st.vec ? [+(r || t), r, t, n] : [1, 1, t, n], name = PART();
+  st.qty = has[st.pick] ? st.pick : has.indexOf(1); [...$('qty').children].forEach((b, i) => { b.disabled = !has[i]; b.textContent = name[i]; }); press($('qty'), st.qty); legend(); dirty = true;
+}
 function longs() {                         // 矢印のときの凡例: 長さの目盛り
-  const p = 10 ** top10, n = 13; $('kn').textContent = [tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')][st.qty];
-  $('ramps').innerHTML = `<svg viewBox="0 0 260 24" preserveAspectRatio="none" height="24" aria-hidden="true">${[...Array(n).keys()].slice(1).map(i => { const X = Math.min(i / (n - 1) * 260, 256), L = i / (n - 1) * 21, e = Math.min(L * .45, 5); return `<path d="M${X} 23V${23 - L}m${-e * .6} ${e}L${X} ${23 - L}l${e * .6} ${e}" vector-effect="non-scaling-stroke"/>`; }).join('')}</svg>`;
+  const p = 10 ** top10, n = 12, dot = st.qty === 3; $('kn').textContent = PART()[st.qty];
+  $('ramps').innerHTML = `<div class="sizes" aria-hidden="true">${[...Array(n).keys()].map(i => { const h = (i + 1) / n, L = h * 21, e = Math.min(L * .45, 5); return `<svg style="left:${h * 100}%" width="14" height="24">${dot ? `<circle cx="7" cy="12" r="${h * 6}"/>` : `<path d="M7 23V${23 - L}m${-e * .6} ${e}L7 ${23 - L}l${e * .6} ${e}"/>`}</svg>`; }).join('')}</div>`;
   ticks([[0, p / 1000], [1 / 3, p / 100], [2 / 3, p / 10], [1, p]]);
-  $('vn').hidden = false; $('vn').textContent = tx('矢印の向きがベクトルの向き、長さが大きさ(対数)です。') + (geo.n.some(v => Math.abs(v) > 1e-6) ? tx('面に垂直な成分は、手前向きを●、奥向きを○で表します。') : '');
+  $('vn').hidden = false; $('vn').textContent = tx(dot ? '●は手前向き、○は奥向き、円の大きさが成分の大きさ(対数)です。' : '矢印の向きがベクトルの向き、長さが大きさ(対数)です。');
 }
 const ticks = list => $('kt').innerHTML = list.map(([x, y]) => { const v = +y.toPrecision(1), u = unit(Math.abs(v) || 1); return `<span style="left:${x * 100}%">${v ? (v < 0 ? '−' : '') + +(Math.abs(v) / u[0]).toPrecision(1) + ' ' + u[1] + PER[st.mot] : '0'}</span>`; }).join('');
 function legend() {
   const R = RAMP(); luts = [...R.map(lut), lut(SIGN())]; if (st.vec) return longs(); $('vn').hidden = true; $('ramps').innerHTML = (st.qty ? [SIGN()] : R).map(s => `<span style="background:linear-gradient(90deg,${s.join()})"></span>`).join('');
-  $('kn').textContent = [tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')][st.qty]; const p = 10 ** top10; ticks(st.qty ? [[0, -p], [1 / 6, -p / 10], [.5, 0], [5 / 6, p / 10], [1, p]] : [[0, p / 1000], [1 / 3, p / 100], [2 / 3, p / 10], [1, p]]);
+  $('kn').textContent = PART()[st.qty]; const p = 10 ** top10; ticks(st.qty ? [[0, -p], [1 / 6, -p / 10], [.5, 0], [5 / 6, p / 10], [1, p]] : [[0, p / 1000], [1 / 3, p / 100], [2 / 3, p / 10], [1, p]]);
 }
 const usual = () => 2 * 1.2e-8 * (10 ** (1.5 * st.mw + 16.1)) ** (1 / 3);      // Duputel et al. (2013) の1式: 半分の長さ = 1.2e-8 M0^(1/3)(M0はdyne·cm)
 function texts() {
@@ -255,8 +259,8 @@ $('play').onclick = () => { playing = !playing; if (playing && now >= tEnd) now 
 $('t').oninput = e => { pause(); now = e.target.value * tEnd; dirty = true; };
 seg($('type'), KIND.map(k => k.name), 0, kind); seg($('cut'), [tx('水平面'), tx('東西の断面'), tx('南北の断面')], 0, i => { st.cut = i; rebuild(true); });
 seg($('shape'), [tx('片側パルス'), tx('往復(地すべり)')], 0, i => { st.both = !!i; rebuild(true); });
-seg($('show'), [tx('色'), tx('ベクトル')], 0, i => { st.vec = !!i; legend(); dirty = true; });
-seg($('mot'), [tx('変位'), tx('速度'), tx('加速度')], 0, i => { st.mot = i; rebuild(true); }); seg($('qty'), [tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')], 0, i => { st.qty = i; legend(); dirty = true; });
+seg($('show'), [tx('色'), tx('ベクトル')], 0, i => { st.vec = !!i; choices(); });
+seg($('mot'), [tx('変位'), tx('速度'), tx('加速度')], 0, i => { st.mot = i; rebuild(true); }); seg($('qty'), PART(), 0, i => { st.qty = st.pick = i; legend(); dirty = true; });
 const bind = (id, get, set) => { $(id).value = get(); $(id).oninput = e => { set(+e.target.value); later(true); }; };
 bind('T', () => Math.log10(st.T), v => st.T = 10 ** v); bind('R', () => Math.log10(st.half), v => st.half = 10 ** v); bind('a', () => st.a, v => st.a = v); bind('k', () => st.k, v => st.k = v); bind('rho', () => st.rho, v => st.rho = v);
 $('Tf').onclick = () => { st.T = usual(); $('T').value = Math.log10(st.T); rebuild(true); };

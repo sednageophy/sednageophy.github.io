@@ -136,3 +136,8 @@
 "ベクトル" = "Vectors"
 "矢印の向きがベクトルの向き、長さが大きさ(対数)です。" = "Arrows show direction, and their length shows size on a log scale."
 "●は手前向き、○は奥向き、円の大きさが成分の大きさ(対数)です。" = "● is toward you and ○ is away from you. Circle size shows the size of the component, on a log scale."
+"中央は震源球(下半球投影)で、黒が押し、白が引きです。" = "The ball at the center is the focal mechanism (lower hemisphere): black is compression, white is dilatation."
+"中央は震源球で、図の奥の半球を投影しています。黒が押し、白が引きです。" = "The ball at the center is the focal mechanism (hemisphere behind the section): black is compression, white is dilatation."
+"中央の印は、力の向きです。" = "The mark at the center shows the direction of the force."
+"小さい図を押すと、大きい図と入れ替わります。" = "Press a small map to enlarge it."
+"{0}を大きく見る" = "Enlarge {0}"

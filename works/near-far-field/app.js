@@ -19,7 +19,7 @@ const KIND = [
   { name: tx('横ずれ'), ang: [0, 90, 0], cut: 0 }, { name: tx('逆断層'), ang: [0, 45, 90], cut: 1 }, { name: tx('正断層'), ang: [0, 60, -90], cut: 1 },
   { name: tx('爆発'), cut: 0 }, { name: tx('シングルフォース').replace('ルフ', 'ル<wbr>フ'), force: true, ang: [90, 0], cut: 0 },
 ];
-const st = { kind: 0, both: false, ang: [0, 90, 0], mw: 5.5, lf: 11, T: 10 ** .5, half: 30, a: 6, k: 1.73, rho: 2700, cut: 0, mot: 0, qty: 0, pick: 0, vec: false, at: [.19, .46] };      // at: 観測点の位置(図の半幅を1とする)
+const st = { kind: 0, both: false, ang: [0, 90, 0], mw: 5.5, lf: 11, T: 10 ** .5, half: 30, a: 6, k: 1.73, rho: 2700, cut: 0, mot: 0, qty: 0, pick: 0, vec: false, big: 0, at: [.19, .46] };      // at: 観測点の位置(図の半幅を1とする)
 let src, rad, tEnd = 1, now = 0, playing = !still, seen = true, top10 = 0, dirty = true, chart = true;
 const K = () => KIND[st.kind], half = () => st.half * 1000;
 function source() {                        // 震源を、向き g に対する s・m・tr に直す関数
@@ -41,14 +41,17 @@ function split(k, q) {
   return o;
 }
 
-// ---------- 波動場(4枚) ----------
-const N = 200, img = [0, 1, 2, 3].map(() => new ImageData(N, N)), pix = img.map(i => new Uint32Array(i.data.buffer)), sheet = img.map(() => Object.assign(document.createElement('canvas'), { width: N, height: N }));
-const geo = { r: new Float32Array(N * N), s: new Float32Array(N * N), t: new Float32Array(N * N), n: new Float32Array(N * N), p: new Float32Array(N * N) }, NR = 420;
-let luts = [], cols = [];
+// ---------- 波動場(4枚。1枚を大きく、3枚を小さく描く) ----------
+const NR = 420, grid = N => { const f = () => new Float32Array(N * N), c = Object.assign(document.createElement('canvas'), { width: N, height: N }), img = new ImageData(N, N); return { N, r: f(), s: f(), t: f(), n: f(), c, x: c.getContext('2d'), img, pix: new Uint32Array(img.data.buffer) }; };
+const wide = grid(320), tiny = grid(96);
 function setGeo() {
-  spots = null;
-  for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = (i + .5) / N * 2 - 1, y = 1 - (j + .5) / N * 2, q = toward(x, y); geo.r[o] = Math.hypot(x, y) / Math.SQRT2 * (NR - 2); geo.s[o] = q.s; geo.t[o] = q.mt; geo.n[o] = q.mn; geo.p[o] = Math.hypot(q.mt, q.mn); }
+  spots = {};
+  for (const G of [wide, tiny]) for (let j = 0, o = 0; j < G.N; j++) for (let i = 0; i < G.N; i++, o++) { const x = (i + .5) / G.N * 2 - 1, y = 1 - (j + .5) / G.N * 2, q = toward(x, y); G.r[o] = Math.hypot(x, y) / Math.SQRT2 * (NR - 2); G.s[o] = q.s; G.t[o] = q.mt; G.n[o] = q.mn; }
 }
+/* 対数目盛りの色。大きさの2乗(目盛りの上端が1、下端が1e-6)を32ビットの浮動小数点にして、その上の桁で表を引く。点ごとに対数を計算しなくて済む */
+const F1 = new Float32Array(1), B1 = new Int32Array(F1.buffer), digit = v => { F1[0] = v; return B1[0] >> 18; }, LOW = digit(1e-6), STEPS = digit(1) - LOW + 1;
+let tones = [], signs = [];
+function shades(l, f) { return Uint32Array.from({ length: STEPS }, (_, i) => { B1[0] = LOW + i << 18; return l[f(clamp(1 + Math.log10(F1[0]) / 6, 0, 1)) | 0]; }); }
 const Rr = [0, 1, 2, 3].map(() => new Float64Array(NR)), Rt = [0, 1, 2, 3].map(() => new Float64Array(NR)), Rp = [0, 1, 2, 3].map(() => new Float64Array(NR));
 function terms() {                         // いまの時刻の、半径ごとの大きさ
   const A1 = along(src.force, 1, 0), A0 = along(src.force, 0, src.tr), C = across(src.force), L = half() * Math.SQRT2 / (NR - 2);
@@ -58,55 +61,62 @@ function terms() {                         // いまの時刻の、半径ごと�
     for (const R of [Rr, Rt, Rp]) R[0][i] = R[1][i] + R[2][i] + R[3][i];
   }
 }
-function field() {                         // 色で塗る
-  const lo = top10 - 3, qty = st.qty, side = qty === 2 ? geo.t : qty === 3 ? geo.n : geo.p;
-  for (let p = 0; p < 4; p++) {
-    const a = Rr[p], b = Rt[p], c = Rp[p], out = pix[p], L = qty ? luts[4] : luts[p];
-    for (let o = 0; o < N * N; o++) {
-      const x = geo.r[o], i = x | 0, q = x - i, along = (a[i] + (a[i + 1] - a[i]) * q) * geo.s[o] + b[i] + (b[i + 1] - b[i]) * q, off = (c[i] + (c[i + 1] - c[i]) * q) * side[o];
-      const v = qty === 0 ? Math.sqrt(along * along + off * off) : qty === 1 ? along : off, z = (Math.log10(Math.abs(v) + 1e-99) - lo) / 3, h = z < 0 ? 0 : z > 1 ? 1 : z;
-      out[o] = qty ? L[127.5 + (v < 0 ? -127.5 : 127.5) * h | 0] : L[255 * h | 0];
-    }
-    sheet[p].getContext('2d').putImageData(img[p], 0, 0);
+function paint(G, p) {                     // 色で塗る。ベクトルのときは、矢印にした成分の大きさを塗る
+  const a = Rr[p], b = Rt[p], c = Rp[p], q = st.qty, sign = q && !st.vec, A = +(q < 2), T = +(q === 0 || q === 2), Z = +(q === 3 || q === 0 && !st.vec), k = 100 ** -top10, L = sign ? signs[1] : tones[p], M = sign ? signs[0] : L, out = G.pix;
+  for (let o = 0; o < out.length; o++) {
+    const x = G.r[o], i = x | 0, e = x - i, al = A * ((a[i] + (a[i + 1] - a[i]) * e) * G.s[o] + b[i] + (b[i + 1] - b[i]) * e), d = c[i] + (c[i + 1] - c[i]) * e, t = T * d * G.t[o], n = Z * d * G.n[o];
+    F1[0] = (al * al + t * t + n * n) * k; const h = (B1[0] >> 18) - LOW; out[o] = (al + t + n < 0 ? M : L)[h < 0 ? 0 : h < STEPS ? h : STEPS - 1];
   }
+  G.x.putImageData(G.img, 0, 0);
 }
-/* 矢印で描く。根元が静止した位置、向きが動く向き、長さが色と同じ対数目盛り。面外方向は、手前向きを●、奥向きを○にする */
-let spots = null;
-function arrows(x, p, w) {
-  const n = 2 * clamp(Math.round(w / 28), 6, 12), gap = w / n, lo = top10 - 3, size = v => clamp((Math.log10(Math.abs(v) + 1e-99) - lo) / 3, 0, 1);
-  if (spots?.n !== n) { spots = { n, list: [] }; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = (i + .5) / n * 2 - 1, Y = 1 - (j + .5) / n * 2, r = Math.hypot(X, Y); spots.list.push({ X: (i + .5) * gap / w, Y: (j + .5) * gap / w, c: X / r, q: Y / r, r: r / Math.SQRT2 * (NR - 2), ...toward(X, Y) }); } }
-  const line = new Path2D(), full = new Path2D(), ring = new Path2D(), a = Rr[p], b = Rt[p], d = Rp[p];
-  for (const g of spots.list) {
-    const i = g.r | 0, k = g.r - i, at = t => t[i] + (t[i + 1] - t[i]) * k, side = at(d), al = st.qty === 0 || st.qty === 1 ? at(a) * g.s + at(b) : 0, of = st.qty === 0 || st.qty === 2 ? side * g.mt : 0, out = st.qty === 3 ? side * g.mn : 0;
-    const X = g.X * w, Y = g.Y * w, v = Math.hypot(al, of), h = size(v), z = size(out);
-    if (h > .04) {
-      const L = h * gap * 1.2, dx = (al * g.c - of * g.q) / v, dy = -(al * g.q + of * g.c) / v, e = Math.min(L * .45, 5), U = X + dx * L, V = Y + dy * L;
-      line.moveTo(X, Y); line.lineTo(U, V); line.moveTo(U - e * (dx - dy * .6), V - e * (dy + dx * .6)); line.lineTo(U, V); line.lineTo(U - e * (dx + dy * .6), V - e * (dy - dx * .6));
-    }
-    if (z > .04) { const R = z * gap * .34, to = out > 0 ? full : ring; to.moveTo(X + R, Y); to.arc(X, Y, R, 0, 7); }
+/* 矢印。まん中が静止した位置で、長さは対数目盛り(上端から2桁)。面外方向は、手前向きを●、奥向きを○にする */
+let spots = {};
+const SHAFT = (L, gap) => { const e = Math.min(L * .55, gap * .32); return [e, e * .4]; };      // 矢じりの長さと、幅の半分
+function arrows(x, p, w, hole) {
+  const large = p === st.big, n = 2 * (large ? clamp(Math.round(w / 59), 5, 9) : 4), gap = w / n, lo = top10 - 2, size = v => clamp((Math.log10(Math.abs(v) + 1e-99) - lo) / 2, 0, 1), key = n + ' ' + large;
+  if (!spots[key]) { const l = spots[key] = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = (i + .5) / n * 2 - 1, Y = 1 - (j + .5) / n * 2, r = Math.hypot(X, Y); l.push({ X: (i + .5) / n, Y: (j + .5) / n, c: X / r, q: Y / r, d: r, r: r / Math.SQRT2 * (NR - 2), ...toward(X, Y) }); } }
+  const line = new Path2D(), full = new Path2D(), ring = new Path2D(), a = Rr[p], b = Rt[p], d = Rp[p], q = st.qty;
+  for (const g of spots[key]) {
+    if (g.d * w / 2 < hole + gap * .3) continue;
+    const i = g.r | 0, k = g.r - i, at = t => t[i] + (t[i + 1] - t[i]) * k, side = at(d), X = g.X * w, Y = g.Y * w;
+    if (q === 3) { const v = side * g.mn, R = size(v) * gap * .3; if (R > .6) { const to = v > 0 ? full : ring; to.moveTo(X + R, Y); to.arc(X, Y, R, 0, 7); } continue; }
+    const al = q < 2 ? at(a) * g.s + at(b) : 0, of = q !== 1 ? side * g.mt : 0, v = Math.hypot(al, of), L = size(v) * gap * .96; if (L < 2) continue;
+    const dx = (al * g.c - of * g.q) / v, dy = -(al * g.q + of * g.c) / v, [e, f] = SHAFT(L, gap), U = X + dx * L / 2, V = Y + dy * L / 2, P = U - dx * e, Q = V - dy * e;
+    line.moveTo(X - dx * L / 2, Y - dy * L / 2); line.lineTo(P, Q); full.moveTo(U, V); full.lineTo(P - dy * f, Q + dx * f); full.lineTo(P + dy * f, Q - dx * f); full.closePath();
   }
-  x.fillStyle = BG(); x.fillRect(0, 0, w, w); x.strokeStyle = x.fillStyle = ARROW()[p]; x.lineWidth = 1.4; x.lineCap = x.lineJoin = 'round'; x.stroke(line); x.fill(full); x.stroke(ring); x.lineCap = 'butt';
+  x.strokeStyle = x.fillStyle = INK(); x.lineWidth = large ? 1.8 : 1.1; x.stroke(line); x.fill(full); x.stroke(ring);
 }
-const ARROW = () => dark.matches ? ['#c3cad1', '#ff8a4c', '#1fcdb0', '#64adff'] : ['#3b424a', '#d9500f', '#00836b', '#1b64be'];
 function fit(c) { const d = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight, W = Math.round(w * d), H = Math.round(h * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return [x, w, h]; }
 const INK = () => dark.matches ? '#e3e7eb' : '#1a1f26', SUB = () => dark.matches ? '#9aa5b0' : '#59626c', BG = () => dark.matches ? '#12151a' : '#ffffff', GRID = () => dark.matches ? '#303740' : '#d6dbe0';
 function halo(x, t, a, b, c = INK()) { x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = BG(); x.globalAlpha = .85; x.strokeText(t, a, b); x.globalAlpha = 1; x.fillStyle = c; x.fillText(t, a, b); }
+/* 震源のメカニズムを、震源の位置に描く。断層と爆発は震源球(図の奥の半球を投影したもの)、シングルフォースは力の向き */
+const core = Object.assign(document.createElement('canvas'), { width: 120, height: 120 });
+function mechanism(x, m, R) {
+  x.fillStyle = BG(); x.beginPath(); x.arc(m, m, R + 2, 0, 7); x.fill();
+  if (!src.force) return x.drawImage(core, m - R, m - R, 2 * R, 2 * R);
+  const f = src.v(), P = PLANE[st.cut], a = dot(f, P.e), b = -dot(f, P.u), h = Math.hypot(a, b); x.strokeStyle = x.fillStyle = INK(); x.lineWidth = Math.max(1, R * .06); x.stroke(); x.lineWidth = Math.max(1.5, R * .16);
+  if (h > .2) { const L = R * .78 * h, e = R * .55 * Math.max(h, .6), c = a / h, s = b / h, U = m + c * L, V = m + s * L; x.beginPath(); x.moveTo(m - c * L, m - s * L); x.lineTo(U - c * e * .8, V - s * e * .8); x.stroke(); x.beginPath(); x.moveTo(U, V); x.lineTo(U - c * e - s * e * .5, V - s * e + c * e * .5); x.lineTo(U - c * e + s * e * .5, V - s * e - c * e * .5); x.fill(); }
+  else if (dot(f, P.n) > 0) { x.beginPath(); x.arc(m, m, R * .3, 0, 7); x.fill(); }
+  else { const d = R * .4; x.beginPath(); x.moveTo(m - d, m - d); x.lineTo(m + d, m + d); x.moveTo(m - d, m + d); x.lineTo(m + d, m - d); x.stroke(); }
+}
 function panels() {
-  terms(); if (!st.vec) field(); const o = option();
+  terms(); const o = option();
   panel.forEach((c, p) => {
-    const [x, w] = fit(c), m = w / 2, u = m / half(); if (st.vec) arrows(x, p, w); else { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(sheet[p], 0, 0, w, w); }
-    x.lineWidth = 1; x.strokeStyle = INK(); x.globalAlpha = .55;
-    for (const [v, dash] of src.iso ? [[o.a, []]] : [[o.a, []], [o.b, [4, 3]]]) { x.setLineDash(dash); x.beginPath(); x.arc(m, m, v * now * u, 0, 7); x.stroke(); }
-    x.setLineDash([]); x.globalAlpha = 1; x.font = `600 12px ${FONT}`; x.textAlign = 'center';
-    if (!p) for (const [v, n] of src.iso ? [[o.a, 'P']] : [[o.a, 'P'], [o.b, 'S']]) { const r = v * now * u; if (r > 12 && r < m - 8) halo(x, n, m - r * Math.SQRT1_2 - 6, m + r * Math.SQRT1_2 + 12); }
-    x.beginPath(); x.moveTo(m - 5, m); x.lineTo(m + 5, m); x.moveTo(m, m - 5); x.lineTo(m, m + 5); x.lineWidth = 1.5; x.strokeStyle = INK(); x.stroke();
-    const [X, Y] = [m + st.at[0] * m, m - st.at[1] * m]; x.beginPath(); x.moveTo(X - 8, Y - 7); x.lineTo(X + 8, Y - 7); x.lineTo(X, Y + 7); x.closePath(); x.fillStyle = INK(); x.strokeStyle = BG(); x.lineWidth = 2; x.stroke(); x.fill();
-    if (p === (src.force ? 2 : src.iso ? 1 : -1)) { x.textAlign = 'center'; x.font = `500 13px ${FONT}`; halo(x, tx('この震源では0'), m, w * .8, SUB()); }
-    if (p) return;
-    const step = nice(st.half * .6), len = step * 1000 * u; x.fillStyle = INK(); x.fillRect(10, w - 12, len, 2); x.textAlign = 'left'; x.font = `500 11px ${FONT}`; halo(x, step + ' km', 10, w - 17);      // 縮尺
-    const [r, up] = [[tx('東'), tx('北')], [tx('東'), tx('上')], [tx('北'), tx('上')]][st.cut]; x.textAlign = 'right'; const tone = st.vec ? INK() : SUB(); halo(x, r, w - 6, m + 4, tone); x.textAlign = 'center'; halo(x, up, m, 14, tone);
+    const large = p === st.big, G = large ? wide : tiny, [x, w] = fit(c), m = w / 2, u = m / half(), R = w * .064; paint(G, p);
+    x.fillStyle = BG(); x.fillRect(0, 0, w, w); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'low'; x.globalAlpha = st.vec ? FAINT : 1; x.drawImage(G.c, 0, 0, w, w); x.globalAlpha = 1;
+    if (st.vec) arrows(x, p, w, R);
+    x.lineWidth = large ? 1.5 : 1; x.strokeStyle = INK(); x.globalAlpha = .6;
+    for (const [v, dash] of src.iso ? [[o.a, []]] : [[o.a, []], [o.b, large ? [6, 4] : [3, 2]]]) { x.setLineDash(dash); x.beginPath(); x.arc(m, m, v * now * u, 0, 7); x.stroke(); }
+    x.setLineDash([]); x.globalAlpha = 1; mechanism(x, m, R); x.textAlign = 'center';
+    if (large) { x.font = `600 14px ${FONT}`; for (const [v, n] of src.iso ? [[o.a, 'P']] : [[o.a, 'P'], [o.b, 'S']]) { const r = v * now * u; if (r > R + 8 && r < m - 10) halo(x, n, m - r * Math.SQRT1_2 - 7, m + r * Math.SQRT1_2 + 14); } }
+    const z = large ? 1 : .6, [X, Y] = [m + st.at[0] * m, m - st.at[1] * m]; x.beginPath(); x.moveTo(X - 9 * z, Y - 8 * z); x.lineTo(X + 9 * z, Y - 8 * z); x.lineTo(X, Y + 8 * z); x.closePath(); x.fillStyle = INK(); x.strokeStyle = BG(); x.lineWidth = 2; x.stroke(); x.fill();
+    if (p === (src.force ? 2 : src.iso ? 1 : -1)) { const t = tx('この震源では0'), F = s => x.font = `500 ${s}px ${FONT}`; F(14); F(Math.min(large ? 15 : 12, 14 * (w - 12) / x.measureText(t).width)); halo(x, t, m, w * .8, SUB()); }
+    if (!large) return;
+    const step = nice(st.half * .6), len = step * 1000 * u; x.fillStyle = INK(); x.fillRect(12, w - 14, len, 2); x.textAlign = 'left'; x.font = `500 12px ${FONT}`; halo(x, step + ' km', 12, w - 20);      // 縮尺
+    const [r, up] = [[tx('東'), tx('北')], [tx('東'), tx('上')], [tx('北'), tx('上')]][st.cut]; x.font = `500 13px ${FONT}`; x.textAlign = 'right'; halo(x, r, w - 7, m + 5); x.textAlign = 'center'; halo(x, up, m, 17);
   });
 }
+const FAINT = .5;
 const nice = v => { const e = 10 ** Math.floor(Math.log10(v)), f = v / e; return +((f >= 5 ? 5 : f >= 2 ? 2 : 1) * e).toPrecision(1); };
 
 // ---------- 単位 ----------
@@ -181,16 +191,16 @@ function curve() {
 }
 
 // ---------- 震源球。押しが黒、引きが白なのは決まりなので、暗い画面でも入れ替えない ----------
-function ball() {
-  const c = $('b'), n = c.width, x = c.getContext('2d'), d = x.createImageData(n, n), R = n / 2 - 3, push = rgb('#15181c'), pull = rgb('#ffffff');
-  for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o += 4) { const X = (i + .5 - n / 2) / R, Y = (n / 2 - j - .5) / R, q = Math.hypot(X, Y); if (q > 1) continue; const t = 2 * Math.asin(q / Math.SQRT2), h = q || 1, g = [Math.sin(t) * X / h, Math.sin(t) * Y / h, -Math.cos(t)], k = clamp(.5 + dot(src.v(g), g) * 14, 0, 1); for (let e = 0; e < 3; e++) d.data[o + e] = pull[e] + (push[e] - pull[e]) * k; d.data[o + 3] = 255; }
+function ball(c, P) {                      // 図の奥の半球を、等積投影で面に写す(水平面なら下半球)
+  const n = c.width, x = c.getContext('2d'), d = x.createImageData(n, n), R = n / 2 - 3, push = rgb('#15181c'), pull = rgb('#ffffff');
+  for (let j = 0, o = 0; j < n; j++) for (let i = 0; i < n; i++, o += 4) { const X = (i + .5 - n / 2) / R, Y = (n / 2 - j - .5) / R, q = Math.hypot(X, Y); if (q > 1) continue; const t = 2 * Math.asin(q / Math.SQRT2), h = q || 1, g = P.e.map((v, i) => Math.sin(t) * (v * X + P.u[i] * Y) / h - Math.cos(t) * P.n[i]), k = clamp(.5 + dot(src.v(g), g) * 14, 0, 1); for (let e = 0; e < 3; e++) d.data[o + e] = pull[e] + (push[e] - pull[e]) * k; d.data[o + 3] = 255; }
   x.putImageData(d, 0, 0); x.beginPath(); x.arc(n / 2, n / 2, R, 0, 7); x.lineWidth = 3; x.strokeStyle = INK(); x.stroke();
 }
 
 // ---------- まとめ ----------
 function rebuild(all) {                    // 設定が変わったとき。all でなければ、観測点が動いただけ
   if (all) {
-    src = source(); const o = option(); rad = radial(o, st.mot); const old = tEnd; tEnd = (half() * Math.SQRT2 / o.b + o.T) * 1.04; now = clamp(now / old, 0, 1) * tEnd; setGeo(); ball();
+    src = source(); const o = option(); rad = radial(o, st.mot); const old = tEnd; tEnd = (half() * Math.SQRT2 / o.b + o.T) * 1.04; now = clamp(now / old, 0, 1) * tEnd; setGeo(); ball($('b'), PLANE[0]); if (!src.force) ball(core, PLANE[st.cut]);
     let m = 0; for (let i = 0; i <= 60; i++) { const r = half() * .22, k = rad(r, r / o.a + i / 60 * (r / o.b - r / o.a + o.T)), z = split(k, { s: .7, mt: .7, mn: 0 }); m = Math.max(m, Math.hypot(...z[0])); } top10 = Math.log10(m);
     choices();
   }
@@ -198,19 +208,17 @@ function rebuild(all) {                    // 設定が変わったとき。all 
 }
 const PART = () => [st.vec ? tx(st.cut ? '面内成分' : '水平成分') : tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')];
 function choices() {                       // 選べる成分。選んだもの(pick)が0になる面では、0でないものを見せる
-  const any = a => +a.some(v => Math.abs(v) > 1e-6), r = +(!!src.tr || any(geo.s)), t = any(geo.t), n = any(geo.n), has = st.vec ? [+(r || t), r, t, n] : [1, 1, t, n], name = PART();
+  const any = a => +a.some(v => Math.abs(v) > 1e-6), r = +(!!src.tr || any(wide.s)), t = any(wide.t), n = any(wide.n), has = st.vec ? [+(r || t), r, t, n] : [1, 1, t, n], name = PART();
   st.qty = has[st.pick] ? st.pick : has.indexOf(1); [...$('qty').children].forEach((b, i) => { b.disabled = !has[i]; b.textContent = name[i]; }); press($('qty'), st.qty); legend(); dirty = true;
-}
-function longs() {                         // 矢印のときの凡例: 長さの目盛り
-  const p = 10 ** top10, n = 12, dot = st.qty === 3; $('kn').textContent = PART()[st.qty];
-  $('ramps').innerHTML = `<div class="sizes" aria-hidden="true">${[...Array(n).keys()].map(i => { const h = (i + 1) / n, L = h * 21, e = Math.min(L * .45, 5); return `<svg style="left:${h * 100}%" width="14" height="24">${dot ? `<circle cx="7" cy="12" r="${h * 6}"/>` : `<path d="M7 23V${23 - L}m${-e * .6} ${e}L7 ${23 - L}l${e * .6} ${e}"/>`}</svg>`; }).join('')}</div>`;
-  ticks([[0, p / 1000], [1 / 3, p / 100], [2 / 3, p / 10], [1, p]]);
-  $('vn').hidden = false; $('vn').textContent = tx(dot ? '●は手前向き、○は奥向き、円の大きさが成分の大きさ(対数)です。' : '矢印の向きがベクトルの向き、長さが大きさ(対数)です。');
 }
 const ticks = list => $('kt').innerHTML = list.map(([x, y]) => { const v = +y.toPrecision(1), u = unit(Math.abs(v) || 1); return `<span style="left:${x * 100}%">${v ? (v < 0 ? '−' : '') + +(Math.abs(v) / u[0]).toPrecision(1) + ' ' + u[1] + PER[st.mot] : '0'}</span>`; }).join('');
 function legend() {
-  const R = RAMP(); luts = [...R.map(lut), lut(SIGN())]; if (st.vec) return longs(); $('vn').hidden = true; $('ramps').innerHTML = (st.qty ? [SIGN()] : R).map(s => `<span style="background:linear-gradient(90deg,${s.join()})"></span>`).join('');
-  $('kn').textContent = PART()[st.qty]; const p = 10 ** top10; ticks(st.qty ? [[0, -p], [1 / 6, -p / 10], [.5, 0], [5 / 6, p / 10], [1, p]] : [[0, p / 1000], [1 / 3, p / 100], [2 / 3, p / 10], [1, p]]);
+  const S = SIGN(), l = lut(S), p = 10 ** top10, sign = st.qty && !st.vec, dot3 = st.qty === 3, n = 7, gap = 24; tones = RAMP().map(s => shades(lut(s), h => 255 * h)); signs = [shades(l, h => 127.5 - 127.5 * h), shades(l, h => 127.5 + 127.5 * h)];
+  $('kn').textContent = PART()[st.qty]; $('ramps').innerHTML = (sign ? [S] : RAMP()).map(s => `<span style="background:linear-gradient(90deg,${s.join()})${st.vec ? ';opacity:' + FAINT : ''}"></span>`).join('')
+    + (st.vec ? `<div class="sizes" aria-hidden="true">${[...Array(n).keys()].map(i => { const h = (i + 1) / n, L = h * gap * .96, [e, f] = SHAFT(L, gap), y = 12 - L / 2; return `<svg style="left:${(1 + 2 * h) / 3 * 100}%" width="16" height="24">${dot3 ? `<circle cx="8" cy="12" r="${h * gap * .3}"/>` : `<path d="M8 ${12 + L / 2}V${y + e}"/><path class="h" d="M8 ${y}l${f} ${e}h${-2 * f}z"/>`}</svg>`; }).join('')}</div>` : '');
+  ticks(sign ? [[0, -p], [1 / 6, -p / 10], [.5, 0], [5 / 6, p / 10], [1, p]] : [[0, p / 1000], [1 / 3, p / 100], [2 / 3, p / 10], [1, p]]);
+  const note = [tx('小さい図を押すと、大きい図と入れ替わります。'), tx(src.force ? '中央の印は、力の向きです。' : st.cut ? '中央は震源球で、図の奥の半球を投影しています。黒が押し、白が引きです。' : '中央は震源球(下半球投影)で、黒が押し、白が引きです。')];
+  if (st.vec) note.push(tx(dot3 ? '●は手前向き、○は奥向き、円の大きさが成分の大きさ(対数)です。' : '矢印の向きがベクトルの向き、長さが大きさ(対数)です。')); $('cn').textContent = note.join(EN ? ' ' : '');
 }
 const usual = () => 2 * 1.2e-8 * (10 ** (1.5 * st.mw + 16.1)) ** (1 / 3);      // Duputel et al. (2013) の1式: 半分の長さ = 1.2e-8 M0^(1/3)(M0はdyne·cm)
 function texts() {
@@ -242,13 +250,17 @@ function angles() {
 }
 let wait = 0, whole = false; const later = all => { whole ||= all; if (!wait) wait = requestAnimationFrame(() => { wait = 0; rebuild(whole); whole = false; }); };
 function kind(i) { st.kind = i; if (K().ang) st.ang = [...K().ang]; st.cut = K().cut; press($('cut'), st.cut); const f = K().force, m = $('m'); m.min = f ? 8 : 3; m.max = f ? 13 : 8.5; m.step = .1; m.value = f ? st.lf : st.mw; angles(); rebuild(true); }
-const panel = [0, 1, 2, 3].map(p => { const f = document.createElement('figure'); f.innerHTML = `<figcaption><i class="k" style="--c:var(${CSSV[p]})"></i>${TERM[p]}</figcaption><canvas role="img" aria-label="${tx('{0}の分布。押した場所に観測点が動く', TERM[p])}"></canvas>`; $('four').append(f); return f.lastChild; });
-for (const c of panel) {                   // 観測点を引く、または押した場所へ動かす。▼の近くから始めたときだけ、画面のスクロールを止める
-  let drag = false; const pos = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2]; }, near = e => { const p = pos(e); return Math.hypot(p[0] - st.at[0], p[1] - st.at[1]) * c.clientWidth / 2 < 30; };
+const panel = [0, 1, 2, 3].map(p => { const f = document.createElement('figure'); f.innerHTML = `<figcaption><i class="k" style="--c:var(${CSSV[p]})"></i>${TERM[p]}</figcaption><canvas></canvas>`; $('four').append(f); return f.lastChild; });
+function enlarge(p) { st.big = p; panel.forEach((c, i) => { const on = i === p; c.parentNode.className = on ? 'big' : ''; c.setAttribute('role', on ? 'img' : 'button'); c.tabIndex = on ? -1 : 0; c.setAttribute('aria-label', tx(on ? '{0}の分布。押した場所に観測点が動く' : '{0}を大きく見る', TERM[i])); }); dirty = true; }
+panel.forEach((c, me) => {                 // 大きい図は、観測点を引くか、押した場所へ動かす。▼の近くから始めたときだけ、画面のスクロールを止める。小さい図は、押すと大きくする
+  const large = () => me === st.big; let drag = false, held = false; const pos = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2]; }, near = e => { const p = pos(e); return Math.hypot(p[0] - st.at[0], p[1] - st.at[1]) * c.clientWidth / 2 < 30; };
   const put = e => { const [x, y] = pos(e).map(v => clamp(v, -.97, .97)), r = Math.hypot(x, y); st.at = r < .04 ? [.04, 0] : [x, y]; later(false); };
-  c.addEventListener('touchstart', e => { if (near(e.touches[0])) e.preventDefault(); }, { passive: false });
-  c.onpointerdown = e => { if (near(e) || e.pointerType === 'mouse') { drag = true; c.setPointerCapture(e.pointerId); put(e); } }; c.onpointermove = e => { if (drag) put(e); }; c.onpointerup = c.onpointercancel = () => drag = false; c.onclick = put;
-}
+  c.addEventListener('touchstart', e => { if (large() && near(e.touches[0])) e.preventDefault(); }, { passive: false });
+  c.onpointerdown = e => { held = large(); if (held && (near(e) || e.pointerType === 'mouse')) { drag = true; c.setPointerCapture(e.pointerId); put(e); } }; c.onpointermove = e => { if (drag) put(e); }; c.onpointerup = c.onpointercancel = () => drag = false;
+  c.onclick = e => { if (held) put(e); e.stopPropagation(); if (!large()) enlarge(me); }; c.parentNode.onclick = () => { if (!large()) enlarge(me); };
+  c.onkeydown = e => { if (!large() && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); enlarge(me); $('four').focus(); } };
+});
+enlarge(0);
 $('four').tabIndex = 0; $('four').setAttribute('role', 'group'); $('four').setAttribute('aria-label', tx('矢印キーで観測点を動かせます'));
 $('four').onkeydown = e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); st.at = st.at.map((v, i) => clamp(v + d[i] * .03, -.97, .97)); if (Math.hypot(...st.at) < .04) st.at = [.04, 0]; later(false); };
 const slideX = (c, f) => { let on = false; const go = e => { const b = c.getBoundingClientRect(); f(e.clientX - b.left, b.width); }; c.onpointerdown = e => { on = true; c.setPointerCapture(e.pointerId); go(e); }; c.onpointermove = e => { if (on) go(e); }; c.onpointerup = c.onpointercancel = () => on = false; };

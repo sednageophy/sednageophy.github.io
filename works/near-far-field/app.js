@@ -17,7 +17,7 @@ const lut = stops => { const c = stops.map(rgb), o = new Uint32Array(256); for (
 const PLANE = [{ e: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1] }, { e: [1, 0, 0], u: [0, 0, 1], n: [0, -1, 0] }, { e: [0, 1, 0], u: [0, 0, 1], n: [1, 0, 0] }];
 const KIND = [
   { name: tx('横ずれ'), ang: [0, 90, 0], cut: 0 }, { name: tx('逆断層'), ang: [0, 45, 90], cut: 1 }, { name: tx('正断層'), ang: [0, 60, -90], cut: 1 },
-  { name: tx('爆発'), cut: 0 }, { name: tx('単一力'), force: true, ang: [270, 30], cut: 1 },
+  { name: tx('爆発'), cut: 0 }, { name: tx('シングルフォース').replace('ルフ', 'ル<wbr>フ'), force: true, ang: [270, 30], cut: 1 },
 ];
 const st = { kind: 0, ang: [0, 90, 0], mw: 5.5, lf: 11, T: 10 ** .5, half: 30, a: 6, k: 1.73, rho: 2700, cut: 0, mot: 0, qty: 0, at: [.19, .46] };      // at: 観測点の位置(図の半幅を1とする)
 let src, rad, tEnd = 1, now = 0, playing = !still, seen = true, top10 = 0, dirty = true, chart = true;
@@ -34,7 +34,7 @@ function toward(x, y) {                    // 図の面の中の向き (x, y) �
   return { s: dot(v, g), mt: dot(v, h), mn: dot(v, p.n) };
 }
 const option = () => ({ force: src.force, size: src.force ? 10 ** st.lf : 10 ** (1.5 * st.mw + 9.1), T: st.T, a: st.a * 1000, b: st.a * 1000 / st.k, rho: st.rho });
-/* 5つの時間関数から、項ごとの成分 [合計, 近地, 中間, 遠地] × [動径, 接線, 面外] を作る */
+/* 5つの時間関数から、項ごとの成分 [合計, 近地, 中間, 遠地] × [動径方向, 接線方向, 面外方向] を作る */
 function split(k, q) {
   const A = along(src.force, q.s, src.tr), C = across(src.force), o = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], of = [1, 2, 2, 3, 3];
   for (let i = 0; i < 5; i++) { const v = [k[i] * A[i], k[i] * C[i] * q.mt, k[i] * C[i] * q.mn]; for (let j = 0; j < 3; j++) { o[of[i]][j] += v[j]; o[0][j] += v[j]; } }
@@ -96,7 +96,7 @@ const say = v => { const u = unit(Math.abs(v)); return `${num(v / u[0])} ${u[1]}
 const secs = t => t < 9.95 ? t.toFixed(2) : t.toFixed(1), kms = v => v < 9.95 ? v.toFixed(1) : v.toFixed(0);
 
 // ---------- 観測点の波形 ----------
-const COMP = [tx('動径(震源から外向き)'), tx('接線(面内)'), tx('面に垂直')], SHORT = [tx('動径'), tx('接線'), tx('面外')];
+const COMP = [tx('動径方向(震源から外向き)'), tx('接線方向(面内)'), tx('面外方向(図の面に垂直)')], SHORT = [tx('動径方向'), tx('接線方向'), tx('面外方向')];
 let wave = null;
 function station() {                       // 観測点の波形を計算する
   const [x, y] = st.at, r = Math.max(Math.hypot(x, y), .02) * half(), q = toward(x, y), n = 420, s = [0, 1, 2, 3].map(() => [0, 1, 2].map(() => new Float64Array(n + 1)));
@@ -129,7 +129,7 @@ function table() {
   $('vb').innerHTML = [1, 2, 3, 0].map(p => `<tr class="${p ? '' : 'sum'}"><th><i class="k" style="--c:var(${CSSV[p]})"></i>${TERM[p]}</th>${S.map(c => `<td>${cell(o[p][c])}</td>`).join('')}</tr>`).join('');
 }
 
-// ---------- 距離による減り方 ----------
+// ---------- 距離減衰 ----------
 const ND = 72; let decay = null;
 function peaks() {
   const q = wave.q, lo = half() * .04, hi = half() * 5, o = option(), v = [[], [], [], []], pair = []; let cross = null;
@@ -178,7 +178,7 @@ function rebuild(all) {                    // 設定が変わったとき。all 
 }
 function legend() {
   const R = RAMP(); luts = [...R.map(lut), lut(SIGN())]; $('ramps').innerHTML = (st.qty ? [SIGN()] : R).map(s => `<span style="background:linear-gradient(90deg,${s.join()})"></span>`).join('');
-  $('kn').textContent = [tx('大きさ'), tx('動径成分'), tx('接線成分'), tx('面外成分')][st.qty]; const p = 10 ** top10, ticks = st.qty ? [[0, -p], [1 / 6, -p / 10], [.5, 0], [5 / 6, p / 10], [1, p]] : [[0, p / 1000], [1 / 3, p / 100], [2 / 3, p / 10], [1, p]];
+  $('kn').textContent = [tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')][st.qty]; const p = 10 ** top10, ticks = st.qty ? [[0, -p], [1 / 6, -p / 10], [.5, 0], [5 / 6, p / 10], [1, p]] : [[0, p / 1000], [1 / 3, p / 100], [2 / 3, p / 10], [1, p]];
   $('kt').innerHTML = ticks.map(([x, v]) => { const u = unit(Math.abs(v) || 1); return `<span style="left:${x * 100}%">${v ? (v < 0 ? '−' : '') + +(Math.abs(v) / u[0]).toPrecision(1) + ' ' + u[1] + PER[st.mot] : '0'}</span>`; }).join('');
 }
 const usual = () => 2 * 1.2e-8 * (10 ** (1.5 * st.mw + 16.1)) ** (1 / 3);      // Duputel et al. (2013) の1式: 半分の長さ = 1.2e-8 M0^(1/3)(M0はdyne·cm)
@@ -227,7 +227,7 @@ slideX($('d'), (x, w) => { const R = w - (EN ? 104 : 78), r = decay.lo * (decay.
 $('play').onclick = () => { playing = !playing; if (playing && now >= tEnd) now = 0; label(); dirty = true; }; const label = () => $('play').textContent = playing ? tx('一時停止') : tx('再生');
 $('t').oninput = e => { pause(); now = e.target.value * tEnd; dirty = true; };
 seg($('type'), KIND.map(k => k.name), 0, kind); seg($('cut'), [tx('水平面'), tx('東西の断面'), tx('南北の断面')], 0, i => { st.cut = i; rebuild(true); });
-seg($('mot'), [tx('変位'), tx('速度'), tx('加速度')], 0, i => { st.mot = i; rebuild(true); }); seg($('qty'), [tx('大きさ'), tx('動径'), tx('接線'), tx('面外')], 0, i => { st.qty = i; legend(); dirty = true; });
+seg($('mot'), [tx('変位'), tx('速度'), tx('加速度')], 0, i => { st.mot = i; rebuild(true); }); seg($('qty'), [tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')], 0, i => { st.qty = i; legend(); dirty = true; });
 const bind = (id, get, set) => { $(id).value = get(); $(id).oninput = e => { set(+e.target.value); later(true); }; };
 bind('T', () => Math.log10(st.T), v => st.T = 10 ** v); bind('R', () => Math.log10(st.half), v => st.half = 10 ** v); bind('a', () => st.a, v => st.a = v); bind('k', () => st.k, v => st.k = v); bind('rho', () => st.rho, v => st.rho = v);
 $('Tf').onclick = () => { st.T = usual(); $('T').value = Math.log10(st.T); rebuild(true); };

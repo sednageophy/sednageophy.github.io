@@ -19,7 +19,7 @@ function pulse(T) {
     }
   };
 }
-/* o: {force: 単一力か, size: M0 (N·m) か力の最大値 (N), T, a: Vp, b: Vs, rho}、d: 0 変位、1 速度、2 加速度。
+/* o: {force: シングルフォースか, size: M0 (N·m) か力の最大値 (N), T, a: Vp, b: Vs, rho}、d: 0 変位、1 速度、2 加速度。
    返すのは (r, t) => [近地, 中間P, 中間S, 遠地P, 遠地S]。方位の係数は含まない */
 function radial(o, d) {
   const B = pulse(o.T), { a, b, rho, size } = o, g = size / (4 * Math.PI * rho);

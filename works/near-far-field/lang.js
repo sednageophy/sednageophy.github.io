@@ -6,10 +6,10 @@ const WORDS = {
 plain: {
   '#head': '<h1><span>地震の揺れは、</span><span>震源の近くと遠くで</span><span>どう違うか</span></h1><p>地震の波を、震源の近くで大きい部分、遠くまで届く部分、その中間の部分に分けて計算しています。4枚の図は同じ時刻で、色の濃さが動いた大きさです。▼を動かすと、その場所の揺れ方がグラフに出ます。</p>',
   '合計': '全部を足したもの', '近地項': '近くで大きい部分', '中間項': '中間の部分', '遠地項': '遠くまで届く部分', '#tag1': '近く', '#tag2': '中間', '#tag3': '遠く',
-  '横ずれ': '横ずれ', '逆断層': '逆断層', '正断層': '正断層', '爆発': '爆発', '単一力': '地すべり', 'この震源では0': 'この揺れ方では0',
+  '横ずれ': '横ずれ', '逆断層': '逆断層', '正断層': '正断層', '爆発': '爆発', 'シングルフォース': '地すべり', 'この震源では0': 'この揺れ方では0',
   '東': '東', '西': '西', '北': '北', '南': '南', '上': '上', '下': '下', ' 秒': ' 秒', '{0} 秒': '{0} 秒', '再生': '再生', '一時停止': '一時停止', '#tA': '時刻',
-  '#s1': '見るもの', '変位': '動いた大きさ', '速度': '動く速さ', '加速度': '揺れの強さ', '大きさ': '大きさ', '動径': '離れる向き', '接線': '横向き', '面外': '手前と奥', '動径成分': '離れる向き', '接線成分': '横向き', '面外成分': '手前と奥',
-  '動径(震源から外向き)': '震源から離れる向きの動き(下は近づく向き)', '接線(面内)': '横向きの動き', '面に垂直': '図の手前と奥の動き', '#s2': '見る面', '水平面': '上から見る', '東西の断面': '東西に切る', '南北の断面': '南北に切る',
+  '#s1': '見るもの', '変位': '動いた大きさ', '速度': '動く速さ', '加速度': '揺れの強さ', '大きさ': '大きさ', '動径方向': '離れる向き', '接線方向': '横向き', '面外方向': '手前と奥',
+  '動径方向(震源から外向き)': '震源から離れる向きの動き(下は近づく向き)', '接線方向(面内)': '横向きの動き', '面外方向(図の面に垂直)': '図の手前と奥の動き', '#s2': '見る面', '水平面': '上から見る', '東西の断面': '東西に切る', '南北の断面': '南北に切る',
   '#wT': '▼の場所の揺れ方', '震源から{0} km({1} {2}、{3} {4} km)': '震源から{0} km({1}へ{2}、{3}へ{4} km)', '#gA': '▼の場所の揺れ方を、近くで大きい部分、中間の部分、遠くまで届く部分、全部を足したものに分けたグラフ', 'いまの値': 'いまの値',
   '揺れが終わったあとも、{0}の変位が残ります。近地項と中間項の和です。': '揺れが終わっても、地面は元の場所に戻らず、{0}ずれたままになります。', '加速と減速の力がつり合うので、揺れが終わると変位は0に戻ります。': '揺れが終わると、地面は元の場所に戻ります。', '灰色の帯は、P波とS波の到着のあいだです。': '灰色の帯は、P波が届いてからS波が届くまでの間です。',
   '#dT': '離れると、どのくらい弱くなるか', '#dN': '▼の方向での、いちばん大きい値。左右に動かすと、▼の距離が変わります(4枚の図の範囲まで)', '#dA': '震源からの距離と、それぞれの部分のいちばん大きい値の関係',
@@ -34,11 +34,11 @@ plain: {
 <section><h2>参考にした文献</h2>${REFS}</section>`,
 },
 en: {
-  '#head': '<h1><span>Near-, Intermediate-, and</span> <span>Far-Field Terms of a Seismic Source</span></h1><p>The waves from a point source, split into near-, intermediate-, and far-field terms. The four maps share one moment in time and one color scale. The solid circle is the P front and the dashed circle is the S front. Move the station (▼) to see the waveforms there.</p>',
-  '合計': 'Total', '近地項': 'Near-field', '中間項': 'Intermediate', '遠地項': 'Far-field', '横ずれ': 'Strike-slip', '逆断層': 'Reverse', '正断層': 'Normal', '爆発': 'Explosion', '単一力': 'Single force', 'この震源では0': 'Zero for this source',
+  '#head': '<h1><span>Wavefield from a Point Source:</span> <span>Near-, Intermediate-,</span> <span>and Far-Field Terms</span></h1><p>The waves from a point source, split into near-, intermediate-, and far-field terms. The four maps share one moment in time and one color scale. The solid circle is the P front and the dashed circle is the S front. Move the station (▼) to see the waveforms there.</p>',
+  '合計': 'Total', '近地項': 'Near-field', '中間項': 'Intermediate', '遠地項': 'Far-field', '横ずれ': 'Strike-slip', '逆断層': 'Reverse', '正断層': 'Normal', '爆発': 'Explosion', 'シングルフォース': 'Single force', 'この震源では0': 'Zero for this source',
   '東': 'E', '西': 'W', '北': 'N', '南': 'S', '上': 'Up', '下': 'Down', ' 秒': ' s', '{0} 秒': '{0} s', '再生': 'Play', '一時停止': 'Pause', '#tA': 'Time',
-  '#s1': 'Quantity shown', '変位': 'Displacement', '速度': 'Velocity', '加速度': 'Acceleration', '大きさ': 'Magnitude', '動径': 'Radial', '接線': 'Transverse', '面外': 'Out of plane', '動径成分': 'Radial', '接線成分': 'Transverse', '面外成分': 'Out of plane',
-  '動径(震源から外向き)': 'Radial (positive away from the source)', '接線(面内)': 'Transverse (in plane)', '面に垂直': 'Out of plane', '#s2': 'Plane shown', '水平面': 'Horizontal', '東西の断面': 'E–W section', '南北の断面': 'N–S section',
+  '#s1': 'Quantity shown', '変位': 'Displacement', '速度': 'Velocity', '加速度': 'Acceleration', '大きさ': 'Magnitude', '動径方向': 'Radial', '接線方向': 'Transverse', '面外方向': 'Out of plane',
+  '動径方向(震源から外向き)': 'Radial (positive away from the source)', '接線方向(面内)': 'Transverse (in plane)', '面外方向(図の面に垂直)': 'Out of plane', '#s2': 'Plane shown', '水平面': 'Horizontal', '東西の断面': 'E–W section', '南北の断面': 'N–S section',
   '#wT': 'Waveforms at the station', '震源から{0} km({1} {2}、{3} {4} km)': '{0} km from the source ({1} {2}, {3} {4} km)', '#gA': 'Waveforms at the station, split into near-field, intermediate, and far-field terms and their total', 'いまの値': 'Value now',
   '揺れが終わったあとも、{0}の変位が残ります。近地項と中間項の和です。': 'A displacement of {0} remains after the shaking ends. It is the sum of the near-field and intermediate terms.', '加速と減速の力がつり合うので、揺れが終わると変位は0に戻ります。': 'The accelerating and decelerating forces balance, so the displacement returns to zero.', '灰色の帯は、P波とS波の到着のあいだです。': 'The gray band is the time between the P and S arrivals.',
   '#dT': 'Decay with distance', '#dN': 'Peak values in the direction of the station. Drag sideways to change its distance, within the map range', '#dA': 'Peak value of each term against distance from the source',
@@ -58,7 +58,7 @@ en: {
 <p>The page uses the analytical solution for a point source in a homogeneous, isotropic, unbounded medium. The moment-tensor solution (Eq. 4.29 of Aki and Richards, 2002) is split into three terms by its dependence on distance r.</p>
 ${swap(EQS, { 近地項: 'Near-field', 中間項: 'Intermediate', 遠地項: 'Far-field' })}
 <p>α and β are the P and S velocities, ρ is density, and M<sub>0</sub>(t) is the moment released by time t. A gives the dependence on direction. Let m be the moment tensor divided by the seismic moment, and γ the unit vector from the source to the station. The radial component of A is γ·mγ, and the transverse component is the part of mγ perpendicular to γ, each multiplied by the number below (for a source with no volume change).</p>
-${swap(RAD, { 近地項: 'Near-field', 中間項: 'Intermediate', 遠地項: 'Far-field', '(P波)': ' (P)', '(S波)': ' (S)', 動径: 'Radial', 接線: 'Transverse' })}
+${swap(RAD, { 近地項: 'Near-field', 中間項: 'Intermediate', 遠地項: 'Far-field', '(P波)': ' (P)', '(S波)': ' (S)', 動径方向: 'Radial', 接線方向: 'Transverse' })}
 <p>The near-field term contains r<sup>−4</sup>, but the integral runs from the P time to the S time and widens with distance. Its peak displacement therefore decays as r<sup>−2</sup>.</p>
 <p>The moment rate has the form sin⁴(πt/T), and its integrals and derivatives are evaluated in closed form. The single force has two lobes of opposite sign, for the acceleration and deceleration of a landslide (Eq. 4.23).</p></section>
 <section><h2>Checks</h2>

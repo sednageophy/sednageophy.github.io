@@ -19,15 +19,15 @@ function pulse(T) {
     }
   };
 }
-/* o: {force: シングルフォースか, size: M0 (N·m) か力の最大値 (N), T, a: Vp, b: Vs, rho}、d: 0 変位、1 速度、2 加速度。
+/* o: {force: シングルフォースか, both: その力が往復(地すべり)か、片側パルスか, size: M0 (N·m) か力の最大値 (N), T, a: Vp, b: Vs, rho}、d: 0 変位、1 速度、2 加速度。
    返すのは (r, t) => [近地, 中間P, 中間S, 遠地P, 遠地S]。方位の係数は含まない */
 function radial(o, d) {
   const B = pulse(o.T), { a, b, rho, size } = o, g = size / (4 * Math.PI * rho);
   // ∫[r/α → r/β] τ f(t−τ) dτ を部分積分したもの。f = B(n)
   const near = (n, t, p, q) => p * B(n - 1, t - p) + B(n - 2, t - p) - q * B(n - 1, t - q) - B(n - 2, t - q);
-  if (o.force) {                           // 力は、土塊の運動量(B1 のパルス)の時間変化。最大値を1にそろえる
-    const k = g * o.T * o.T / (2 * Math.PI * Math.sqrt(3));
-    return (r, t) => { const p = r / a, q = r / b; return [k * near(d + 2, t, p, q) / r ** 3, 0, 0, k * B(d + 2, t - p) / (a * a * r), k * B(d + 2, t - q) / (b * b * r)]; };
+  if (o.force) {                           // 片側パルスは B1。往復は、土塊の運動量(B1)の時間変化 B2 で、力積の合計は0。どちらも最大値を1にそろえる
+    const k = o.both ? g * o.T * o.T / (2 * Math.PI * Math.sqrt(3)) : g * o.T * 3 / 8, n = d + (o.both ? 2 : 1);
+    return (r, t) => { const p = r / a, q = r / b; return [k * near(n, t, p, q) / r ** 3, 0, 0, k * B(n, t - p) / (a * a * r), k * B(n, t - q) / (b * b * r)]; };
   }
   return (r, t) => { const p = r / a, q = r / b; return [g * near(d, t, p, q) / r ** 4, g * B(d, t - p) / (a * a * r * r), g * B(d, t - q) / (b * b * r * r), g * B(d + 1, t - p) / (a ** 3 * r), g * B(d + 1, t - q) / (b ** 3 * r)]; };
 }

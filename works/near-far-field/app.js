@@ -17,9 +17,9 @@ const lut = stops => { const c = stops.map(rgb), o = new Uint32Array(256); for (
 const PLANE = [{ e: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1] }, { e: [1, 0, 0], u: [0, 0, 1], n: [0, -1, 0] }, { e: [0, 1, 0], u: [0, 0, 1], n: [1, 0, 0] }];
 const KIND = [
   { name: tx('横ずれ'), ang: [0, 90, 0], cut: 0 }, { name: tx('逆断層'), ang: [0, 45, 90], cut: 1 }, { name: tx('正断層'), ang: [0, 60, -90], cut: 1 },
-  { name: tx('爆発'), cut: 0 }, { name: tx('シングルフォース').replace('ルフ', 'ル<wbr>フ'), force: true, ang: [270, 30], cut: 1 },
+  { name: tx('爆発'), cut: 0 }, { name: tx('シングルフォース').replace('ルフ', 'ル<wbr>フ'), force: true, ang: [90, 0], cut: 0 },
 ];
-const st = { kind: 0, ang: [0, 90, 0], mw: 5.5, lf: 11, T: 10 ** .5, half: 30, a: 6, k: 1.73, rho: 2700, cut: 0, mot: 0, qty: 0, at: [.19, .46] };      // at: 観測点の位置(図の半幅を1とする)
+const st = { kind: 0, both: false, ang: [0, 90, 0], mw: 5.5, lf: 11, T: 10 ** .5, half: 30, a: 6, k: 1.73, rho: 2700, cut: 0, mot: 0, qty: 0, at: [.19, .46] };      // at: 観測点の位置(図の半幅を1とする)
 let src, rad, tEnd = 1, now = 0, playing = !still, seen = true, top10 = 0, dirty = true, chart = true;
 const K = () => KIND[st.kind], half = () => st.half * 1000;
 function source() {                        // 震源を、向き g に対する s・m・tr に直す関数
@@ -33,7 +33,7 @@ function toward(x, y) {                    // 図の面の中の向き (x, y) �
   const p = PLANE[st.cut], r = Math.hypot(x, y) || 1, c = x / r, q = y / r, g = p.e.map((e, i) => e * c + p.u[i] * q), h = p.e.map((e, i) => -e * q + p.u[i] * c), v = src.v(g);
   return { s: dot(v, g), mt: dot(v, h), mn: dot(v, p.n) };
 }
-const option = () => ({ force: src.force, size: src.force ? 10 ** st.lf : 10 ** (1.5 * st.mw + 9.1), T: st.T, a: st.a * 1000, b: st.a * 1000 / st.k, rho: st.rho });
+const option = () => ({ force: src.force, both: st.both, size: src.force ? 10 ** st.lf : 10 ** (1.5 * st.mw + 9.1), T: st.T, a: st.a * 1000, b: st.a * 1000 / st.k, rho: st.rho });
 /* 5つの時間関数から、項ごとの成分 [合計, 近地, 中間, 遠地] × [動径方向, 接線方向, 面外方向] を作る */
 function split(k, q) {
   const A = along(src.force, q.s, src.tr), C = across(src.force), o = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], of = [1, 2, 2, 3, 3];
@@ -186,11 +186,11 @@ function texts() {
   const o = option(), r = wave.r / 1000, lam = (src.iso ? o.a : o.b) * o.T / 1000, [x, y] = st.at.map(v => v * st.half), pl = [[tx('東'), tx('西'), tx('北'), tx('南')], [tx('東'), tx('西'), tx('上'), tx('下')], [tx('北'), tx('南'), tx('上'), tx('下')]][st.cut];
   $('wh').textContent = tx('震源から{0} km({1} {2}、{3} {4} km)', kms(r), x < 0 ? pl[1] : pl[0], kms(Math.abs(x)), y < 0 ? pl[3] : pl[2], kms(Math.abs(y)));
   const end = split(rad(wave.r, wave.r / o.b + o.T * 1.001), wave.q)[0], left = Math.hypot(...end);
-  $('wn').textContent = st.mot === 0 ? src.force ? tx('加速と減速の力がつり合うので、揺れが終わると変位は0に戻ります。') : tx('揺れが終わったあとも、{0}の変位が残ります。近地項と中間項の和です。', say(left)) : tx('灰色の帯は、P波とS波の到着のあいだです。');
+  $('wn').textContent = st.mot === 0 ? src.force ? tx('力が働かなくなるので、揺れが終わると変位は0に戻ります。') : tx('揺れが終わったあとも、{0}の変位が残ります。近地項と中間項の和です。', say(left)) : tx('灰色の帯は、P波とS波の到着のあいだです。');
   const c = decay.cross; $('dn').textContent = tx(src.iso ? '観測点の距離は、P波の波長(α×T = {0} km)の{1}倍です。' : '観測点の距離は、S波の波長(β×T = {0} km)の{1}倍です。', kms(lam), (r / lam).toFixed(r / lam < 1 ? 2 : 1)) + (c ? tx('この方向では、{0} kmより近いと、近地項と中間項の和が遠地項より大きくなります。', kms(c / 1000)) : decay.near ? tx('この方向では、図の範囲のどこでも、近地項と中間項の和が遠地項より大きくなります。') : tx('この方向では、図の範囲のどこでも、遠地項のほうが大きくなります。'));
   $('Ro').textContent = tx('±{0} km', kms(st.half)); $('To').textContent = tx('{0} 秒', st.T < 10 ? st.T.toFixed(1) : st.T.toFixed(0)); $('ao').textContent = st.a.toFixed(1) + ' km/s'; $('ko').textContent = st.k.toFixed(2); $('rhoo').textContent = st.rho + ' kg/m³';
   const f = src.force; $('mN').textContent = f ? tx('力の最大値') : tx('Mw'); $('mo').textContent = f ? (10 ** (st.lf % 1)).toFixed(1) + '×10' + [...String(Math.floor(st.lf + 1e-9))].map(d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('') + ' N' : st.mw.toFixed(1);
-  const hd = usual(); $('Tf').hidden = f; $('Tn').textContent = f ? tx('地すべりを想定した力です。前半が加速、後半が減速で、力の向きは途中で逆になります。向きの設定は前半のもので、すべる向きの反対です。') : tx('Mw{0}の地震の平均的な長さは{1}秒程度です。', st.mw.toFixed(1), hd < 10 ? hd.toFixed(1) : hd.toFixed(0));
+  const hd = usual(); $('Tf').hidden = f; $('shape').hidden = !f; $('Tn').textContent = f ? tx(st.both ? '地すべりでは、加速から減速に移るときに力の向きが逆になり、力積の合計は0になります。向きの設定は前半のもので、すべる向きの反対です。' : '衝突や重りの落下のように、外から一方向に加わる力です。') : tx('Mw{0}の地震の平均的な長さは{1}秒程度です。', st.mw.toFixed(1), hd < 10 ? hd.toFixed(1) : hd.toFixed(0));
 }
 let frame = 0;
 function draw() { panels(); seismogram(); if (frame++ % 4 === 0 || !playing) table(); if (chart) { curve(); chart = false; } $('to').textContent = secs(now) + tx(' 秒'); $('t').value = now / tEnd; dirty = false; }
@@ -227,6 +227,7 @@ slideX($('d'), (x, w) => { const R = w - (EN ? 104 : 78), r = decay.lo * (decay.
 $('play').onclick = () => { playing = !playing; if (playing && now >= tEnd) now = 0; label(); dirty = true; }; const label = () => $('play').textContent = playing ? tx('一時停止') : tx('再生');
 $('t').oninput = e => { pause(); now = e.target.value * tEnd; dirty = true; };
 seg($('type'), KIND.map(k => k.name), 0, kind); seg($('cut'), [tx('水平面'), tx('東西の断面'), tx('南北の断面')], 0, i => { st.cut = i; rebuild(true); });
+seg($('shape'), [tx('片側パルス'), tx('往復(地すべり)')], 0, i => { st.both = !!i; rebuild(true); });
 seg($('mot'), [tx('変位'), tx('速度'), tx('加速度')], 0, i => { st.mot = i; rebuild(true); }); seg($('qty'), [tx('大きさ'), tx('動径方向'), tx('接線方向'), tx('面外方向')], 0, i => { st.qty = i; legend(); dirty = true; });
 const bind = (id, get, set) => { $(id).value = get(); $(id).oninput = e => { set(+e.target.value); later(true); }; };
 bind('T', () => Math.log10(st.T), v => st.T = 10 ** v); bind('R', () => Math.log10(st.half), v => st.half = 10 ** v); bind('a', () => st.a, v => st.a = v); bind('k', () => st.k, v => st.k = v); bind('rho', () => st.rho, v => st.rho = v);

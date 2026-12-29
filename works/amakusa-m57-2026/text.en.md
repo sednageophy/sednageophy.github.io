@@ -2,7 +2,7 @@ An M5.7 earthquake struck the Amakusa-Ashikita region of Kumamoto, Japan, at 02:
 
 ## Relocated hypocenters
 
-![Top left: JMA hypocenters. Top right: hypocenters relocated with HypoDD. Bottom: cross-sections of the relocated hypocenters. The star is the M5.7. The origin is the epicenter of the M5.7 (in the sections, the point directly above it). Only the 842 well-constrained events are shown](relocation-en.png "大")
+![Top left: JMA hypocenters. Top right: hypocenters relocated with HypoDD. Bottom: cross-sections of the relocated hypocenters. The origin is the epicenter of the M5.7 (0 km on the horizontal axis of the sections is the epicenter position). The 842 well-constrained events and the M5.7 (star) are shown](relocation-en.png "大")
 
 The aftershocks extend about 4 km from WNW to ESE on both sides of the M5.7, at depths of 6–11 km. A plane fitted to the 842 hypocenters has a strike of about 106° and a dip of about 87°, so it is nearly vertical.
 
@@ -15,7 +15,7 @@ The aftershock distribution nearly matches the second plane. This suggests that 
 
 ## Relation to the July earthquake
 
-In the JMA CMT solution, the M7.1 of July 28 was right-lateral with a strike of 211° and a dip of 78°, a NE–SW orientation along the Hinagu fault zone. The fault of the M5.7 crosses it at about 75°, with the opposite sense of slip. This fits well with a pair of conjugate faults, where right-lateral and left-lateral slip occur together under the same stress field.
+In the JMA CMT solution, the M7.1 of July 28 was right-lateral with a strike of 211° and a dip of 78°, a NE–SW orientation along the Hinagu fault zone. The fault of the M5.7 is nearly perpendicular to it, which is consistent with a pair of conjugate faults.
 
 At a press conference in December, the chair of the Earthquake Research Committee also said that the earthquakes since November 19 spread east–west and may have occurred on an unknown fault different from that of the July earthquake ([news report, in Japanese](https://www.nikkei.com/article/DGXZQOUD100F90Q6A211C2000000/)).
 
@@ -25,7 +25,7 @@ At a press conference in December, the chair of the Earthquake Research Committe
 - Initial hypocenters and picks are from the JMA unified catalog.
 - The velocity model is JMA2001 with Vp/Vs = 1.72.
 - The DD method determines relative positions. The absolute position depends on the initial JMA hypocenters.
-- The figure and the plane fit use the 842 events that moved by no more than 300 m, both horizontally and in depth, when the problem was solved again from starting points shifted by about 1 km. The M5.7 itself is slightly over this limit, with a depth difference of about 350 m.
+- The figure and the plane fit use the 842 events that moved by no more than 300 m, both horizontally and in depth, when the problem was solved again from starting points shifted by about 1 km. The M5.7 itself is slightly over this limit, with a depth difference of about 350 m (shown as a star in the figure).
 - Events shallower than 6 km are not well constrained.
 - The eastern aftershocks also spread north–south. A single plane is an averaged approximation.
 
